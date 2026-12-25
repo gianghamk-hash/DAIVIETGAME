@@ -1,37 +1,9 @@
 /**
- * DAIVIETGAME v0.3.0 — Full-Screen Vertical 2D Top-Down Overworld Engine
- * Renders 2K painted map + all 16 hand-painted transparent chibi sprites + live SceneDirector choreography.
+ * DAIVIETGAME v0.5.0 — Full-Screen Vertical 2D Top-Down Overworld Engine
+ * Supports compact per-episode scenes (9:16 Film Set, 9:16 Forge, plus tightly bounded Tây Bắc stages)
+ * with smooth camera clamping, scene-specific ambient FX, and 16 hand-painted chibi sprites.
  */
 import { SceneDirector } from './SceneDirector.js';
-
-export const WORLD_W = 1920;
-export const WORLD_H = 1080;
-
-const OBSTACLES = [
-  { x: 40, y: 20, w: 620, h: 350 },
-  { x: 660, y: 20, w: 230, h: 455 },
-  { x: 375, y: 615, w: 230, h: 165 },
-  { x: 0, y: 845, w: 210, h: 160 },
-  { x: 1275, y: 355, w: 115, h: 95 },
-];
-
-function isBlocked(x, y) {
-  if (x < 48 || x > WORLD_W - 48 || y < 56 || y > WORLD_H - 48) return true;
-  for (const o of OBSTACLES) {
-    if (x > o.x && x < o.x + o.w && y > o.y && y < o.y + o.h) return true;
-  }
-  return false;
-}
-
-export function detectZone(x, y) {
-  if (x < 610 && y < 620) return 'Sân Quán Rồng Lửa';
-  if (x >= 560 && x <= 870 && y >= 475 && y <= 630) return 'Cầu Gỗ Qua Suối';
-  if (x >= 1000 && x <= 1650 && y >= 370 && y <= 795) return 'Sân Hội Tây Bắc';
-  if (x >= 960 && y < 370) return 'Rừng Trúc Sau Quán';
-  if (x >= 1650 && y >= 370) return 'Lối Núi Phía Đông';
-  if (x < 440 && y >= 680) return 'Bến Đá Suối Trong';
-  return 'Đường Làng Tây Bắc';
-}
 
 const CHIBI_KEYS = [
   'tran_phong', 'kha_van', 'quan_chu', 'be_na',
@@ -56,23 +28,31 @@ export class OverworldEngine {
     this._wasCutscene = false;
 
     this.player = {
-      x: 910,
-      y: 690,
+      x: 385,
+      y: 710,
       z: 0,
       alpha: 1,
-      speed: 265,
+      speed: 255,
       facingX: 1,
       walkPhase: 0,
       target: null,
       clickRipple: null,
     };
 
-    this.cam = { x: this.player.x, y: this.player.y, zoom: 1.05 };
+    this.cam = { x: this.player.x, y: this.player.y, zoom: 1.0 };
     this.joy = { active: false, startX: 0, startY: 0, curX: 0, curY: 0, moved: false, id: null };
     this.keys = new Set();
 
-    this.mapImg = new Image();
-    this.mapImg.src = './assets/images/maps/map_ch1.webp';
+    // Multi-scene map cache
+    this.maps = {
+      ch1: new Image(),
+      filmset: new Image(),
+      forge: new Image(),
+    };
+    this.maps.ch1.src = './assets/images/maps/map_ch1.webp';
+    this.maps.filmset.src = './assets/images/maps/map_ch1_filmset.webp';
+    this.maps.forge.src = './assets/images/maps/map_ch1_forge.webp';
+    this.mapImg = this.maps.ch1;
 
     this.chibi = {};
     for (const k of CHIBI_KEYS) {
@@ -82,22 +62,22 @@ export class OverworldEngine {
     }
 
     this.sparks = Array.from({ length: 22 }, () => ({
-      x: 370 + (Math.random() - 0.5) * 24,
-      y: 535 - Math.random() * 28,
+      x: (Math.random() - 0.5) * 26,
+      y: -Math.random() * 34,
       vy: 18 + Math.random() * 24,
       vx: (Math.random() - 0.5) * 14,
       life: Math.random(),
       size: 2 + Math.random() * 2.3,
     }));
-    this.leaves = Array.from({ length: 26 }, () => ({
-      x: Math.random() * WORLD_W,
-      y: Math.random() * WORLD_H,
-      vx: -14 - Math.random() * 16,
-      vy: 8 + Math.random() * 12,
+    this.leaves = Array.from({ length: 18 }, () => ({
+      nx: Math.random(),
+      ny: Math.random(),
+      vx: -0.012 - Math.random() * 0.014,
+      vy: 0.008 + Math.random() * 0.012,
       rot: Math.random() * Math.PI * 2,
       vrot: (Math.random() - 0.5) * 2,
       size: 4 + Math.random() * 3.5,
-      isGlow: Math.random() < 0.38,
+      isGlow: Math.random() < 0.42,
     }));
     this.koiFish = [
       { cx: 705, cy: 105, rx: 32, ry: 15, speed: 0.7, phase: 0.2, color: '#f26532' },
@@ -112,13 +92,34 @@ export class OverworldEngine {
     this.resize();
   }
 
+  getActiveScene() {
+    return this.director.scene;
+  }
+
+  getActiveMapImg() {
+    const key = this.director.scene?.mapKey || 'ch1';
+    return this.maps[key] || this.maps.ch1;
+  }
+
+  isBlocked(x, y) {
+    const sc = this.getActiveScene();
+    const b = sc.bounds;
+    if (x < b.minX || x > b.maxX || y < b.minY || y > b.maxY) return true;
+    for (const o of sc.obstacles || []) {
+      if (x > o.x && x < o.x + o.w && y > o.y && y < o.y + o.h) return true;
+    }
+    return false;
+  }
+
   syncEpisode(ep, opts = {}) {
     this.player.z = 0;
     this.player.alpha = 1;
-    this.director.setupEpisode(ep, this.player, opts);
-    if (opts.snapCamera) {
-      this.cam.x = this.player.x;
-      this.cam.y = this.player.y;
+    const res = this.director.setupEpisode(ep, this.player, opts);
+    if (opts.snapCamera || res?.sceneChanged) {
+      this.cam.zoom = this.targetZoom();
+      const clamped = this.clampCamera(this.player.x, this.player.y, this.cam.zoom);
+      this.cam.x = clamped.x;
+      this.cam.y = clamped.y;
     }
   }
 
@@ -150,9 +151,29 @@ export class OverworldEngine {
   }
 
   targetZoom() {
-    const cover = Math.max(this.viewW / WORLD_W, this.viewH / WORLD_H);
-    if (this.zoomMode === 'wide') return Math.max(cover, 0.72);
-    return Math.max(cover * 1.25, this.viewW < 600 ? 1.02 : 1.08);
+    const sc = this.getActiveScene();
+    const cb = sc.camBounds;
+    const camW = cb.maxX - cb.minX;
+    const camH = cb.maxY - cb.minY;
+    const cover = Math.max(this.viewW / camW, this.viewH / camH);
+    if (this.zoomMode === 'wide') return cover;
+    const isPortraitMap = sc.mapKey === 'filmset' || sc.mapKey === 'forge';
+    return isPortraitMap ? cover * 1.15 : Math.max(cover * 1.12, this.viewW < 600 ? 1.14 : 1.1);
+  }
+
+  clampCamera(fx, fy, zoom) {
+    const cb = this.getActiveScene().camBounds;
+    const camW = cb.maxX - cb.minX;
+    const camH = cb.maxY - cb.minY;
+    const halfW = (this.viewW / 2) / zoom;
+    const halfH = (this.viewH / 2) / zoom;
+    const x = halfW * 2 >= camW
+      ? (cb.minX + cb.maxX) / 2
+      : Math.max(cb.minX + halfW, Math.min(cb.maxX - halfW, fx));
+    const y = halfH * 2 >= camH
+      ? (cb.minY + cb.maxY) / 2
+      : Math.max(cb.minY + halfH, Math.min(cb.maxY - halfH, fy));
+    return { x, y };
   }
 
   toggleZoom() {
@@ -187,9 +208,10 @@ export class OverworldEngine {
       return;
     }
     const ang = Math.atan2(this.player.y - npc.y, this.player.x - npc.x);
+    const b = this.getActiveScene().bounds;
     this.player.target = {
-      x: npc.x + Math.cos(ang) * 68,
-      y: npc.y + Math.sin(ang) * 68,
+      x: Math.max(b.minX + 6, Math.min(b.maxX - 6, npc.x + Math.cos(ang) * 68)),
+      y: Math.max(b.minY + 6, Math.min(b.maxY - 6, npc.y + Math.sin(ang) * 68)),
       interactId: npc.id,
       propId: null,
     };
@@ -264,9 +286,10 @@ export class OverworldEngine {
       if (hitNpc) { this.walkToNpc(hitNpc.id); return; }
       const hitProp = this.director.props.find((p) => Math.hypot(w.x - p.x, w.y - p.y) < 54);
       if (hitProp) { this.walkToProp(hitProp); return; }
+      const b = this.getActiveScene().bounds;
       this.player.target = {
-        x: Math.max(60, Math.min(WORLD_W - 60, w.x)),
-        y: Math.max(70, Math.min(WORLD_H - 60, w.y)),
+        x: Math.max(b.minX + 6, Math.min(b.maxX - 6, w.x)),
+        y: Math.max(b.minY + 6, Math.min(b.maxY - 6, w.y)),
         interactId: null,
         propId: null,
       };
@@ -282,7 +305,6 @@ export class OverworldEngine {
         this.cb.onTriggerEpisode?.();
       });
     } else {
-      // Still animate dust/smoke softly while dialogue is open
       for (let i = this.director.dustRings.length - 1; i >= 0; i--) {
         const d = this.director.dustRings[i];
         d.life += dt;
@@ -336,8 +358,8 @@ export class OverworldEngine {
         const nx = this.player.x + dx * this.player.speed * dt;
         const ny = this.player.y + dy * this.player.speed * dt;
         let moved = false;
-        if (!isBlocked(nx, this.player.y)) { this.player.x = nx; moved = true; }
-        if (!isBlocked(this.player.x, ny)) { this.player.y = ny; moved = true; }
+        if (!this.isBlocked(nx, this.player.y)) { this.player.x = nx; moved = true; }
+        if (!this.isBlocked(this.player.x, ny)) { this.player.y = ny; moved = true; }
         if (!moved && this.player.target) this.player.target = null;
         if (Math.abs(dx) > 0.15) this.player.facingX = dx > 0 ? 1 : -1;
         this.player.walkPhase += dt * 11;
@@ -355,27 +377,24 @@ export class OverworldEngine {
       s.y -= s.vy * dt;
       s.x += (s.vx + Math.sin(performance.now() * 0.005 + s.life * 6) * 8) * dt;
       s.life += dt * 0.9;
-      if (s.life >= 1) { s.x = 370 + (Math.random() - 0.5) * 20; s.y = 536; s.life = 0; }
+      if (s.life >= 1) { s.x = (Math.random() - 0.5) * 22; s.y = 0; s.life = 0; }
     }
     for (const l of this.leaves) {
-      l.x += l.vx * dt;
-      l.y += l.vy * dt;
+      l.nx += l.vx * dt;
+      l.ny += l.vy * dt;
       l.rot += l.vrot * dt;
-      if (l.x < -20) l.x = WORLD_W + 20;
-      if (l.y > WORLD_H + 20) l.y = -20;
+      if (l.nx < -0.02) l.nx = 1.02;
+      if (l.ny > 1.02) l.ny = -0.02;
     }
 
     const tz = this.targetZoom();
     this.cam.zoom += (tz - this.cam.zoom) * Math.min(1, dt * 6);
-    const halfW = (this.viewW / 2) / this.cam.zoom;
-    const halfH = (this.viewH / 2) / this.cam.zoom;
     const focus = this.director.getCameraOverride() || this.player;
-    const tcx = halfW * 2 >= WORLD_W ? WORLD_W / 2 : Math.max(halfW, Math.min(WORLD_W - halfW, focus.x));
-    const tcy = halfH * 2 >= WORLD_H ? WORLD_H / 2 : Math.max(halfH, Math.min(WORLD_H - halfH, focus.y));
-    this.cam.x += (tcx - this.cam.x) * Math.min(1, dt * 7);
-    this.cam.y += (tcy - this.cam.y) * Math.min(1, dt * 7);
+    const clamped = this.clampCamera(focus.x, focus.y, this.cam.zoom);
+    this.cam.x += (clamped.x - this.cam.x) * Math.min(1, dt * 7);
+    this.cam.y += (clamped.y - this.cam.y) * Math.min(1, dt * 7);
 
-    this.cb.onZoneChange?.(detectZone(this.player.x, this.player.y));
+    this.cb.onZoneChange?.(this.getActiveScene().label);
     this.cb.onNearChange?.(inCutscene || this.paused ? null : this.findNearestTarget(124));
   }
 
@@ -463,37 +482,47 @@ export class OverworldEngine {
     }
   }
 
-  render(now) {
-    const ctx = this.ctx;
-    ctx.clearRect(0, 0, this.viewW, this.viewH);
-    ctx.fillStyle = '#14100c';
-    ctx.fillRect(0, 0, this.viewW, this.viewH);
-
-    const shake = this.director.getShakeOffset();
-
-    ctx.save();
-    ctx.translate(this.viewW / 2 + shake.x, this.viewH / 2 + shake.y);
-    ctx.scale(this.cam.zoom, this.cam.zoom);
-    ctx.translate(-this.cam.x, -this.cam.y);
-
-    if (this.mapImg.complete && this.mapImg.naturalWidth > 0) {
-      ctx.drawImage(this.mapImg, 0, 0, WORLD_W, WORLD_H);
-    }
-
-    this.director.renderProps(ctx, now);
-
-    if (this.player.clickRipple) {
-      const p = this.player.clickRipple.t / 0.7;
+  renderSceneAmbient(ctx, sc, now) {
+    if (sc.fx === 'filmset_rift') {
+      const pulse = 0.7 + Math.sin(now * 0.006) * 0.3;
       ctx.save();
-      ctx.strokeStyle = `rgba(244, 201, 107, ${1 - p})`;
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.ellipse(this.player.clickRipple.x, this.player.clickRipple.y, 12 + p * 26, 6 + p * 12, 0, 0, Math.PI * 2);
-      ctx.stroke();
+      const g = ctx.createRadialGradient(260, 210, 8, 260, 210, 125 * pulse);
+      g.addColorStop(0, 'rgba(130, 235, 255, 0.48)');
+      g.addColorStop(0.55, 'rgba(128, 95, 255, 0.22)');
+      g.addColorStop(1, 'rgba(80, 50, 200, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(260, 210, 125 * pulse, 0, Math.PI * 2); ctx.fill();
+      for (const s of this.sparks) {
+        ctx.fillStyle = `rgba(148, 238, 255, ${(1 - s.life) * 0.9})`;
+        ctx.beginPath(); ctx.arc(260 + s.x * 1.8, 215 + s.y * 1.4, s.size, 0, Math.PI * 2); ctx.fill();
+      }
       ctx.restore();
+      return;
     }
+
+    if (sc.fx === 'forge_embers') {
+      const pulse = 0.85 + Math.sin(now * 0.01) * 0.15;
+      ctx.save();
+      const g = ctx.createRadialGradient(440, 315, 10, 440, 315, 140 * pulse);
+      g.addColorStop(0, 'rgba(255, 150, 45, 0.42)');
+      g.addColorStop(0.55, 'rgba(235, 85, 25, 0.16)');
+      g.addColorStop(1, 'rgba(235, 85, 25, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(440, 315, 140 * pulse, 0, Math.PI * 2); ctx.fill();
+      for (const s of this.sparks) {
+        ctx.fillStyle = `rgba(255, 185, 70, ${1 - s.life})`;
+        ctx.beginPath(); ctx.arc(435 + s.x * 2.2, 335 + s.y * 2.4, s.size, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+      return;
+    }
+
+    // Standard Tây Bắc (ch1) ambient FX filtered by current scene camBounds
+    const cb = sc.camBounds;
+    const inView = (x, y) => x >= cb.minX && x <= cb.maxX && y >= cb.minY && y <= cb.maxY;
 
     for (const f of this.koiFish) {
+      if (!inView(f.cx, f.cy)) continue;
       const ang = now * 0.001 * f.speed + f.phase;
       const fx = f.cx + Math.cos(ang) * f.rx;
       const fy = f.cy + Math.sin(ang) * f.ry;
@@ -509,6 +538,7 @@ export class OverworldEngine {
     const spots = [{ x: 830, y: 240, r: 28 }, { x: 525, y: 710, r: 26 }, { x: 760, y: 345, r: 20 }];
     for (let i = 0; i < spots.length; i++) {
       const ws = spots[i];
+      if (!inView(ws.x, ws.y)) continue;
       const phase = ((now * 0.0014 + i * 0.35) % 1);
       ctx.save();
       ctx.strokeStyle = `rgba(255, 255, 255, ${(1 - phase) * 0.55})`;
@@ -519,39 +549,45 @@ export class OverworldEngine {
       ctx.restore();
     }
 
-    const fx = 370;
-    const fy = 534;
-    const pulse = 0.88 + Math.sin(now * 0.012) * 0.12;
-    const sway = Math.sin(now * 0.016) * 3.5;
-    ctx.save();
-    const glow = ctx.createRadialGradient(fx, fy - 4, 4, fx, fy - 4, 86 * pulse);
-    glow.addColorStop(0, 'rgba(255, 165, 50, 0.52)');
-    glow.addColorStop(0.5, 'rgba(240, 100, 30, 0.2)');
-    glow.addColorStop(1, 'rgba(240, 100, 30, 0)');
-    ctx.fillStyle = glow;
-    ctx.beginPath(); ctx.arc(fx, fy - 4, 86 * pulse, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#e8531e';
-    ctx.beginPath();
-    ctx.moveTo(fx - 13, fy + 2);
-    ctx.quadraticCurveTo(fx - 14, fy - 18, fx + sway, fy - 32 * pulse);
-    ctx.quadraticCurveTo(fx + 14, fy - 18, fx + 13, fy + 2);
-    ctx.closePath(); ctx.fill();
-    ctx.fillStyle = '#ffd15c';
-    ctx.beginPath();
-    ctx.moveTo(fx - 7, fy + 1);
-    ctx.quadraticCurveTo(fx - 7, fy - 12, fx + sway * 0.6, fy - 21 * pulse);
-    ctx.quadraticCurveTo(fx + 7, fy - 12, fx + 7, fy + 1);
-    ctx.closePath(); ctx.fill();
-    for (const s of this.sparks) {
-      ctx.fillStyle = `rgba(255, 200, 90, ${1 - s.life})`;
-      ctx.beginPath(); ctx.arc(s.x, s.y, s.size * (1 - s.life * 0.5), 0, Math.PI * 2); ctx.fill();
+    if (inView(370, 534)) {
+      const fx = 370;
+      const fy = 534;
+      const pulse = 0.88 + Math.sin(now * 0.012) * 0.12;
+      const sway = Math.sin(now * 0.016) * 3.5;
+      ctx.save();
+      const glow = ctx.createRadialGradient(fx, fy - 4, 4, fx, fy - 4, 86 * pulse);
+      glow.addColorStop(0, 'rgba(255, 165, 50, 0.52)');
+      glow.addColorStop(0.5, 'rgba(240, 100, 30, 0.2)');
+      glow.addColorStop(1, 'rgba(240, 100, 30, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath(); ctx.arc(fx, fy - 4, 86 * pulse, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#e8531e';
+      ctx.beginPath();
+      ctx.moveTo(fx - 13, fy + 2);
+      ctx.quadraticCurveTo(fx - 14, fy - 18, fx + sway, fy - 32 * pulse);
+      ctx.quadraticCurveTo(fx + 14, fy - 18, fx + 13, fy + 2);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#ffd15c';
+      ctx.beginPath();
+      ctx.moveTo(fx - 7, fy + 1);
+      ctx.quadraticCurveTo(fx - 7, fy - 12, fx + sway * 0.6, fy - 21 * pulse);
+      ctx.quadraticCurveTo(fx + 7, fy - 12, fx + 7, fy + 1);
+      ctx.closePath(); ctx.fill();
+      for (const s of this.sparks) {
+        ctx.fillStyle = `rgba(255, 200, 90, ${1 - s.life})`;
+        ctx.beginPath(); ctx.arc(fx + s.x, fy + s.y, s.size * (1 - s.life * 0.5), 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
     }
-    ctx.restore();
 
     const isNight = this.director.lighting === 'night';
+    const camW = cb.maxX - cb.minX;
+    const camH = cb.maxY - cb.minY;
     for (const l of this.leaves) {
+      const lx = cb.minX + l.nx * camW;
+      const ly = cb.minY + l.ny * camH;
       ctx.save();
-      ctx.translate(l.x, l.y); ctx.rotate(l.rot);
+      ctx.translate(lx, ly); ctx.rotate(l.rot);
       ctx.fillStyle = l.isGlow
         ? (isNight ? 'rgba(255, 240, 150, 0.85)' : 'rgba(255, 236, 168, 0.55)')
         : 'rgba(84, 152, 62, 0.72)';
@@ -561,6 +597,41 @@ export class OverworldEngine {
       ctx.fill();
       ctx.restore();
     }
+  }
+
+  render(now) {
+    const ctx = this.ctx;
+    const sc = this.getActiveScene();
+    const activeImg = this.getActiveMapImg();
+    ctx.clearRect(0, 0, this.viewW, this.viewH);
+    ctx.fillStyle = '#14100c';
+    ctx.fillRect(0, 0, this.viewW, this.viewH);
+
+    const shake = this.director.getShakeOffset();
+
+    ctx.save();
+    ctx.translate(this.viewW / 2 + shake.x, this.viewH / 2 + shake.y);
+    ctx.scale(this.cam.zoom, this.cam.zoom);
+    ctx.translate(-this.cam.x, -this.cam.y);
+
+    if (activeImg && activeImg.complete && activeImg.naturalWidth > 0) {
+      ctx.drawImage(activeImg, 0, 0, sc.worldW, sc.worldH);
+    }
+
+    this.director.renderProps(ctx, now);
+
+    if (this.player.clickRipple) {
+      const p = this.player.clickRipple.t / 0.7;
+      ctx.save();
+      ctx.strokeStyle = `rgba(244, 201, 107, ${1 - p})`;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.ellipse(this.player.clickRipple.x, this.player.clickRipple.y, 12 + p * 26, 6 + p * 12, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    this.renderSceneAmbient(ctx, sc, now);
 
     const ep = this.cb.getEpisode?.();
     const hasUnfiredTrigger = Boolean(this.director.triggerZone && !this.director.triggerZone.fired);
@@ -615,7 +686,7 @@ export class OverworldEngine {
     for (const r of renderList) r.draw();
 
     this.director.renderWorldVfx(ctx);
-    this.director.renderLighting(ctx, WORLD_W, WORLD_H);
+    this.director.renderLighting(ctx, sc.worldW, sc.worldH);
 
     ctx.restore();
 

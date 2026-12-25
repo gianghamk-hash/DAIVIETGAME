@@ -3,9 +3,9 @@ import { AudioEngine } from './engine/AudioEngine.js';
 import { OverworldEngine } from './engine/OverworldEngine.js';
 import { BattleEngine, HOME_COLS, GRID_ROWS } from './engine/BattleEngine.js';
 
-const APP_VERSION = '0.4.0';
+const APP_VERSION = '0.5.0';
 const SAVE_KEY = 'daivietgame_save_v1';
-const CINEMATIC_EP_IDS = new Set(['D01H01', 'D01H04', 'D01H06', 'D01H10', 'D01H14', 'D01H17', 'D01H19']);
+const CINEMATIC_EP_IDS = new Set(['D01H01', 'D01H04', 'D01H06', 'D01H10', 'D01H12', 'D01H14', 'D01H17', 'D01H19']);
 
 /**
  * 100% Canonical Painted Portraits from wuxia-autobattler (zero chibi used as portrait)
@@ -172,13 +172,7 @@ function jumpToEpisode(index) {
   save.epIndex = Math.max(0, Math.min(CHAPTER_1_EPISODES.length - 1, index));
   writeSave(save);
   const ep = currentEpisode();
-  if (ep.id === 'D01H04') { overworld.player.x = 465; overworld.player.y = 490; }
-  else if (ep.id === 'D01H06') { overworld.player.x = 395; overworld.player.y = 485; }
-  else if (ep.id === 'D01H10') { overworld.player.x = 470; overworld.player.y = 480; }
-  else if (ep.id === 'D01H14') { overworld.player.x = 445; overworld.player.y = 458; }
-  else if (ep.id === 'D01H17') { overworld.player.x = 1310; overworld.player.y = 335; }
-  else if (ep.id === 'D01H19') { overworld.player.x = 1420; overworld.player.y = 565; }
-  overworld.syncEpisode(ep, { reposition: ep.id === 'D01H01' || ep.id === 'D01H02' || ep.id === 'D01H14', snapCamera: true });
+  overworld.syncEpisode(ep, { reposition: true, snapCamera: true, forceBanner: true });
   syncHud();
   showToast(`Đang mở Hồi ${ep.episode}: ${ep.title}`);
 }
@@ -199,7 +193,6 @@ function renderFormationBoard(containerEl) {
     kv: { key: 'kv', name: 'Kha Vân', portrait: './assets/images/portraits/kha_van.webp', role: 'Kim · Kiếm khí (2 ô)' },
   };
 
-  // Unit selector bar
   const bar = document.createElement('div');
   bar.className = 'unit-selector-bar';
   for (const key of ['hero', 'kv']) {
@@ -216,7 +209,6 @@ function renderFormationBoard(containerEl) {
   }
   containerEl.appendChild(bar);
 
-  // 4x4 grid (x=0..3 left-to-right, y=0..3 top-to-bottom; right columns x=2,3 are frontline)
   const board = document.createElement('div');
   board.className = 'board-4x4';
   for (let y = 0; y < GRID_ROWS; y++) {
@@ -306,7 +298,7 @@ const overworld = new OverworldEngine(el('world-canvas'), audio, {
 });
 
 // === BATTLE & PRE-BATTLE STAGING ===
-const battle = new BattleEngine(el('battle-canvas'), overworld.mapImg, audio, {
+const battle = new BattleEngine(el('battle-canvas'), overworld.maps.ch1, audio, {
   logEl: el('battle-log'),
   roundEl: el('battle-round'),
   btnHero: el('skill-hero'),
@@ -508,7 +500,7 @@ function openDrawer(tab) {
     renderFormationBoard(wrap);
     drawerBody.append(tip, wrap);
   } else if (tab === 'quests') {
-    drawerTitle.textContent = 'Nhật Ký Chương 1 (Chạm để chơi thử từng hồi)';
+    drawerTitle.textContent = 'Nhật Ký Chương 1 (Chạm để đổi bối cảnh từng hồi)';
     for (let i = 0; i < CHAPTER_1_EPISODES.length; i++) {
       const ep = CHAPTER_1_EPISODES[i];
       const done = i < save.epIndex;
@@ -519,7 +511,7 @@ function openDrawer(tab) {
       row.innerHTML = `
         <div>
           <h3>Hồi ${ep.episode} · ${ep.title}</h3>
-          <p>${ep.objective || ep.location}</p>
+          <p>${ep.location} — ${ep.objective}</p>
         </div>
       `;
       const btn = document.createElement('button');
@@ -554,7 +546,7 @@ function openDrawer(tab) {
     drawerTitle.textContent = 'Hệ Thống & Bản Lưu';
     const info = document.createElement('div');
     info.className = 'card-row';
-    info.innerHTML = `<div><h3>DAIVIETGAME · v${APP_VERSION}</h3><p>Chiến trận bàn cờ 8×4 chuẩn wuxia-autobattler (BFS di chuyển ô, Ngũ Hành, Tự/Thủ công Tuyệt kỹ, Khóa mục tiêu) + 16 Chibi bản đồ + 18 Chân dung gốc + Im lặng hoàn toàn.</p></div>`;
+    info.innerHTML = `<div><h3>DAIVIETGAME · v${APP_VERSION}</h3><p>6 tiểu cảnh riêng gọn màn hình dọc (gồm bản đồ Trường Quay 9:16 Hồi 1 và Lò Rèn Thợ Bảy 9:16 Hồi 12) + Chiến trận 8×4 chuẩn wuxia-autobattler + 16 Chibi + 18 Chân dung gốc.</p></div>`;
     const resetBtn = document.createElement('button');
     resetBtn.type = 'button';
     resetBtn.className = 'dlg-btn danger';
@@ -563,7 +555,7 @@ function openDrawer(tab) {
       save.epIndex = 0; save.level = 1; save.xp = 0; save.silver = 30;
       writeSave(save);
       closeDrawer();
-      overworld.syncEpisode(currentEpisode(), { reposition: true, snapCamera: true });
+      overworld.syncEpisode(currentEpisode(), { reposition: true, snapCamera: true, forceBanner: true });
       syncHud();
     });
     drawerBody.append(info, resetBtn);
@@ -593,7 +585,7 @@ if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
 }
 
 // === INIT SCENE & MAIN LOOP ===
-overworld.syncEpisode(currentEpisode(), { reposition: save.epIndex === 0, snapCamera: true });
+overworld.syncEpisode(currentEpisode(), { reposition: true, snapCamera: true, forceBanner: true });
 syncHud();
 
 let lastT = performance.now();
