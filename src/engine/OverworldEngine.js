@@ -3,19 +3,88 @@
  * Supports compact per-episode scenes (9:16 Film Set, 9:16 Forge, plus tightly bounded Tây Bắc stages)
  * with smooth camera clamping, scene-specific ambient FX, and 16 hand-painted chibi sprites.
  */
-import { SceneDirector } from './SceneDirector.js';
+import { SceneDirector, SCENES } from './SceneDirector.js';
+import { ALL_CHIBI_KEYS, heroCostumeForChapter } from './EpisodeMapDirector.js';
 
-const CHIBI_KEYS = [
-  'tran_phong', 'kha_van', 'quan_chu', 'be_na',
-  'huyen_co_tu', 'ha_lap', 'ho_ve', 'hac_anh',
-  'bau_rach', 'vu_binh', 'tho_bay', 'dao_tinh',
-  'son_tac', 'ngu_vien', 'chu_teu', 'ba_tu',
-];
+export const SCENE_FACILITIES = {
+  inn: [
+    { id: 'fac_tavern', name: 'Quán Trà Rồng Lửa', badge: 'QUÁN TRỌ', cta: 'Vào Quán Trà · Đồng đội', action: 'view:tavern', color: '#f59e0b', x: 300, y: 415 },
+    { id: 'fac_forge', name: 'Bàn Rèn Dã Chiến', badge: 'LÒ RÈN', cta: 'Mở Lò Rèn · Trang bị', action: 'view:equipment', color: '#fb923c', x: 760, y: 505 },
+    { id: 'fac_board', name: 'Bia Cáo Thị Bí Cảnh', badge: 'BÍ CẢNH', cta: 'Xem Bia Nhiệm Vụ · Bí cảnh', action: 'view:dungeons', color: '#38bdf8', x: 205, y: 745 },
+    { id: 'fac_portal', name: 'Cổng Dịch Chuyển', badge: 'ĐI NHANH', cta: 'Mở Cổng Dịch Chuyển', action: 'portal', color: '#a78bfa', x: 815, y: 745 },
+  ],
+  arena: [
+    { id: 'fac_board', name: 'Bia Cáo Thị Ngũ Viện', badge: 'BÍ CẢNH', cta: 'Xem Bia Nhiệm Vụ · Bí cảnh', action: 'view:dungeons', color: '#38bdf8', x: 1045, y: 410 },
+    { id: 'fac_tavern', name: 'Trà Quán Bên Sân', badge: 'QUÁN TRỌ', cta: 'Vào Quán Trà · Đồng đội', action: 'view:tavern', color: '#f59e0b', x: 1595, y: 415 },
+    { id: 'fac_portal', name: 'Cổng Dịch Chuyển', badge: 'ĐI NHANH', cta: 'Mở Cổng Dịch Chuyển', action: 'portal', color: '#a78bfa', x: 1055, y: 785 },
+  ],
+  forge: [
+    { id: 'fac_forge', name: 'Lò Rèn Thợ Bảy', badge: 'TRANG BỊ', cta: 'Mở Lò Rèn · Trang bị', action: 'view:equipment', color: '#fb923c', x: 470, y: 600 },
+    { id: 'fac_portal', name: 'Cổng Dịch Chuyển', badge: 'ĐI NHANH', cta: 'Mở Cổng Dịch Chuyển', action: 'portal', color: '#a78bfa', x: 185, y: 1085 },
+  ],
+  bamboo: [
+    { id: 'fac_board', name: 'Bia Lịch Luyện', badge: 'BÍ CẢNH', cta: 'Xem Bia Nhiệm Vụ · Bí cảnh', action: 'view:dungeons', color: '#38bdf8', x: 1365, y: 175 },
+    { id: 'fac_portal', name: 'Cổng Dịch Chuyển', badge: 'ĐI NHANH', cta: 'Mở Cổng Dịch Chuyển', action: 'portal', color: '#a78bfa', x: 1750, y: 380 },
+  ],
+  east_pass: [
+    { id: 'fac_board', name: 'Bia Lối Núi Đông', badge: 'BÍ CẢNH', cta: 'Xem Bia Nhiệm Vụ · Bí cảnh', action: 'view:dungeons', color: '#38bdf8', x: 1275, y: 740 },
+    { id: 'fac_portal', name: 'Cổng Dịch Chuyển', badge: 'ĐI NHANH', cta: 'Mở Cổng Dịch Chuyển', action: 'portal', color: '#a78bfa', x: 1775, y: 785 },
+  ],
+  region2: [
+    { id: 'fac_tavern', name: 'Trà Đình Ngũ Viện', badge: 'QUÁN TRỌ', cta: 'Vào Quán Trà · Đồng đội', action: 'view:tavern', color: '#f59e0b', x: 205, y: 500 },
+    { id: 'fac_forge', name: 'Giá Binh Khí Võ Viện', badge: 'LÒ RÈN', cta: 'Mở Lò Rèn · Trang bị', action: 'view:equipment', color: '#fb923c', x: 565, y: 560 },
+    { id: 'fac_board', name: 'Bia Thử Thách Thất Sơn', badge: 'BÍ CẢNH', cta: 'Xem Bia Nhiệm Vụ · Bí cảnh', action: 'view:dungeons', color: '#38bdf8', x: 225, y: 980 },
+    { id: 'fac_portal', name: 'Cổng Dịch Chuyển', badge: 'ĐI NHANH', cta: 'Mở Cổng Dịch Chuyển', action: 'portal', color: '#a78bfa', x: 565, y: 1030 },
+  ],
+  region3: [
+    { id: 'fac_tavern', name: 'Trà Lầu Thăng Long', badge: 'QUÁN TRỌ', cta: 'Vào Quán Trà · Đồng đội', action: 'view:tavern', color: '#f59e0b', x: 515, y: 635 },
+    { id: 'fac_forge', name: 'Hiệu Rèn Phố Cổ', badge: 'LÒ RÈN', cta: 'Mở Lò Rèn · Trang bị', action: 'view:equipment', color: '#fb923c', x: 225, y: 425 },
+    { id: 'fac_board', name: 'Bảng Cáo Thị Kinh Thành', badge: 'BÍ CẢNH', cta: 'Xem Bia Nhiệm Vụ · Bí cảnh', action: 'view:dungeons', color: '#38bdf8', x: 195, y: 845 },
+    { id: 'fac_portal', name: 'Bến Thuyền Dịch Chuyển', badge: 'ĐI NHANH', cta: 'Mở Cổng Dịch Chuyển', action: 'portal', color: '#a78bfa', x: 425, y: 920 },
+  ],
+  region4: [
+    { id: 'fac_tavern', name: 'Trạm Dừng Chân Đèo', badge: 'QUÁN TRỌ', cta: 'Vào Quán Trà · Đồng đội', action: 'view:tavern', color: '#f59e0b', x: 475, y: 525 },
+    { id: 'fac_forge', name: 'Kho Quân Nhu Vạn Lợi', badge: 'LÒ RÈN', cta: 'Mở Lò Rèn · Trang bị', action: 'view:equipment', color: '#fb923c', x: 235, y: 640 },
+    { id: 'fac_board', name: 'Bia Cảnh Báo Đèo Hải Vân', badge: 'BÍ CẢNH', cta: 'Xem Bia Nhiệm Vụ · Bí cảnh', action: 'view:dungeons', color: '#38bdf8', x: 245, y: 1065 },
+    { id: 'fac_portal', name: 'Bến Đá Dịch Chuyển', badge: 'ĐI NHANH', cta: 'Mở Cổng Dịch Chuyển', action: 'portal', color: '#a78bfa', x: 530, y: 950 },
+  ],
+  region5: [
+    { id: 'fac_forge', name: 'Lò Rèn Quân Khí', badge: 'LÒ RÈN', cta: 'Mở Lò Rèn · Trang bị', action: 'view:equipment', color: '#fb923c', x: 265, y: 550 },
+    { id: 'fac_tavern', name: 'Trướng Nghỉ Binh Sĩ', badge: 'QUÁN TRỌ', cta: 'Vào Quán Trà · Đồng đội', action: 'view:tavern', color: '#f59e0b', x: 570, y: 500 },
+    { id: 'fac_board', name: 'Quân Lệnh Biên Ải', badge: 'BÍ CẢNH', cta: 'Xem Bia Nhiệm Vụ · Bí cảnh', action: 'view:dungeons', color: '#38bdf8', x: 205, y: 965 },
+    { id: 'fac_portal', name: 'Cổng Dịch Chuyển', badge: 'ĐI NHANH', cta: 'Mở Cổng Dịch Chuyển', action: 'portal', color: '#a78bfa', x: 575, y: 1055 },
+  ],
+  region6: [
+    { id: 'fac_forge', name: 'Xe Quân Khí Dã Chiến', badge: 'LÒ RÈN', cta: 'Mở Lò Rèn · Trang bị', action: 'view:equipment', color: '#fb923c', x: 235, y: 630 },
+    { id: 'fac_board', name: 'Bia Chiến Trường Chi Lăng', badge: 'BÍ CẢNH', cta: 'Xem Bia Nhiệm Vụ · Bí cảnh', action: 'view:dungeons', color: '#38bdf8', x: 515, y: 895 },
+    { id: 'fac_portal', name: 'Cổng Dịch Chuyển', badge: 'ĐI NHANH', cta: 'Mở Cổng Dịch Chuyển', action: 'portal', color: '#a78bfa', x: 245, y: 1110 },
+  ],
+  region7: [
+    { id: 'fac_tavern', name: 'Điểm Tụ Nghĩa Đỉnh Núi', badge: 'QUÁN TRỌ', cta: 'Vào Quán Trà · Đồng đội', action: 'view:tavern', color: '#f59e0b', x: 225, y: 495 },
+    { id: 'fac_forge', name: 'Đài Tôi Luyện Thần Binh', badge: 'LÒ RÈN', cta: 'Mở Lò Rèn · Trang bị', action: 'view:equipment', color: '#fb923c', x: 530, y: 495 },
+    { id: 'fac_board', name: 'Thạch Bi Huyết Nguyệt', badge: 'BÍ CẢNH', cta: 'Xem Bia Nhiệm Vụ · Bí cảnh', action: 'view:dungeons', color: '#38bdf8', x: 225, y: 890 },
+    { id: 'fac_portal', name: 'Cổng Dịch Chuyển', badge: 'ĐI NHANH', cta: 'Mở Cổng Dịch Chuyển', action: 'portal', color: '#a78bfa', x: 530, y: 890 },
+  ],
+  dynamic: [
+    { id: 'fac_tavern', name: 'Quán Trà Dừng Chân', badge: 'QUÁN TRỌ', cta: 'Vào Quán Trà · Đồng đội', action: 'view:tavern', color: '#f59e0b', x: 225, y: 365 },
+    { id: 'fac_forge', name: 'Lò Rèn Dã Chiến', badge: 'LÒ RÈN', cta: 'Mở Lò Rèn · Trang bị', action: 'view:equipment', color: '#fb923c', x: 735, y: 365 },
+    { id: 'fac_board', name: 'Bia Nhiệm Vụ', badge: 'BÍ CẢNH', cta: 'Xem Bia Nhiệm Vụ · Bí cảnh', action: 'view:dungeons', color: '#38bdf8', x: 225, y: 755 },
+    { id: 'fac_portal', name: 'Cổng Dịch Chuyển', badge: 'ĐI NHANH', cta: 'Mở Cổng Dịch Chuyển', action: 'portal', color: '#a78bfa', x: 735, y: 755 },
+  ],
+  free_roam: [
+    { id: 'fac_tavern', name: 'Quán Trà Rồng Lửa', badge: 'QUÁN TRỌ', cta: 'Vào Quán Trà · Đồng đội', action: 'view:tavern', color: '#f59e0b', x: 300, y: 415 },
+    { id: 'fac_forge', name: 'Bàn Rèn Dã Chiến', badge: 'LÒ RÈN', cta: 'Mở Lò Rèn · Trang bị', action: 'view:equipment', color: '#fb923c', x: 760, y: 505 },
+    { id: 'fac_board', name: 'Bia Cáo Thị Bí Cảnh', badge: 'BÍ CẢNH', cta: 'Xem Bia Nhiệm Vụ · Bí cảnh', action: 'view:dungeons', color: '#38bdf8', x: 205, y: 745 },
+    { id: 'fac_portal', name: 'Cổng Dịch Chuyển', badge: 'ĐI NHANH', cta: 'Mở Cổng Dịch Chuyển', action: 'portal', color: '#a78bfa', x: 815, y: 745 },
+  ],
+};
+
+const CHIBI_KEYS = ALL_CHIBI_KEYS;
 
 export class OverworldEngine {
   constructor(canvas, audio, callbacks) {
     this.canvas = canvas;
-    this.ctx = canvas.getContext('2d');
+    this.ctx = canvas.getContext('2d', { alpha: false }) || canvas.getContext('2d');
     this.audio = audio;
     this.cb = callbacks;
 
@@ -42,21 +111,30 @@ export class OverworldEngine {
     this.cam = { x: this.player.x, y: this.player.y, zoom: 1.0 };
     this.joy = { active: false, startX: 0, startY: 0, curX: 0, curY: 0, moved: false, id: null };
     this.keys = new Set();
+    this.followers = [];
+    this.playerTrail = [];
+    this.freeTravelSceneId = null;
 
     // Multi-scene map cache
-    this.maps = {
-      ch1: new Image(),
-      filmset: new Image(),
-      forge: new Image(),
+    this._mapUrls = {
+      ch1: './assets/images/maps/map_ch1.webp',
+      filmset: './assets/images/maps/map_ch1_filmset.webp',
+      forge: './assets/images/maps/map_ch1_forge.webp',
+      r2: './assets/images/maps/map_r2_academy.webp',
+      r3: './assets/images/maps/map_r3_thanglong.webp',
+      r4: './assets/images/maps/map_r4_riverpass.webp',
+      r5: './assets/images/maps/map_r5_bordercamp.webp',
+      r6: './assets/images/maps/map_r6_redcanyon.webp',
+      r7: './assets/images/maps/map_r7_bloodmoon.webp',
     };
-    this.maps.ch1.src = './assets/images/maps/map_ch1.webp';
-    this.maps.filmset.src = './assets/images/maps/map_ch1_filmset.webp';
-    this.maps.forge.src = './assets/images/maps/map_ch1_forge.webp';
+    this.maps = {};
+    this._loadMap('ch1');
     this.mapImg = this.maps.ch1;
 
     this.chibi = {};
     for (const k of CHIBI_KEYS) {
       const im = new Image();
+      im.decoding = 'async';
       im.src = `./assets/images/chibi/${k}.webp`;
       this.chibi[k] = im;
     }
@@ -88,7 +166,16 @@ export class OverworldEngine {
     ];
 
     this.bindInput();
-    window.addEventListener('resize', () => this.resize());
+    this._resizeRaf = 0;
+    const onResize = () => {
+      if (this._resizeRaf) return;
+      this._resizeRaf = requestAnimationFrame(() => {
+        this._resizeRaf = 0;
+        this.resize();
+      });
+    };
+    window.addEventListener('resize', onResize, { passive: true });
+    window.addEventListener('orientationchange', onResize, { passive: true });
     this.resize();
   }
 
@@ -98,7 +185,39 @@ export class OverworldEngine {
 
   getActiveMapImg() {
     const key = this.director.scene?.mapKey || 'ch1';
-    return this.maps[key] || this.maps.ch1;
+    if (key === 'dynamic') {
+      const ep = this.cb?.getEpisode?.();
+      if (ep?.sceneUrl) {
+        if (!this.maps._dyn) this.maps._dyn = new Map();
+        const url = ep.sceneUrl.startsWith('./') || ep.sceneUrl.startsWith('http') ? ep.sceneUrl : `./${ep.sceneUrl}`;
+        let im = this.maps._dyn.get(url);
+        if (!im) {
+          im = new Image();
+          im.src = url;
+          this.maps._dyn.set(url, im);
+        }
+        return im;
+      }
+    }
+    return this._loadMap(key) || this.maps.ch1;
+  }
+
+  _loadMap(key) {
+    const url = this._mapUrls?.[key];
+    if (!url) return this.maps.ch1;
+    if (!this.maps[key]) {
+      const im = new Image();
+      im.decoding = 'async';
+      im.onerror = () => {
+        if (key !== 'ch1' && !im._fallbackTried) {
+          im._fallbackTried = true;
+          im.src = './assets/images/maps/map_ch1.webp';
+        }
+      };
+      im.src = url;
+      this.maps[key] = im;
+    }
+    return this.maps[key];
   }
 
   isBlocked(x, y) {
@@ -140,9 +259,10 @@ export class OverworldEngine {
   }
 
   resize() {
-    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
-    this.viewW = window.innerWidth;
-    this.viewH = window.innerHeight;
+    this.dpr = Math.min(window.devicePixelRatio || 1, 1.75);
+    const rect = this.canvas.getBoundingClientRect?.();
+    this.viewW = Math.max(240, Math.round(rect?.width || this.canvas.clientWidth || window.innerWidth));
+    this.viewH = Math.max(320, Math.round(rect?.height || this.canvas.clientHeight || Math.max(460, window.innerHeight - 114)));
     this.canvas.width = Math.round(this.viewW * this.dpr);
     this.canvas.height = Math.round(this.viewH * this.dpr);
     this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
@@ -157,7 +277,7 @@ export class OverworldEngine {
     const camH = cb.maxY - cb.minY;
     const cover = Math.max(this.viewW / camW, this.viewH / camH);
     if (this.zoomMode === 'wide') return cover;
-    const isPortraitMap = sc.mapKey === 'filmset' || sc.mapKey === 'forge';
+    const isPortraitMap = camH > camW || sc.mapKey === 'filmset' || sc.mapKey === 'forge';
     return isPortraitMap ? cover * 1.15 : Math.max(cover * 1.12, this.viewW < 600 ? 1.14 : 1.1);
   }
 
@@ -228,6 +348,72 @@ export class OverworldEngine {
     this.player.clickRipple = { x: prop.x, y: prop.y, t: 0 };
   }
 
+  setFollowers(list) {
+    const prev = new Map(this.followers.map((f) => [f.id, f]));
+    const next = (list || []).slice(0, 3).map((item, idx) => {
+      const old = prev.get(item.id);
+      return {
+        id: item.id,
+        name: item.name,
+        sprite: this.chibi[item.sprite] ? item.sprite : 'kha_van',
+        x: old ? old.x : this.player.x - (idx + 1) * 34 * (this.player.facingX || 1),
+        y: old ? old.y : this.player.y + (idx + 1) * 14,
+        facingX: old ? old.facingX : this.player.facingX || 1,
+        walkPhase: old ? old.walkPhase : 0,
+      };
+    });
+    this.followers = next;
+  }
+
+  resetFollowersNearPlayer() {
+    this.playerTrail = [{ x: this.player.x, y: this.player.y, facingX: this.player.facingX || 1 }];
+    this.followers.forEach((f, idx) => {
+      f.x = this.player.x - (idx + 1) * 36;
+      f.y = this.player.y + (idx + 1) * 14;
+      f.walkPhase = 0;
+    });
+  }
+
+  getActiveFacilities() {
+    const sc = this.getActiveScene();
+    if (!sc || sc.id === 'filmset') return [];
+    return SCENE_FACILITIES[sc.id] || [];
+  }
+
+  walkToFacility(fac) {
+    if (!fac) return;
+    if (Math.hypot(this.player.x - fac.x, this.player.y - fac.y) < 96) {
+      this.cb.onInteractFacility?.(fac);
+      return;
+    }
+    const b = this.getActiveScene().bounds;
+    this.player.target = {
+      x: Math.max(b.minX + 6, Math.min(b.maxX - 6, fac.x)),
+      y: Math.max(b.minY + 6, Math.min(b.maxY - 6, fac.y + 18)),
+      interactId: null,
+      propId: null,
+      facilityId: fac.id,
+    };
+    this.player.clickRipple = { x: fac.x, y: fac.y, t: 0 };
+  }
+
+  teleportToScene(sceneId) {
+    const sc = SCENES[sceneId];
+    if (!sc) return false;
+    this.director.scene = sc;
+    this.director.sceneFade = 0.85;
+    this.director.sceneBanner = { text: sc.label, sub: 'Dịch chuyển nhanh · Giang Hồ Sống', t: 0, dur: 2.0 };
+    const b = sc.bounds;
+    this.player.x = (b.minX + b.maxX) * 0.5;
+    this.player.y = b.minY + (b.maxY - b.minY) * 0.62;
+    this.player.target = null;
+    this.resetFollowersNearPlayer();
+    const clamped = this.clampCamera(this.player.x, this.player.y, this.targetZoom());
+    this.cam.x = clamped.x;
+    this.cam.y = clamped.y;
+    return true;
+  }
+
   findNearestTarget(maxDist = 122) {
     let best = null;
     let bestD = maxDist;
@@ -238,6 +424,10 @@ export class OverworldEngine {
     for (const prop of this.director.props) {
       const d = Math.hypot(this.player.x - prop.x, this.player.y - prop.y);
       if (d < Math.min(bestD, 108)) { bestD = d; best = { kind: 'prop', item: prop }; }
+    }
+    for (const fac of this.getActiveFacilities()) {
+      const d = Math.hypot(this.player.x - fac.x, this.player.y - fac.y);
+      if (d < Math.min(bestD, 96)) { bestD = d; best = { kind: 'facility', item: fac }; }
     }
     return best;
   }
@@ -286,6 +476,8 @@ export class OverworldEngine {
       if (hitNpc) { this.walkToNpc(hitNpc.id); return; }
       const hitProp = this.director.props.find((p) => Math.hypot(w.x - p.x, w.y - p.y) < 54);
       if (hitProp) { this.walkToProp(hitProp); return; }
+      const hitFac = this.getActiveFacilities().find((f) => Math.hypot(w.x - f.x, w.y - (f.y - 12)) < 54);
+      if (hitFac) { this.walkToFacility(hitFac); return; }
       const b = this.getActiveScene().bounds;
       this.player.target = {
         x: Math.max(b.minX + 6, Math.min(b.maxX - 6, w.x)),
@@ -337,7 +529,7 @@ export class OverworldEngine {
         const ty = this.player.target.y - this.player.y;
         const dist = Math.hypot(tx, ty);
         if (dist < 12) {
-          const { interactId, propId } = this.player.target;
+          const { interactId, propId, facilityId } = this.player.target;
           this.player.target = null;
           if (interactId) {
             const npc = this.director.getInteractableActors().find((n) => n.id === interactId);
@@ -345,6 +537,9 @@ export class OverworldEngine {
           } else if (propId) {
             const prop = this.director.props.find((p) => p.id === propId);
             if (prop) this.cb.onInteractProp?.(prop);
+          } else if (facilityId) {
+            const fac = this.getActiveFacilities().find((f) => f.id === facilityId);
+            if (fac) this.cb.onInteractFacility?.(fac);
           }
         } else {
           dx = tx / dist;
@@ -365,6 +560,40 @@ export class OverworldEngine {
         this.player.walkPhase += dt * 11;
       } else {
         this.player.walkPhase = 0;
+      }
+
+      // Record breadcrumb trail & move companion followers smoothly behind Trần Phong
+      const lastPt = this.playerTrail[0];
+      if (!lastPt || Math.hypot(this.player.x - lastPt.x, this.player.y - lastPt.y) >= 6) {
+        this.playerTrail.unshift({ x: this.player.x, y: this.player.y, facingX: this.player.facingX });
+        if (this.playerTrail.length > 140) this.playerTrail.length = 140;
+      }
+      if (this.followers.length && this.getActiveScene().id !== 'filmset') {
+        for (let i = 0; i < this.followers.length; i++) {
+          const f = this.followers[i];
+          const wantedDist = (i + 1) * 48;
+          let acc = 0;
+          let tx = this.player.x - (i + 1) * 34 * (this.player.facingX || 1);
+          let ty = this.player.y + (i + 1) * 14;
+          for (let j = 1; j < this.playerTrail.length; j++) {
+            const a = this.playerTrail[j - 1];
+            const b = this.playerTrail[j];
+            acc += Math.hypot(a.x - b.x, a.y - b.y);
+            if (acc >= wantedDist) { tx = b.x; ty = b.y; break; }
+          }
+          const fdx = tx - f.x;
+          const fdy = ty - f.y;
+          const fd = Math.hypot(fdx, fdy);
+          if (fd > 8) {
+            const step = Math.min(fd, this.player.speed * 0.96 * dt);
+            f.x += (fdx / fd) * step;
+            f.y += (fdy / fd) * step;
+            if (Math.abs(fdx) > 1.5) f.facingX = fdx > 0 ? 1 : -1;
+            f.walkPhase += dt * 10.5;
+          } else {
+            f.walkPhase = 0;
+          }
+        }
       }
     }
 
@@ -394,8 +623,17 @@ export class OverworldEngine {
     this.cam.x += (clamped.x - this.cam.x) * Math.min(1, dt * 7);
     this.cam.y += (clamped.y - this.cam.y) * Math.min(1, dt * 7);
 
-    this.cb.onZoneChange?.(this.getActiveScene().label);
-    this.cb.onNearChange?.(inCutscene || this.paused ? null : this.findNearestTarget(124));
+    const zLabel = this.getActiveScene().label;
+    if (zLabel !== this._lastZoneLabel) {
+      this._lastZoneLabel = zLabel;
+      this.cb.onZoneChange?.(zLabel);
+    }
+    const near = (inCutscene || this.paused) ? null : this.findNearestTarget(124);
+    const nearKey = near ? `${near.kind}:${near.item.id}` : '';
+    if (nearKey !== this._lastNearKey) {
+      this._lastNearKey = nearKey;
+      this.cb.onNearChange?.(near);
+    }
   }
 
   drawChibiActor(x, y, opts) {
@@ -517,6 +755,142 @@ export class OverworldEngine {
       return;
     }
 
+    if (sc.fx === 'bamboo_leaves') {
+      ctx.save();
+      // Waterfall mist sparkles near upper-right bridge
+      const wg = ctx.createRadialGradient(620, 255, 8, 620, 255, 95);
+      wg.addColorStop(0, 'rgba(210, 250, 255, 0.34)');
+      wg.addColorStop(1, 'rgba(180, 240, 255, 0)');
+      ctx.fillStyle = wg;
+      ctx.beginPath(); ctx.arc(620, 255, 95, 0, Math.PI * 2); ctx.fill();
+      for (const l of this.leaves) {
+        const lx = l.nx * sc.worldW;
+        const ly = l.ny * sc.worldH;
+        ctx.save();
+        ctx.translate(lx, ly);
+        ctx.rotate(l.rot);
+        ctx.fillStyle = l.isGlow ? 'rgba(134, 239, 172, 0.72)' : 'rgba(74, 222, 128, 0.62)';
+        ctx.beginPath();
+        ctx.ellipse(0, 0, l.size * 1.45, l.size * 0.42, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+      ctx.restore();
+      return;
+    }
+
+    if (sc.fx === 'lantern_petals') {
+      ctx.save();
+      const pulse = 0.8 + Math.sin(now * 0.005) * 0.2;
+      for (const [gx, gy] of [[370, 445], [405, 815], [140, 965]]) {
+        const g = ctx.createRadialGradient(gx, gy, 6, gx, gy, 72 * pulse);
+        g.addColorStop(0, 'rgba(255, 196, 102, 0.30)');
+        g.addColorStop(1, 'rgba(255, 160, 60, 0)');
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(gx, gy, 72 * pulse, 0, Math.PI * 2); ctx.fill();
+      }
+      for (const l of this.leaves) {
+        const lx = l.nx * sc.worldW;
+        const ly = l.ny * sc.worldH;
+        ctx.save();
+        ctx.translate(lx, ly);
+        ctx.rotate(l.rot);
+        ctx.fillStyle = l.isGlow ? 'rgba(251, 207, 232, 0.82)' : 'rgba(244, 114, 182, 0.65)';
+        ctx.beginPath();
+        ctx.ellipse(0, 0, l.size * 1.05, l.size * 0.58, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+      ctx.restore();
+      return;
+    }
+
+    if (sc.fx === 'river_mist') {
+      ctx.save();
+      for (let i = 0; i < 4; i++) {
+        const mx = ((now * 0.018 * (i % 2 === 0 ? 1 : -0.7) + i * 240) % (sc.worldW + 260)) - 130;
+        const my = 220 + i * 270;
+        const g = ctx.createRadialGradient(mx, my, 20, mx, my, 220);
+        g.addColorStop(0, 'rgba(186, 230, 253, 0.16)');
+        g.addColorStop(1, 'rgba(148, 197, 233, 0)');
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.ellipse(mx, my, 240, 88, 0, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+      return;
+    }
+
+    if (sc.fx === 'campfire_embers') {
+      const pulse = 0.84 + Math.sin(now * 0.011) * 0.16;
+      ctx.save();
+      for (const [fx, fy, rad] of [[118, 545, 118], [150, 920, 92], [610, 880, 92]]) {
+        const g = ctx.createRadialGradient(fx, fy, 8, fx, fy, rad * pulse);
+        g.addColorStop(0, 'rgba(255, 145, 38, 0.44)');
+        g.addColorStop(0.55, 'rgba(234, 88, 12, 0.16)');
+        g.addColorStop(1, 'rgba(234, 88, 12, 0)');
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(fx, fy, rad * pulse, 0, Math.PI * 2); ctx.fill();
+      }
+      for (const s of this.sparks) {
+        ctx.fillStyle = `rgba(255, 190, 80, ${(1 - s.life) * 0.92})`;
+        ctx.beginPath(); ctx.arc(118 + s.x * 1.8, 550 + s.y * 2.2, s.size, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(610 + s.x * 1.6, 885 + s.y * 2.0, s.size * 0.9, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+      return;
+    }
+
+    if (sc.fx === 'blood_mist') {
+      ctx.save();
+      // Swirling crimson Huyết Vụ haze
+      for (let i = 0; i < 5; i++) {
+        const mx = ((now * 0.022 * (i % 2 === 0 ? 1 : -0.8) + i * 190) % (sc.worldW + 240)) - 120;
+        const my = 240 + i * 235;
+        const g = ctx.createRadialGradient(mx, my, 18, mx, my, 230);
+        g.addColorStop(0, 'rgba(185, 28, 28, 0.22)');
+        g.addColorStop(0.6, 'rgba(127, 29, 29, 0.10)');
+        g.addColorStop(1, 'rgba(127, 29, 29, 0)');
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.ellipse(mx, my, 250, 95, 0, 0, Math.PI * 2); ctx.fill();
+      }
+      for (const l of this.leaves) {
+        const lx = l.nx * sc.worldW;
+        const ly = l.ny * sc.worldH;
+        ctx.fillStyle = l.isGlow ? 'rgba(248, 113, 113, 0.72)' : 'rgba(251, 146, 60, 0.55)';
+        ctx.beginPath(); ctx.arc(lx, ly, l.size * 0.48, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+      return;
+    }
+
+    if (sc.fx === 'blood_moon') {
+      const pulse = 0.85 + Math.sin(now * 0.004) * 0.15;
+      ctx.save();
+      // Crimson Blood Moon radiance at top + pulsing altar runes in center
+      const mg = ctx.createRadialGradient(378, 55, 20, 378, 55, 280 * pulse);
+      mg.addColorStop(0, 'rgba(239, 68, 68, 0.34)');
+      mg.addColorStop(0.55, 'rgba(153, 27, 27, 0.14)');
+      mg.addColorStop(1, 'rgba(153, 27, 27, 0)');
+      ctx.fillStyle = mg;
+      ctx.beginPath(); ctx.arc(378, 55, 280 * pulse, 0, Math.PI * 2); ctx.fill();
+
+      const ag = ctx.createRadialGradient(378, 660, 12, 378, 660, 165 * pulse);
+      ag.addColorStop(0, 'rgba(248, 113, 113, 0.24)');
+      ag.addColorStop(0.6, 'rgba(251, 191, 36, 0.10)');
+      ag.addColorStop(1, 'rgba(248, 113, 113, 0)');
+      ctx.fillStyle = ag;
+      ctx.beginPath(); ctx.arc(378, 660, 165 * pulse, 0, Math.PI * 2); ctx.fill();
+
+      for (const l of this.leaves) {
+        const lx = l.nx * sc.worldW;
+        const ly = l.ny * sc.worldH;
+        ctx.fillStyle = l.isGlow ? 'rgba(253, 224, 71, 0.75)' : 'rgba(248, 113, 113, 0.68)';
+        ctx.beginPath(); ctx.arc(lx, ly, l.size * 0.52, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+      return;
+    }
+
     // Standard Tây Bắc (ch1) ambient FX filtered by current scene camBounds
     const cb = sc.camBounds;
     const inView = (x, y) => x >= cb.minX && x <= cb.maxX && y >= cb.minY && y <= cb.maxY;
@@ -599,6 +973,52 @@ export class OverworldEngine {
     }
   }
 
+  renderFacilities(ctx, now) {
+    if (this.director.isCutsceneActive()) return;
+    const facs = this.getActiveFacilities();
+    if (!facs.length) return;
+    for (const f of facs) {
+      const pulse = 0.5 + 0.5 * Math.sin(now * 0.0045 + f.x);
+      ctx.save();
+      // Ground glowing pad
+      ctx.fillStyle = 'rgba(18, 13, 8, 0.52)';
+      ctx.beginPath();
+      ctx.ellipse(f.x, f.y + 8, 30, 12, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = f.color;
+      ctx.globalAlpha = 0.45 + pulse * 0.45;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(f.x, f.y + 8, 28 + pulse * 5, 11 + pulse * 2.5, 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Floating signpost badge
+      ctx.globalAlpha = 1;
+      const by = f.y - 18 - pulse * 3;
+      ctx.font = '700 10.5px system-ui, sans-serif';
+      const label = f.badge;
+      const tw = Math.max(54, ctx.measureText(label).width + 16);
+      ctx.fillStyle = 'rgba(20, 14, 9, 0.90)';
+      ctx.strokeStyle = f.color;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.roundRect(f.x - tw / 2, by - 11, tw, 22, 8);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#fff7e6';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, f.x, by + 0.5);
+
+      // Subtle full name under pad
+      ctx.font = '600 10px system-ui, sans-serif';
+      ctx.fillStyle = 'rgba(248, 239, 216, 0.92)';
+      ctx.fillText(f.name, f.x, f.y + 26);
+      ctx.restore();
+    }
+  }
+
   render(now) {
     const ctx = this.ctx;
     const sc = this.getActiveScene();
@@ -616,9 +1036,13 @@ export class OverworldEngine {
 
     if (activeImg && activeImg.complete && activeImg.naturalWidth > 0) {
       ctx.drawImage(activeImg, 0, 0, sc.worldW, sc.worldH);
+    } else {
+      ctx.fillStyle = '#261e16';
+      ctx.fillRect(0, 0, sc.worldW, sc.worldH);
     }
 
     this.director.renderProps(ctx, now);
+    this.renderFacilities(ctx, now);
 
     if (this.player.clickRipple) {
       const p = this.player.clickRipple.t / 0.7;
@@ -637,11 +1061,27 @@ export class OverworldEngine {
     const hasUnfiredTrigger = Boolean(this.director.triggerZone && !this.director.triggerZone.fired);
     const hasTargetProp = Boolean(this.director.getTargetProp());
 
+    const actorSprites = new Set(this.director.actors.map((a) => a.sprite));
+    const visibleFollowers = (!this.director.isCutsceneActive() && sc.id !== 'filmset')
+      ? this.followers.filter((f) => !actorSprites.has(f.sprite))
+      : [];
+
     const renderList = [
+      ...visibleFollowers.map((f) => ({
+        y: f.y,
+        draw: () => this.drawChibiActor(f.x, f.y, {
+          spriteKey: f.sprite,
+          name: f.name,
+          scale: 0.88,
+          facingX: f.facingX || 1,
+          walkPhase: f.walkPhase || 0,
+          now,
+        }),
+      })),
       {
         y: this.player.y,
         draw: () => this.drawChibiActor(this.player.x, this.player.y, {
-          spriteKey: 'tran_phong',
+          spriteKey: heroCostumeForChapter(ep?.chapter),
           name: 'Trần Phong',
           facingX: this.player.facingX,
           walkPhase: this.player.walkPhase,
@@ -657,7 +1097,7 @@ export class OverworldEngine {
         if (!this.director.isCutsceneActive() && ep && !hasTargetProp) {
           if (hasUnfiredTrigger && this.director.triggerZone.autoTargetNpc === a.id) {
             marker = 'quest';
-          } else if (!hasUnfiredTrigger && a.id === ep.targetNpc) {
+          } else if (!hasUnfiredTrigger && a.id === (this.director.targetNpc || ep.targetNpc)) {
             marker = (ep.kind === 'battle' || ep.kind === 'boss') ? 'battle' : 'quest';
           }
         }

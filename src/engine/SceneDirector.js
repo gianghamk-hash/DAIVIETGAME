@@ -1,3 +1,4 @@
+import { buildAutoEpisodeStage } from './EpisodeMapDirector.js';
 /**
  * DAIVIETGAME v0.5.0 — SceneDirector
  * Compact per-episode scenes (6 portrait-friendly stages: Film Set, Sân Hội, Quán Rồng Lửa,
@@ -85,6 +86,110 @@ export const SCENES = {
     ],
     fx: 'ch1',
   },
+  region2: {
+    id: 'region2',
+    mapKey: 'r2',
+    label: 'Ngũ Đại Võ Viện · Rừng Trúc Thất Sơn',
+    worldW: 756,
+    worldH: 1344,
+    bounds: { minX: 115, maxX: 645, minY: 410, maxY: 1155 },
+    camBounds: { minX: 0, maxX: 756, minY: 0, maxY: 1344 },
+    obstacles: [
+      { x: 0, y: 0, w: 500, h: 385 },
+      { x: 540, y: 270, w: 216, h: 175 },
+      { x: 0, y: 690, w: 155, h: 220 },
+    ],
+    fx: 'bamboo_leaves',
+  },
+  region3: {
+    id: 'region3',
+    mapKey: 'r3',
+    label: 'Kinh Thành Thăng Long · Bến Chương Dương',
+    worldW: 756,
+    worldH: 1344,
+    bounds: { minX: 110, maxX: 645, minY: 330, maxY: 980 },
+    camBounds: { minX: 0, maxX: 756, minY: 0, maxY: 1344 },
+    obstacles: [
+      { x: 0, y: 0, w: 325, h: 350 },
+      { x: 430, y: 340, w: 326, h: 235 },
+      { x: 0, y: 550, w: 280, h: 210 },
+      { x: 490, y: 880, w: 266, h: 464 },
+    ],
+    fx: 'lantern_petals',
+  },
+  region4: {
+    id: 'region4',
+    mapKey: 'r4',
+    label: 'Sông Hồng · Mật Khố & Đèo Hải Vân',
+    worldW: 756,
+    worldH: 1344,
+    bounds: { minX: 120, maxX: 610, minY: 360, maxY: 1180 },
+    camBounds: { minX: 0, maxX: 756, minY: 0, maxY: 1344 },
+    obstacles: [
+      { x: 0, y: 180, w: 410, h: 390 },
+      { x: 590, y: 0, w: 166, h: 830 },
+      { x: 0, y: 810, w: 185, h: 215 },
+    ],
+    fx: 'river_mist',
+  },
+  region5: {
+    id: 'region5',
+    mapKey: 'r5',
+    label: 'Biên Ải Phía Bắc · Doanh Trại Thiết Giáp Quân',
+    worldW: 756,
+    worldH: 1344,
+    bounds: { minX: 115, maxX: 650, minY: 425, maxY: 1125 },
+    camBounds: { minX: 0, maxX: 756, minY: 0, maxY: 1344 },
+    obstacles: [
+      { x: 0, y: 0, w: 756, h: 405 },
+      { x: 0, y: 405, w: 225, h: 220 },
+      { x: 370, y: 635, w: 245, h: 170 },
+      { x: 295, y: 855, w: 225, h: 145 },
+    ],
+    fx: 'campfire_embers',
+  },
+  region6: {
+    id: 'region6',
+    mapKey: 'r6',
+    label: 'Hẻm Núi Đỏ · Tử Địa Chi Lăng',
+    worldW: 756,
+    worldH: 1344,
+    bounds: { minX: 155, maxX: 600, minY: 385, maxY: 1210 },
+    camBounds: { minX: 0, maxX: 756, minY: 0, maxY: 1344 },
+    obstacles: [
+      { x: 0, y: 0, w: 250, h: 380 },
+      { x: 505, y: 0, w: 251, h: 380 },
+      { x: 0, y: 380, w: 145, h: 964 },
+      { x: 610, y: 380, w: 146, h: 964 },
+    ],
+    fx: 'blood_mist',
+  },
+  region7: {
+    id: 'region7',
+    mapKey: 'r7',
+    label: 'Đỉnh Tây Bắc · Đêm Huyết Nguyệt',
+    worldW: 756,
+    worldH: 1344,
+    bounds: { minX: 145, maxX: 610, minY: 345, maxY: 1185 },
+    camBounds: { minX: 0, maxX: 756, minY: 0, maxY: 1344 },
+    obstacles: [
+      { x: 265, y: 170, w: 225, h: 145 },
+      { x: 0, y: 0, w: 130, h: 1344 },
+      { x: 625, y: 0, w: 131, h: 1344 },
+    ],
+    fx: 'blood_moon',
+  },
+  dynamic: {
+    id: 'dynamic',
+    mapKey: 'dynamic',
+    label: 'Giang Hồ',
+    worldW: 960,
+    worldH: 960,
+    bounds: { minX: 140, maxX: 820, minY: 270, maxY: 840 },
+    camBounds: { minX: 0, maxX: 960, minY: 0, maxY: 960 },
+    obstacles: [],
+    fx: 'ch1',
+  },
   free_roam: {
     id: 'free_roam',
     mapKey: 'ch1',
@@ -103,6 +208,18 @@ export const SCENES = {
     fx: 'ch1',
   },
 };
+
+
+export function regionSceneForChapter(chapter) {
+  const ch = Number(chapter) || 1;
+  if (ch <= 1) return 'inn';
+  if (ch <= 5) return 'region2';
+  if (ch <= 9) return 'region3';
+  if (ch <= 14) return 'region4';
+  if (ch <= 19) return 'region5';
+  if (ch <= 22) return 'region6';
+  return 'region7';
+}
 
 const BASE_CAST = {
   quan_chu: {
@@ -585,13 +702,11 @@ export class SceneDirector {
       return { sceneChanged: prevSceneId !== this.scene.id };
     }
 
-    const stage = EPISODE_STAGES[ep.id] || {
-      sceneId: 'inn',
-      lighting: ep.isNight ? 'night' : 'day',
-      trackerHint: ep.objective || 'Chạm để tự dẫn đường tới mục tiêu',
-      cast: Object.values(BASE_CAST).slice(0, 4).map((a) => cloneActor(a)),
-      props: [],
-    };
+    const stage = EPISODE_STAGES[ep.id] || buildAutoEpisodeStage(ep, SCENES);
+    this.targetNpc = stage.targetNpc || ep.targetNpc || null;
+    if (!EPISODE_STAGES[ep.id] && stage.targetNpc && Object.isExtensible(ep)) {
+      try { ep.targetNpc = stage.targetNpc; } catch (_) {}
+    }
 
     const nextScene = SCENES[stage.sceneId] || SCENES.inn;
     const sceneChanged = prevSceneId !== nextScene.id;
@@ -623,7 +738,7 @@ export class SceneDirector {
       this.sceneFade = 0.88;
       this.sceneBanner = {
         text: nextScene.label,
-        sub: `Chương 1 · Hồi ${ep.episode} — ${ep.title}`,
+        sub: `Chương ${ep.chapter || 1} · Hồi ${ep.episode} — ${ep.title}`,
         t: 0,
         dur: 2.35,
       };
@@ -681,8 +796,9 @@ export class SceneDirector {
     }
     const prop = this.getTargetProp();
     if (prop) return { x: prop.x, y: prop.y, kind: 'prop', propId: prop.id };
-    if (ep?.targetNpc) {
-      const npc = this.getActor(ep.targetNpc);
+    const targetId = this.targetNpc || ep?.targetNpc;
+    if (targetId) {
+      const npc = this.getActor(targetId);
       if (npc) return { x: npc.x, y: npc.y, kind: 'npc', npcId: npc.id };
     }
     return null;

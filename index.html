@@ -1,851 +1,164 @@
-<!doctype html>
-<html lang="vi" data-layout="portrait" data-layout-mode="portrait" data-arena-style="afk">
-  <head>
-    <meta charset="UTF-8" />
-    <meta
-      name="viewport"
-      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
-    />
-    <link rel="manifest" href="./manifest.webmanifest" />
-    <meta name="theme-color" content="#1d5d3b" />
-    <meta
-      name="description"
-      content="Đại Việt Kỳ Hiệp Truyện — 24 chương xuyên suốt liên kết, chiến thuật tự động và các lựa chọn trở về hoặc ở lại."
-    />
-    <title>Đại Việt Kỳ Hiệp Truyện — 2D RPG</title>
-    <link rel="icon" href="./assets/images/game-mark.svg" />
-    <link rel="stylesheet" href="./game-bundle.css?v=2.0.1" />
-    <link rel="stylesheet" href="./layout-modes.css?v=2.0.1" />
-    <link rel="stylesheet" href="./s26-zero-scroll.css?v=2.0.1" />
-    <link rel="stylesheet" href="./overworld-rpg.css?v=2.0.1" />
-  </head>
-  <body>
-    <header class="app-header">
-      <a
-        href="#"
-        id="brand-home"
-        class="brand"
-        aria-label="Võ Lâm — về doanh trại"
-        ><span class="brand-seal">VÕ<br />LÂM</span
-        ><span class="brand-sub">HÀI HIỆP<br />TRUYỆN</span></a
-      >
-      <div id="hero-hud" class="hero-hud"></div>
-      <div class="header-actions">
-        <span id="silver-hud" class="currency"></span
-        ><button
-          id="btn-audio"
-          class="icon-button"
-          type="button"
-          aria-label="Bật âm thanh"
-          title="Bật âm thanh"
-        >
-          <span data-icon="sound"></span></button
-        ><button
-          id="btn-layout-toggle"
-          class="icon-button layout-toggle-btn"
-          type="button"
-          data-layout="portrait"
-          aria-pressed="false"
-          aria-label="Đang ở bố cục dọc — bấm để chuyển sang màn hình ngang"
-          title="Đang ở bố cục dọc — bấm để chuyển sang màn hình ngang"
-        >
-          <span class="layout-toggle-icon" aria-hidden="true"></span
-          ><span class="layout-toggle-label">Dọc</span></button
-        ><button
-          id="btn-folder-hub"
-          class="icon-button"
-          type="button"
-          aria-label="Thư mục lối tắt Giang Hồ & Bồi Dưỡng"
-          title="Thư mục lối tắt"
-        >
-          <span aria-hidden="true">☰</span>
-        </button><button
-          id="btn-more"
-          class="icon-button"
-          type="button"
-          aria-label="Menu, lưu và cài đặt"
-        >
-          <span data-icon="settings"></span>
-        </button>
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#18130e" />
+  <title>Đại Việt Kỳ Hiệp Truyện — 2D Top-Down RPG</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="stylesheet" href="./css/game.css?v=2.1.0" />
+</head>
+<body>
+  <div id="app">
+    <!-- 100% Full-Screen 2D Top-Down World Canvas -->
+    <canvas id="world-canvas"></canvas>
+
+    <!-- Floating Top-Left Hero Medallion & Top-Right Zoom Control (Silent Mode) -->
+    <header class="hud-top">
+      <div class="hero-chip" id="btn-open-hero" role="button" tabindex="0">
+        <img src="./assets/images/portraits/tran_phong.webp" alt="Trần Phong" class="hero-avatar" />
+        <div class="hero-meta">
+          <div class="hero-name-row">
+            <span class="hero-name">Trần Phong</span>
+            <span class="hero-lv" id="hud-lv">Cấp 1</span>
+          </div>
+          <div class="hero-sub">
+            <span class="zone-pill" id="hud-zone">Trường Quay Sườn Núi</span>
+            <span class="silver-pill" id="hud-silver">30 Bạc</span>
+          </div>
+        </div>
+      </div>
+      <div class="hud-actions">
+        <button type="button" class="icon-btn" id="btn-zoom" aria-label="Đổi góc nhìn">Gần</button>
       </div>
     </header>
-    <p id="boot-status" role="status">Đang mở trang giang hồ…</p>
-    <aside id="save-notice" class="save-notice" role="alert" hidden>
-      <p id="save-notice-text"></p>
-      <div>
-        <button id="btn-retry-save" type="button">Thử lưu lại</button>
-        <button id="btn-rescue-export" type="button">Xuất bản đang chơi</button>
-        <button id="btn-latest-save" type="button">Tải bản mới nhất</button>
-      </div>
-    </aside>
-    <nav id="main-nav" class="main-nav main-nav-9" aria-label="Điều hướng" hidden>
-      <button type="button" data-view="camp">
-        <span data-icon="sword"></span><span>Chiến</span>
-      </button>
-      <button type="button" data-view="hero_overview" aria-label="Tổng quan nhân vật" title="Tổng quan nhân vật">
-        <span data-icon="profile"></span><span>Tổng quan NV</span>
-      </button>
-      <button type="button" data-view="profile" aria-label="Cường hóa nhân vật" title="Cường hóa nhân vật">
-        <span data-icon="plus"></span><span>Cường hóa NV</span>
-      </button>
-      <button type="button" data-view="roster">
-        <span data-icon="roster"></span><span>Đội hình</span>
-      </button>
-      <button type="button" data-view="equipment">
-        <span data-icon="hammer"></span><span>Trang bị</span>
-      </button>
-      <button type="button" data-view="gacha">
-        <span data-icon="star"></span><span>Vòng quay</span>
-      </button>
-      <button type="button" data-view="bag">
-        <span data-icon="bag"></span><span>Túi đồ</span>
-      </button>
-      <button type="button" data-view="tavern">
-        <span data-icon="tea"></span><span>Quán</span>
-      </button>
-      <button type="button" data-view="dungeons">
-        <span data-icon="camp"></span><span>Bí cảnh</span>
-      </button>
-    </nav>
-    <main id="app-main">
-      <p id="app-message" role="status" aria-live="polite"></p>
-      <section id="view-title" class="view title-view" hidden>
-        <div class="title-copy">
-          <span class="edition-label"
-            >KIẾM HIỆP • CHIẾN THUẬT • NHÂN DUYÊN</span
-          >
-          <h1><span>Đại Việt</span>Kỳ Hiệp Truyện</h1>
-          <p>Một lần lạc tới. Hai phía của đường về.</p>
-          <div class="title-facts">
-            <span>24 chương xuyên suốt</span><i></i><span>60 đồng đội</span><i></i
-            ><span>4 kết cục</span>
-          </div>
-        </div>
-        <form id="new-game-form" class="panel title-form">
-          <div class="form-heading">
-            <span class="eyebrow">CHỌN CON ĐƯỜNG CỦA BẠN</span>
-            <h2>Hiệp khách xuất sơn</h2>
-          </div>
-          <div id="hero-origin-preview" class="hero-origin-preview"><span class="portrait" aria-hidden="true"></span><p>Người đóng thế lạc tới Đại Việt.<br>Hãy đặt tên để bắt đầu hành trình của bạn.</p></div>
-          <p id="start-story-hint" class="hint">Bạn chưa thuộc môn phái nào. Lời mời nhập môn đến ở chương 2, sau khi tìm hiểu năm viện.</p>
-          <div
-            id="sect-picker"
-            hidden
-            class="sect-picker"
-            role="group"
-            aria-label="Chọn môn phái"
-          ></div>
-          <div class="start-fields">
-            <label for="hero-name"
-              >Danh tính<input
-                id="hero-name"
-                maxlength="80"
-                required
-                placeholder="Nhập tên nhân vật của bạn"
-                autocomplete="off"
-            /></label>
-            <label id="start-sect-field" for="hero-sect" hidden
-              >Môn phái<select id="hero-sect">
-                <option value="ThieuLam">Thiếu Lâm · Đỡ đòn</option>
-                <option value="VoDang" selected>Võ Đang · Nội công</option>
-                <option value="CaiBang">Cái Bang · Đấu sĩ</option>
-                <option value="NgaMi">Nga Mi · Hỗ trợ</option>
-                <option value="DuongMon">Đường Môn · Độc sát</option>
-              </select></label
-            >
-          </div>
-          <button id="btn-new-game" class="primary start-button" type="submit">
-            <span data-icon="sword"></span> Khởi hành
-            <span data-icon="arrow"></span>
-          </button>
-          <div class="title-secondary">
-            <button id="btn-continue" type="button">Tiếp tục bản lưu</button
-            ><button id="btn-title-saves" type="button">Nhập / Tải game</button>
-          </div>
-          <p class="hint title-save-note">
-            Khởi hành mới thay ô tự lưu; 5 ô thủ công vẫn được giữ.
-          </p>
-        </form>
-      </section>
-      <section id="view-camp" class="view" hidden>
-        <div class="camp-scene">
-          <div class="scene-top">
-            <span class="scene-location"
-              ><span class="live-dot"></span> QUÁN TRỌ RỒNG LỬA</span
-            ><span id="chapter-progress"></span>
-          </div>
-          <div class="scene-copy">
-            <p class="eyebrow" id="act-label"></p>
-            <p id="campaign-label" class="hint"></p>
-            <h1>Chốn giang hồ,<br />gặp người tri kỷ.</h1>
-            <p>
-              Một chén trà, một lời hứa.<br />Chuyện của bạn bắt đầu từ đây.
-            </p>
-          </div>
-          <div
-            id="camp-hero-art"
-            class="portrait camp-hero-art"
-            aria-hidden="true"
-          ></div>
-          <article class="quest-feature">
-            <div class="quest-seal" data-icon="codex"></div>
-            <div class="quest-copy">
-              <p class="eyebrow">CHÍNH TRUYỆN</p>
-              <h2 id="main-quest-title"></h2>
-              <p id="main-quest-note"></p>
-            </div>
-            <div class="quest-actions">
-              <button id="btn-main-quest" class="primary" type="button">
-                Tiếp tục câu chuyện</button
-              ><button id="btn-resume-battle" type="button" hidden>
-                Chơi lại trận chưa hoàn tất
-              </button>
-            </div>
-            <p id="camp-next-hint" class="hint" hidden style="margin:6px 0 0 0;font-size:12.5px;color:#b45309"></p>
-          </article>
-        </div>
 
-      </section>
-      <section id="view-roster" class="view" hidden>
-        <div class="section-heading">
-          <p class="eyebrow">KẾT NGHĨA GIANG HỒ</p>
-          <h1>Người cùng đường</h1>
-          <span class="heading-note" id="roster-count"></span>
-        </div>
-        <article class="panel formation-panel">
-          <div class="section-title">
-            <h2>Bày binh bố trận</h2>
-            <span class="tiny-label">6 NGƯỜI · 3 HÀNG</span>
-          </div>
-          <p class="hint">
-            Chọn tên rồi chạm ô, hoặc kéo nhân vật vào ô. Hậu tuyến bên trái,
-            tiền tuyến bên phải. Thả lên người khác để đổi chỗ.
-          </p>
-          <div id="formation-root"></div>
-          <p id="active-synergies"></p>
-        </article>
-        <div id="tactics-root" class="panel tactics-options"></div>
-        <div class="section-title">
-          <h2>Đã kết nghĩa</h2>
-          <span class="tiny-label">MAIN + TỐI ĐA 5 ĐỒNG ĐỘI</span>
-        </div>
-        <div class="collection-filters">
-          <input
-            id="companion-search"
-            type="search"
-            placeholder="Tìm đồng hành"
-            aria-label="Tìm tên đồng hành"
-          /><select id="companion-tier" aria-label="Lọc phẩm bậc">
-            <option value="">Mọi bậc</option>
-            <option value="1">Bậc 1 · Xám</option>
-            <option value="2">Bậc 2 · Lục</option>
-            <option value="3">Bậc 3 · Lam</option>
-            <option value="4">Bậc 4 · Tím</option>
-            <option value="5">Bậc 5 · Kim</option>
-          </select>
-        </div>
-        <div id="roster-list" class="card-grid"></div>
-        <div class="section-title"><h2>Nhân duyên giang hồ</h2></div>
-        <p class="hint">15 người có tuyến nhận qua truyện, gồm 1 người bậc cao nhất. 45 người còn lại chỉ nhận ở Chiêu hiền quán; bấm Xem tướng để đọc nguồn sở hữu và bộ chiêu.</p>
-        <div
-          id="recruit-filters"
-          class="filter-chips"
-          role="group"
-          aria-label="Lọc nhiệm vụ chiêu mộ"
-        >
-          <button type="button" data-recruit-filter="all" aria-pressed="true">
-            Tất cả</button
-          ><button type="button" data-recruit-filter="open">Đã mở</button
-          ><button type="button" data-recruit-filter="1">Hồi I</button
-          ><button type="button" data-recruit-filter="2">Hồi II</button
-          ><button type="button" data-recruit-filter="3">Hồi III</button>
-        </div>
-        <div id="recruit-list" class="card-grid"></div>
-      </section>
-      <section id="view-hero_overview" class="view" hidden>
-        <div class="section-heading">
-          <p class="eyebrow">HỒ SƠ HIỆP KHÁCH · CHỈ SỐ CHIẾN ĐẤU</p>
-          <h1>Tổng quan nhân vật</h1>
-        </div>
-        <div id="profile-hero" class="profile-hero"></div>
-        <div class="overview-quick-actions">
-          <button id="btn-overview-to-profile" class="profile-action-btn is-primary" type="button"><img class="v910-ui-icon" src="./assets/images/icons/up.webp" alt="" aria-hidden="true" /> Cường hóa nhân vật</button>
-          <button id="btn-overview-to-equip" class="profile-action-btn is-subtle" type="button"><img class="v910-ui-icon" src="./assets/images/icons/hammer.webp" alt="" aria-hidden="true" /> Xưởng Trang bị</button>
-        </div>
-      </section>
-      <section id="view-profile" class="view" hidden>
-        <div class="section-heading">
-          <p class="eyebrow">THUỘC TÍNH · VÕ CÔNG · TRANG BỊ MẶC</p>
-          <h1>Cường hóa nhân vật</h1>
-        </div>
-        <section
-          class="save-panel progress-panel"
-          aria-labelledby="progress-title"
-        >
-          <h2 id="progress-title" class="sr-only">Tu luyện &amp; Trang bị</h2>
-          <p id="progress-summary"></p>
-          <div class="profile-tabs" role="tablist" aria-label="Hồ sơ nhân vật">
-            <button
-              type="button"
-              role="tab"
-              id="tab-skills"
-              data-profile-tab="skills"
-              aria-controls="profile-skills"
-              aria-selected="true"
-            >
-              Võ công</button
-            ><button
-              type="button"
-              role="tab"
-              id="tab-attributes"
-              data-profile-tab="attributes"
-              aria-controls="profile-attributes"
-              aria-selected="false"
-            >
-              Thuộc tính</button
-            ><button
-              type="button"
-              role="tab"
-              id="tab-gear"
-              data-profile-tab="gear"
-              aria-controls="profile-gear"
-              aria-selected="false"
-            >
-              Trang bị
-            </button>
-          </div>
-          <div
-            id="profile-attributes"
-            role="tabpanel"
-            aria-labelledby="tab-attributes"
-            hidden
-          >
-            <div id="profile-sect-controls" class="controls">
-              <label for="progress-sect">Môn phái</label>
-              <select id="progress-sect">
-                <option value="">Chưa chọn</option>
-              </select>
-              <button id="btn-progress-sect" type="button">
-                Áp dụng môn phái
-              </button>
-              <button id="btn-progress-train" type="button">
-                Tu luyện thử: +1 cấp
-              </button>
-              <button id="btn-progress-gear" type="button">
-                Nhận bộ trang bị thử
-              </button>
-            </div>
-            <div id="attribute-grid" class="attribute-grid"></div>
-            <div class="profile-reset-bar">
-              <button id="btn-progress-reset-attributes" class="profile-action-btn is-subtle" type="button">
-                ↺ Tẩy thuộc tính
-              </button>
-              <button id="btn-progress-respec" class="profile-action-btn is-subtle" type="button">
-                ↺ Tẩy võ công
-              </button>
-            </div>
-            <details class="profile-help-drawer">
-              <summary>Quy tắc tăng cấp &amp; chú thích thuộc tính</summary>
-              <p class="hint">Mỗi cấp nhận +1 điểm võ công và +2 điểm thuộc tính (tối đa cấp 30). Căn Cốt: HP · Khí Hải: Nội công/phòng · Kình Lực: Ngoại công &amp; ST bạo · Ngộ Tính &amp; Cơ Duyên: Tỉ lệ bạo · Thân Pháp: Tốc đánh &amp; né.</p>
-            </details>
-          </div>
-          <div id="profile-skills" role="tabpanel" aria-labelledby="tab-skills">
-            <section id="hero-skill-details" class="hero-readout" aria-label="Chi tiết kỹ năng và nội tại"></section>
-            <details class="hero-tree-drawer" open>
-              <summary>Cây võ công · học và nâng cấp kỹ năng</summary>
-              <p class="hint">Ba hướng Sát lực, Cân bằng và Phòng thủ. Mở để chọn hướng tu luyện và nâng cấp.</p>
-              <div id="skill-tree" class="skill-tree"></div>
-            </details>
-          </div>
-          <div
-            id="profile-gear"
-            role="tabpanel"
-            aria-labelledby="tab-gear"
-            hidden
-          >
-            <div class="profile-gear-header">
-              <h3>Trang bị đang mặc</h3>
-              <button id="btn-open-forge-from-profile" class="profile-action-btn is-primary" type="button"><img class="v910-ui-icon" src="./assets/images/icons/hammer.webp" alt="" aria-hidden="true" /> Rèn &amp; Cường hóa (+10)</button>
-            </div>
-            <div id="gear-slots" class="profile-gear-grid"></div>
-            <p id="progress-set"></p>
-            <p id="progress-stats"></p>
-            <p id="progress-ultimate"></p>
-            <section id="hero-set-details" class="hero-readout" aria-label="Hiệu quả bộ trang bị"></section>
-            
-          </div>
-          <p id="progress-message" role="status" aria-live="polite"></p>
-        </section>
-      </section>
-      <section id="view-equipment" class="view" hidden>
-        <div class="section-heading">
-          <p class="eyebrow">RÈN ĐÚC · CƯỜNG HÓA · PHÁP BẢO</p>
-          <h1>Trang bị</h1>
-        </div>
-        <div id="equipment-root"></div>
-      </section>
-      <section id="view-gacha" class="view" hidden>
-        <div class="section-heading">
-          <p class="eyebrow">KHAI VẬN GIANG HỒ</p>
-          <h1>Vòng quay</h1>
-        </div>
-        <div class="gacha-wheel-tabs" role="tablist" aria-label="Chọn vòng quay">
-          <button type="button" role="tab" id="gacha-tab-hero" data-gacha-tab="hero" aria-controls="gacha-pane-hero" aria-selected="true"><img class="v910-ui-icon" src="./assets/images/icons/star.webp" alt="" aria-hidden="true" /> Vòng Quay Nhân Vật</button>
-          <button type="button" role="tab" id="gacha-tab-equip" data-gacha-tab="equip" aria-controls="gacha-pane-equip" aria-selected="false"><img class="v910-ui-icon" src="./assets/images/icons/hammer.webp" alt="" aria-hidden="true" /> Vòng Quay Trang Bị</button>
-          <button type="button" role="tab" id="gacha-tab-relic" data-gacha-tab="relic" aria-controls="gacha-pane-relic" aria-selected="false"><img class="v910-ui-icon" src="./assets/images/icons/trophy.webp" alt="" aria-hidden="true" /> Vòng Quay Cổ Vật</button>
-        </div>
-        <div id="gacha-pane-hero" role="tabpanel" aria-labelledby="gacha-tab-hero">
-          <article id="gacha-root" class="panel gacha-panel"></article>
-        </div>
-        <div id="gacha-pane-equip" role="tabpanel" aria-labelledby="gacha-tab-equip" hidden>
-          <div id="gacha-equip-root"></div>
-        </div>
-        <div id="gacha-pane-relic" role="tabpanel" aria-labelledby="gacha-tab-relic" hidden>
-          <div id="gacha-relic-root"></div>
-        </div>
-      </section>
-      <section id="view-bag" class="view" hidden>
-        <div class="section-heading">
-          <p class="eyebrow">HÀNH TRANG · VẬT TƯ</p>
-          <h1>Túi đồ</h1>
-        </div>
-        <article class="panel bag-panel">
-          <div id="world-bag"></div>
-        </article>
-      </section>
-      <section id="view-codex" class="view" hidden>
-        <details class="codex-panel" open>
-          <summary>Giang hồ kỳ phổ · 5 môn phái · 20 đồng đội</summary>
-          <p class="hint">
-            Tra cứu nhân vật, điều kiện chiêu mộ và kỹ năng. Gặp nhân vật ở mục
-            Đồng đội và hoàn thành nhiệm vụ để mời họ đồng hành.
-          </p>
-          <div class="codex-filters">
-            <label
-              >Danh mục
-              <select id="catalog-view">
-                <option value="companions">Đồng đội</option>
-                <option value="sects">Môn phái</option>
-                <option value="synergies">Kích duyên</option>
-                <option value="equipment">Trang bị</option>
-                <option value="factions">Thế lực đối lập</option>
-                <option value="journal">Nhật ký Chương &amp; Nhân Nghĩa</option>
-              </select>
-            </label>
-            <label
-              >Môn phái
-              <select id="catalog-sect">
-                <option value="">Tất cả</option>
-              </select>
-            </label>
-            <label class="codex-search"
-              >Tìm kiếm
-              <input
-                id="catalog-search"
-                type="search"
-                maxlength="100"
-                placeholder="Tên, kỹ năng, nhiệm vụ…"
-              />
-            </label>
-          </div>
-          <p id="catalog-count" role="status" aria-live="polite"></p>
-          <div
-            id="catalog-results"
-            class="codex-grid"
-            role="region"
-            aria-label="Kết quả tra cứu"
-            tabindex="0"
-          ></div>
-          <section class="synergy-lab" aria-labelledby="synergy-title">
-            <h2 id="synergy-title">Thử phối hợp môn phái</h2>
-            <p class="hint">
-              Chọn phái cho một nhân vật chính và hai đồng đội để xem kích
-              duyên. Phần thử này không thay đổi bản lưu.
-            </p>
-            <div class="codex-filters">
-              <label
-                >Nhân vật chính<select id="preview-hero">
-                  <option value="">Chưa chọn</option>
-                </select></label
-              >
-              <label
-                >Đồng đội 1<select id="preview-ally-1">
-                  <option value="">Chưa chọn</option>
-                </select></label
-              >
-              <label
-                >Đồng đội 2<select id="preview-ally-2">
-                  <option value="">Chưa chọn</option>
-                </select></label
-              >
-            </div>
-            <div id="synergy-preview" role="status" aria-live="polite"></div>
-          </section>
-        </details>
-      </section>
-      <section id="view-saves" class="view" hidden>
-        <section class="save-panel" aria-labelledby="save-title">
-          <h2 id="save-title">Lưu tiến trình</h2>
-          <p id="storage-backend">Đang mở kho lưu…</p>
-          <p class="hint">
-            Lưu hồ sơ, nhiệm vụ, đồng đội và đội hình trên trình duyệt này. Trận
-            chưa hoàn tất sẽ được chơi lại từ đầu khi tiếp tục. Xuất file để giữ
-            bản sao hoặc chuyển thiết bị.
-          </p>
-          <label for="save-name">Tên hiệp khách</label>
-          <input
-            id="save-name"
-            type="text"
-            maxlength="80"
-            value="Tiểu Hiệp"
-            autocomplete="off"
-          />
-          <label for="save-slot">Ô lưu</label>
-          <select id="save-slot">
-            <option value="0">Tự lưu (chỉ tải)</option>
-            <option value="1" selected>Ô thủ công 1</option>
-            <option value="2">Ô thủ công 2</option>
-            <option value="3">Ô thủ công 3</option>
-            <option value="4">Ô thủ công 4</option>
-            <option value="5">Ô thủ công 5</option>
-          </select>
-          <div class="controls">
-            <button id="btn-save" type="button" disabled>Lưu</button>
-            <button id="btn-load" type="button" disabled>Tải</button>
-            <button id="btn-export" type="button" disabled>Xuất .wuxia</button>
-            <button id="btn-import" type="button" disabled>Nhập .wuxia</button>
-            <button id="btn-new-session" type="button" disabled>
-              Nhân vật mới
-            </button>
-          </div>
-          <input
-            id="save-file"
-            type="file"
-            accept=".wuxia,application/json"
-            hidden
-          />
-          <p id="save-message" role="status" aria-live="polite"></p>
-          <ul id="save-slots" aria-label="Danh sách bản lưu"></ul>
-        </section>
-        <button id="btn-saves-title" type="button">Về màn hình đầu</button>
-      </section>
-      <section id="view-settings" class="view" hidden>
-        <article class="panel">
-          <h1>Thiết lập</h1>
-          <label for="audio-volume">Âm lượng Nhạc nền (BGM): <strong id="audio-bgm-label">35%</strong></label
-          ><input
-            id="audio-volume"
-            type="range"
-            min="0"
-            max="100"
-            step="1"
-            value="35"
-          />
-          <label for="audio-sfx-volume">Âm lượng Hiệu ứng (SFX): <strong id="audio-sfx-label">45%</strong></label
-          ><input
-            id="audio-sfx-volume"
-            type="range"
-            min="0"
-            max="100"
-            step="1"
-            value="45"
-          />
-          <p id="audio-status"></p>
-          <p class="hint">
-            Playlist 6 bản nhạc phát lần lượt, hết bài cuối quay lại bài đầu; đổi màn hình không đổi bài. Bật hoặc tắt bằng biểu tượng loa ở đầu màn hình. Khi rời tab,
-            game tự tạm dừng nhạc và trận đấu.
-          </p>
-          <div class="settings-toggles">
-            <label
-              ><input id="effects-enable" type="checkbox" checked /> Hiệu ứng và
-              quay chậm tuyệt kỹ</label
-            ><label
-              ><input id="haptics-enable" type="checkbox" checked /> Rung nhẹ
-              khi trúng đòn mạnh (nếu máy hỗ trợ)</label
-            ><label
-              ><input id="smart-hold-stun" type="checkbox" checked /> AI thông minh:
-              Giữ Choáng ngắt Boss &amp; Healer hồi khi máu &lt; 75%</label
-            ><div class="layout-mode-picker" role="group" aria-label="Chế độ bố cục màn hình">
-              <span class="layout-picker-title">Bố cục giao diện (Dọc / Ngang)</span>
-              <div class="layout-mode-buttons">
-                <button type="button" data-layout-choice="portrait" aria-pressed="true" class="is-active">Màn hình dọc</button>
-                <button type="button" data-layout-choice="landscape" aria-pressed="false">Màn hình ngang</button>
-                <button type="button" data-layout-choice="auto" aria-pressed="false">Tự động xoay</button>
-              </div>
-              <p id="layout-mode-status">Chế độ hiện tại: Màn hình dọc (mặc định tối ưu cầm tay)</p>
-            </div>
-            <div class="layout-mode-picker arena-style-picker" role="group" aria-label="Kiểu sân đấu">
-              <span class="layout-picker-title">Kiểu Sân Đấu (So sánh trực tiếp)</span>
-              <div class="layout-mode-buttons arena-style-buttons">
-                <button type="button" data-arena-style-choice="afk" aria-pressed="true" class="is-active">Sân Ngang AFK (8×4)</button>
-                <button type="button" data-arena-style-choice="classic" aria-pressed="false">Sân Dọc Cổ Điển (4×8)</button>
-              </div>
-              <p id="arena-style-status">Chế độ hiện tại: Sân Ngang AFK (Lưới 8×4 ẩn viền + Dãy thẻ tướng đáy)</p>
-            </div>
-            <button id="btn-portrait-mode" type="button">
-              Khóa dọc toàn màn hình
-            </button>
-            <p class="hint">
-              Mặc định game dùng bố cục màn hình dọc. Chuyển sang Màn hình ngang (hoặc bấm nút Dọc/Ngang trên thanh tiêu đề) để căn chỉnh toàn bộ giao diện sang dạng đa cột và sàn đấu 16:9.
-            </p>
-          </div>
-          <button id="btn-settings-title" type="button">Về màn hình đầu</button>
-          <p id="version-label"></p>
-        </article>
-      </section>
-      <section id="view-tavern" class="view" hidden>
-        <div class="section-heading">
-          <p class="eyebrow">GIANG HỒ ĐẠI VIỆT · GIẢ TƯỞNG</p>
-          <h1>Quán nhỏ, chuyện lớn</h1>
-        </div>
-          <article id="roadside-shop" class="activity-card shop-card">
-            <div class="activity-icon" data-icon="tea"></div>
-            <div>
-              <p class="eyebrow">MỘT CHÚT HÀNH TRANG</p>
-              <h2>Quán nhỏ ven đường</h2>
-              <p id="shop-inventory"></p>
-            </div>
-            <div class="shop-items">
-              <button data-buy="rope" type="button">
-                <span>Dây thừng</span><small>5 bạc</small><span class="item-purpose">Dùng 1 dây khảo sát ở Quán: nhận 1 quặng + 1 thảo dược, tối đa 2 lượt/ngày.</span></button
-              ><button data-buy="food_fish" type="button">
-                <span>Cá tươi</span><small>5 bạc</small><span class="item-purpose">Chọn làm món chuẩn bị ở Đội hình: +8% sinh lực tối đa cho trận kế tiếp. Tiêu hao 1 cá.</span></button
-              ><button data-buy="tea" type="button">
-                <span>Trà ngon</span><small>8 bạc</small><span class="item-purpose">Chuẩn bị trận: +15% nộ nhận được trong trận kế tiếp; hoặc tặng tri kỷ để +5 thân tình. Mỗi lần dùng tốn 1 trà.</span>
-              </button>
-            </div>
-          </article>
-        <div id="world-tabs" class="filter-chips"></div>
-        <div id="world-root"></div>
-      </section>
-      <section id="view-dungeons" class="view" hidden>
-        <div class="section-heading">
-          <p class="eyebrow">MỘT LƯỢT ĐI · MỘT LẦN QUYẾT</p>
-          <h1>Bí cảnh Đại Việt</h1>
-        </div>
-          <article class="activity-card training-card">
-            <div class="activity-icon" data-icon="sword"></div>
-            <div>
-              <p class="eyebrow">RÈN LUYỆN MỖI NGÀY</p>
-              <h2>Sân luyện võ</h2>
-              <p>Thưởng theo cấp; sau 3 trận thắng/ngày, bạc và XP giảm.</p>
-            </div>
-            <button id="btn-practice" type="button">
-              Thử sức <span data-icon="arrow"></span>
-            </button>
-          </article>
-        <div id="dungeon-root"></div>
-      </section>
-      <section id="view-dialogue" class="view dialogue-view" hidden>
-        <div class="dialogue-scenery" aria-hidden="true">
-          <span class="dialogue-emblem">Giang hồ ký sự</span>
-        </div>
-        <div id="dialogue-root" class="panel"></div>
-      </section>
-      <section id="view-battle" class="view" hidden>
-        <div class="section-heading battle-heading">
-          <p class="eyebrow">LUẬN KIẾM GIANG HỒ</p>
-          <h1 id="battle-title"></h1>
-        </div>
-        <div class="battle-toolbar">
-          <button id="btn-battle-mode" type="button" aria-pressed="true">
-            Tự động</button
-          ><button id="btn-pause" type="button" aria-pressed="false">
-            Tạm dừng
-          </button>
-          <div class="speeds" role="group" aria-label="Tốc độ">
-            <button data-scale="1" type="button" aria-pressed="true">×1</button
-            ><button data-scale="2" type="button">×2</button
-            ><button data-scale="3" type="button">×3</button>
-          </div>
-          <span id="battle-clock"></span
-          ><button id="btn-retreat" type="button">Rút lui</button>
-        </div>
-        <article
-          class="panel battle-result-panel"
-          id="battle-result-panel"
-          hidden
-        >
-          <div class="result-emblem" data-icon="trophy"></div>
-          <p class="eyebrow">TRẬN ĐẤU KHÉP LẠI</p>
-          <h2 id="battle-result" role="status"></h2>
-          <p id="battle-rewards"></p>
-          <div id="battle-stats"></div>
-          <button id="btn-story-next" class="primary" type="button" hidden><span data-icon="codex"></span>Tiếp tục câu chuyện</button>
-          <button id="btn-battle-camp" class="primary" type="button">
-            Về doanh trại
-          </button>
-        </article>
-        <div class="battle-arena" id="battle-arena">
-          <div id="battle-arena-hud" class="s26-arena-hud" aria-label="Thông số trận đấu">
-            <div class="s26-arena-hud-left">
-              <span id="arena-hud-clock" class="s26-hud-pill">0.0s</span>
-              <button id="btn-arena-effects" class="s26-hud-pill" type="button" aria-expanded="false">Hệ: 0</button>
-            </div>
-            <button id="btn-arena-retreat" class="s26-hud-pill" type="button">Rút lui</button>
-          </div>
-          <div id="ultimate-banner" aria-live="polite"></div>
-          <div id="boss-tell-bar" class="boss-tell-bar" hidden aria-live="assertive">
-            <div class="boss-tell-head">
-              <span id="boss-tell-title">⚠️ Boss đang vận chiêu</span>
-              <span id="boss-tell-timer">3.0s</span>
-            </div>
-            <div class="boss-tell-track"><div id="boss-tell-fill"></div></div>
-            <div id="boss-tell-hint" class="boss-tell-hint">Ngắt chiêu bằng Choáng!</div>
-          </div>
-          <aside
-            id="battle-floating-rail"
-            class="s26-floating-rail"
-            data-collapsed="true"
-            aria-label="Điều khiển nhanh trận đấu"
-          >
-            <button id="btn-rail-toggle" class="rail-toggle" type="button" aria-label="Thu gọn hoặc mở rộng thanh công cụ">&gt;</button>
-            <button type="button" data-rail-scale="1" aria-pressed="true">×1</button>
-            <button type="button" data-rail-scale="2" aria-pressed="false">×2</button>
-            <button type="button" data-rail-scale="3" aria-pressed="false">×3</button>
-            <button id="btn-rail-pause" type="button" aria-pressed="false" aria-label="Tạm dừng">||</button>
-            <button id="btn-rail-auto" type="button" aria-pressed="true" aria-label="Tự động tuyệt kỹ"><img class="v910-ui-icon" src="./assets/images/icons/focus.webp" alt="" aria-hidden="true" /></button>
-            <button id="btn-rail-help" class="rail-help" type="button" aria-expanded="false" aria-label="Chú thích trận đấu">?</button>
-          </aside>
-          <div id="battle-help-popup" class="s26-help-popup" hidden role="dialog" aria-label="Chú thích chiến đấu">
-            <h4>Chú thích chiến trường</h4>
-            <ul>
-              <li><strong style="color:#4ade80">Thanh ngọc:</strong> Sinh lực (HP)</li>
-              <li><strong style="color:#fbbf24">Thanh vàng:</strong> Nộ khí (đầy viền sáng)</li>
-              <li><strong style="color:#38bdf8">Thanh lam:</strong> Khiên hấp thụ sát thương</li>
-              <li>Kéo thả nút tốc độ đến bất kỳ góc nào trên sân đấu.</li>
-            </ul>
-          </div>
-          <canvas
-            id="game-canvas"
-            width="960"
-            height="540"
-            role="img"
-            aria-label="Bàn chiến đấu hai phe tám cột bốn hàng"
-          ></canvas>
-        </div>
-        <p class="hint">
-          Thanh ngọc: sinh lực · Thanh vàng: nộ · Vòng lam: khiên. Trên điện
-          thoại, địch ở phía trên và đội nhà ở phía dưới.
-        </p>
-        <div id="battle-unit-list" class="battle-unit-list"></div>
-        <p id="unit-inspect" class="hint"></p>
+    <!-- Slim Floating Quest Tracker Pill -->
+    <div class="quest-tracker" id="quest-tracker" role="button" tabindex="0">
+      <div class="qt-badge" id="qt-badge">CHƯƠNG 1 · HỒI 1</div>
+      <div class="qt-title" id="qt-title">Cảnh quay định mệnh</div>
+      <div class="qt-hint" id="qt-hint">Chạm để tự dẫn đường tới mục tiêu</div>
+    </div>
 
-        <details>
-          <summary>Nhật ký giao chiến</summary>
-          <ol id="battle-log"></ol>
-        </details>
-      </section>
-      <section id="view-ending" class="view" hidden>
-        <article class="panel ending-panel">
-          <p class="eyebrow">MỘT ĐOẠN ĐƯỜNG KHÉP LẠI</p>
-          <h1 id="ending-title"></h1>
-          <div id="ending-story"></div>
-          <p id="ending-summary"></p>
-          <div class="controls">
-            <button id="btn-ending-camp" type="button">
-              Trở lại doanh trại</button
-            ><button id="btn-ending-title" type="button">
-              Một hành trình khác
-            </button>
+    <!-- Ambient Speech Bubble & Toast -->
+    <div class="ambient-bubble" id="ambient-bubble"></div>
+    <div class="game-toast" id="game-toast"></div>
+
+    <!-- Floating Bottom Interaction CTA + 5-Button Game Dock -->
+    <div class="hud-bottom">
+      <button type="button" class="interact-cta" id="interact-cta">Trò chuyện</button>
+      <nav class="game-dock" aria-label="Điều hướng game">
+        <button type="button" class="dock-btn active" data-tab="map">Giang Hồ</button>
+        <button type="button" class="dock-btn" data-tab="party">Đội Hình</button>
+        <button type="button" class="dock-btn" data-tab="quests">Nhật Ký</button>
+        <button type="button" class="dock-btn" data-tab="bag">Hành Trang</button>
+        <button type="button" class="dock-btn" data-tab="save">Hệ Thống</button>
+      </nav>
+    </div>
+
+    <!-- Floating In-World Dialogue Box (Canonical Portraits from wuxia-autobattler) -->
+    <section class="dialogue-overlay" id="dialogue-overlay" hidden>
+      <div class="dlg-box">
+        <div class="dlg-top">
+          <div class="dlg-portrait-wrap">
+            <img id="dlg-portrait" alt="Chân dung" />
           </div>
-        </article>
-      </section>
-    </main>
-    <div id="s26-folder-drawer" class="s26-folder-drawer" hidden role="dialog" aria-modal="true" aria-label="Thư mục lối tắt">
-      <div class="s26-folder-sheet">
-        <div class="s26-folder-head">
-          <h3 style="margin:0;font-size:15px;color:#fde68a">Thư mục Giang Hồ &amp; Bồi Dưỡng</h3>
-          <button id="btn-folder-close" type="button" aria-label="Đóng thư mục" style="min-height:32px;min-width:32px;border-radius:999px;background:rgba(30,41,59,0.9);color:#f8fafc;border:1px solid rgba(148,163,184,0.4)">✕</button>
+          <div class="dlg-content">
+            <div class="dlg-header-row">
+              <span class="dlg-speaker" id="dlg-speaker">Người kể</span>
+              <span class="dlg-counter" id="dlg-counter">1 / 4</span>
+            </div>
+            <p class="dlg-text" id="dlg-text"></p>
+          </div>
         </div>
-        <div class="s26-folder-grid">
-          <button type="button" data-folder-go="gacha:hero"><img class="v910-ui-icon" src="./assets/images/icons/star.webp" alt="" aria-hidden="true" /> Vòng Quay Nhân Vật</button>
-          <button type="button" data-folder-go="gacha:equip"><img class="v910-ui-icon" src="./assets/images/icons/trophy.webp" alt="" aria-hidden="true" /> Vòng Quay Trang Bị</button>
-          <button type="button" data-folder-go="equipment"><img class="v910-ui-icon" src="./assets/images/icons/hammer.webp" alt="" aria-hidden="true" /> Trang Bị &amp; Cường Hóa</button>
-          <button type="button" data-folder-go="bag"><img class="v910-ui-icon" src="./assets/images/icons/bag.webp" alt="" aria-hidden="true" /> Túi Đồ Hành Trang</button>
-          <button type="button" data-folder-go="tavern"><img class="v910-ui-icon" src="./assets/images/icons/tea.webp" alt="" aria-hidden="true" /> Quán &amp; Rương AFK</button>
-          <button type="button" data-folder-go="saves"><img class="v910-ui-icon" src="./assets/images/icons/saves.webp" alt="" aria-hidden="true" /> Lưu / Cài Đặt</button>
+        <div class="dlg-footer">
+          <button type="button" class="dlg-btn subtle" id="dlg-skip">Bỏ qua</button>
+          <div class="dlg-footer-right">
+            <button type="button" class="dlg-btn subtle" id="dlg-prev">Trước</button>
+            <button type="button" class="dlg-btn primary" id="dlg-next">Tiếp theo</button>
+          </div>
         </div>
       </div>
-    </div>
-    <footer class="app-footer">
-      <span>VÕ LÂM HÀI HIỆP TRUYỆN</span
-      ><span>Chuyện của bạn. Giang hồ của chúng ta.</span>
-    </footer>
-    <dialog id="menu-sheet" class="bottom-sheet">
-      <div class="sheet-heading">
-        <h2>Hành trang giang hồ</h2>
-        <button
-          type="button"
-          data-close-sheet="menu-sheet"
-          aria-label="Đóng menu"
-        >
-          ×
-        </button>
+    </section>
+
+    <!-- Pre-Battle 4x4 Tactical Formation Overlay (wuxia-autobattler Core) -->
+    <section class="prep-overlay" id="prep-overlay" hidden>
+      <div class="prep-card">
+        <div class="prep-head">
+          <div>
+            <div class="prep-kicker">BỐ TRẬN BÀN CỜ 4×4 · TIỀN TUYẾN BÊN PHẢI</div>
+            <h2 id="prep-title">Đánh bật hộ vệ Vạn Lợi</h2>
+          </div>
+          <button type="button" class="icon-btn" id="btn-prep-cancel">Quay lại</button>
+        </div>
+        <p class="prep-tip">Chọn nhân vật rồi chạm ô trên bàn cờ 4×4 để xếp vị trí. <strong>2 cột phải</strong> là Tiền Tuyến (-12% sát thương nhận), <strong>2 cột trái</strong> là Hậu Phương (+10–12% Công).</p>
+        <div class="prep-section-label">Chọn võ hiệp &amp; Xếp trận (4 cột × 4 hàng)</div>
+        <div class="formation-4x4-wrap" id="prep-grid"></div>
+        <div class="prep-section-label">Địch thủ trước mặt</div>
+        <div class="enemy-preview" id="prep-enemies"></div>
+        <div class="prep-footer">
+          <button type="button" class="dlg-btn danger prep-launch-btn" id="btn-prep-start">Khai Chiến!</button>
+        </div>
       </div>
-      <div class="sheet-menu">
-        <button type="button" data-view="codex">Giang hồ kỳ phổ</button
-        ><button type="button" data-view="saves">Lưu / Tải game</button
-        ><button type="button" data-view="settings">Cài đặt</button>
+    </section>
+
+    <!-- Seamless In-Game 8x4 Auto-Battler Arena Overlay -->
+    <section class="battle-overlay" id="battle-overlay" hidden>
+      <div class="battle-card">
+        <div class="battle-header">
+          <span class="battle-title" id="battle-title">Sân Hội Tây Bắc</span>
+          <div class="battle-head-btns">
+            <button type="button" class="icon-btn" id="btn-battle-auto">Tự chiêu: Bật</button>
+            <button type="button" class="icon-btn" id="btn-battle-speed">1x</button>
+            <button type="button" class="icon-btn" id="btn-battle-flee">Rút lui</button>
+          </div>
+        </div>
+        <div class="battle-stage">
+          <canvas id="battle-canvas"></canvas>
+        </div>
+        <div class="battle-ticker">
+          <span id="battle-log">Bàn cờ 8×4 khai trận! Chạm địch để tập trung hỏa lực.</span>
+          <span class="battle-round" id="battle-round">00:00</span>
+        </div>
+        <div class="battle-skills" id="battle-skills">
+          <button type="button" class="skill-card" id="skill-hero" disabled>
+            <img src="./assets/images/portraits/tran_phong.webp" alt="Trần Phong" />
+            <div class="skill-info">
+              <div class="skill-title">Liên Hoàn Cước MMA (Hỏa)</div>
+              <div class="skill-sub" id="skill-hero-sub">Nộ: 0 / 50</div>
+            </div>
+          </button>
+          <button type="button" class="skill-card" id="skill-kv" disabled>
+            <img src="./assets/images/portraits/kha_van.webp" alt="Kha Vân" />
+            <div class="skill-info">
+              <div class="skill-title">Kiếm Ảnh Ngũ Viện (Kim)</div>
+              <div class="skill-sub" id="skill-kv-sub">Nộ: 0 / 100</div>
+            </div>
+          </button>
+        </div>
+        <div class="battle-result" id="battle-result" hidden>
+          <div class="battle-result-msg" id="battle-result-msg">Chiến thắng!</div>
+          <div class="battle-result-btns">
+            <button type="button" class="dlg-btn subtle" id="btn-battle-formation">Xếp lại trận</button>
+            <button type="button" class="dlg-btn subtle" id="btn-battle-retry">Đấu lại</button>
+            <button type="button" class="dlg-btn primary" id="btn-battle-continue">Tiếp tục</button>
+          </div>
+        </div>
       </div>
-    </dialog>
-    <dialog id="unit-sheet" class="bottom-sheet">
-      <div class="sheet-heading">
-        <h2>Hồ sơ tướng</h2>
-        <button
-          type="button"
-          data-close-sheet="unit-sheet"
-          aria-label="Đóng hồ sơ"
-        >
-          ×
-        </button>
+    </section>
+
+    <!-- Clean In-Game Drawer Modal -->
+    <section class="drawer-backdrop" id="drawer-backdrop" hidden>
+      <div class="drawer-sheet">
+        <div class="drawer-head">
+          <h2 id="drawer-title">Đội Hình</h2>
+          <button type="button" class="icon-btn" id="drawer-close">Đóng</button>
+        </div>
+        <div class="drawer-body" id="drawer-body"></div>
       </div>
-      <div id="unit-sheet-content"></div>
-    </dialog>
-    <div id="orientation-tip" role="status">
-      Game được thiết kế để chơi dọc. Hãy xoay điện thoại khi thuận tiện.
-    </div>
-        <aside id="quick-action-bar" class="quick-action-bar" aria-label="Thanh hành động nhanh">
-      <div class="quick-action-info">
-        <span class="quick-action-dot" aria-hidden="true"></span>
-        <span id="quick-quest-label">Đại Việt Kỳ Hiệp Truyện · Sẵn sàng xuất trận</span>
-      </div>
-      <div class="quick-action-buttons">
-        <button id="btn-quick-roster" type="button">Đội hình</button>
-        <button id="btn-quick-launch" class="btn-launch" type="button">XUẤT TRẬN ▶</button>
-      </div>
-    </aside>
-    <script>
-      window.addEventListener('DOMContentLoaded', () => {
-        const label = document.getElementById('quick-quest-label');
-        const mainTitle = document.getElementById('main-quest-title');
-        const sync = () => {
-          if (label && mainTitle && mainTitle.textContent.trim()) {
-            label.textContent = 'Chính truyện: ' + mainTitle.textContent.trim();
-          }
-        };
-        if (mainTitle) new MutationObserver(sync).observe(mainTitle, { childList: true, characterData: true, subtree: true });
-        sync();
-        document.getElementById('btn-quick-roster')?.addEventListener('click', () => {
-          document.querySelector('#main-nav button[data-view="roster"]')?.click();
-        });
-        document.getElementById('btn-quick-launch')?.addEventListener('click', () => {
-          const btn = document.getElementById('btn-main-quest');
-          if (btn && !btn.hidden) btn.click();
-          else document.querySelector('#main-nav button[data-view="camp"]')?.click();
-        });
-      });
-    </script>
-    <script type="module" src="./src/main.js?v=2.0.1"></script>
-    <div id="chapter-banner-modal" class="chapter-banner-modal" hidden role="dialog" aria-modal="true" aria-label="Chuyển Chương Đại Việt Kỳ Hiệp">
-      <div class="chapter-banner-card">
-        <p id="chapter-banner-number" class="chapter-banner-number">Chapter 1</p>
-        <div class="chapter-banner-rule" aria-hidden="true"></div>
-        <h2 id="chapter-banner-title" class="chapter-banner-title">Sấm chớp Tây Bắc</h2>
-        <p id="chapter-banner-location" class="chapter-banner-location" hidden></p>
-        <p id="chapter-banner-summary" class="chapter-banner-summary" hidden></p>
-        <p class="chapter-banner-hint">Chạm để tiếp tục</p>
-      </div>
-    </div>
+    </section>
+  </div>
+
+  <script type="module" src="./src/main.js?v=2.1.0"></script>
 </body>
 </html>

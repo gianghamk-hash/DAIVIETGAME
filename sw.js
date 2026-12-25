@@ -1,52 +1,47 @@
-/* Đại Việt Kỳ Hiệp Truyện — DAIVIETGAME Service Worker PWA (v2.0.1)
- * Strategy:
- *  - SHELL_CACHE (Network-First): HTML / JS / CSS so GitHub Pages updates apply immediately when online.
- *  - MEDIA_CACHE (Cache-First, persistent across shell patches): WebP maps, 28 chibis, portraits, SVG & fonts.
+/* DAIVIETGAME v2.1.0 — Clean Full-Screen 2D Top-Down RPG Service Worker
+ * Dual-cache: SHELL_CACHE (Network-First) + MEDIA_CACHE (Cache-First for WebP/SVG)
  */
-const SHELL_CACHE = 'daivietgame-shell-v2.0.1';
-const MEDIA_CACHE = 'daivietgame-media-v2';
-const ACTIVE_CACHES = new Set([SHELL_CACHE, MEDIA_CACHE]);
+const SHELL_CACHE = 'daivietgame-rpg-shell-v2.1.0';
+const MEDIA_CACHE = 'daivietgame-rpg-media-v2';
+const ACTIVE = new Set([SHELL_CACHE, MEDIA_CACHE]);
 
 const CORE_SHELL = [
   './',
   './index.html',
   './manifest.webmanifest',
-  './game-bundle.css?v=2.0.1',
-  './layout-modes.css?v=2.0.1',
-  './s26-zero-scroll.css?v=2.0.1',
-  './overworld-rpg.css?v=2.0.1',
-  './src/main.js?v=2.0.1',
-  './src/overworld/OverworldBridge.js',
-  './src/overworld/OverworldEngine.js',
-  './src/overworld/SceneDirector.js',
-  './src/overworld/EpisodeMapDirector.js',
+  './css/game.css?v=2.1.0',
+  './src/main.js?v=2.1.0',
+  './src/engine/OverworldEngine.js',
+  './src/engine/SceneDirector.js',
+  './src/engine/EpisodeMapDirector.js',
+  './src/engine/BattleEngine.js',
+  './src/data/storyAdapter.js',
 ];
 
-self.addEventListener('install', (event) => {
-  event.waitUntil(
+self.addEventListener('install', (e) => {
+  e.waitUntil(
     caches.open(SHELL_CACHE)
-      .then((cache) => cache.addAll(CORE_SHELL).catch(() => {}))
+      .then((c) => c.addAll(CORE_SHELL).catch(() => {}))
       .then(() => self.skipWaiting())
   );
 });
 
-self.addEventListener('activate', (event) => {
-  event.waitUntil(
+self.addEventListener('activate', (e) => {
+  e.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => !ACTIVE_CACHES.has(k)).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => !ACTIVE.has(k)).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
 
-self.addEventListener('fetch', (event) => {
-  const req = event.request;
+self.addEventListener('fetch', (e) => {
+  const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  const isStaticMedia = /\.(webp|png|jpg|jpeg|svg|woff2)$/i.test(url.pathname);
-  if (isStaticMedia) {
-    event.respondWith(
+  if (/\.(webp|png|jpg|jpeg|svg|woff2)$/i.test(url.pathname)) {
+    e.respondWith(
       caches.open(MEDIA_CACHE).then((cache) =>
         cache.match(req).then((cached) => {
           if (cached) return cached;
@@ -60,8 +55,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Network-First for HTML / JS / CSS / JSON
-  event.respondWith(
+  e.respondWith(
     fetch(req)
       .then((res) => {
         if (res && res.ok) {
