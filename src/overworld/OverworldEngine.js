@@ -84,7 +84,7 @@ const CHIBI_KEYS = ALL_CHIBI_KEYS;
 export class OverworldEngine {
   constructor(canvas, audio, callbacks) {
     this.canvas = canvas;
-    this.ctx = canvas.getContext('2d');
+    this.ctx = canvas.getContext('2d', { alpha: false, desynchronized: true }) || canvas.getContext('2d');
     this.audio = audio;
     this.cb = callbacks;
 
@@ -116,31 +116,25 @@ export class OverworldEngine {
     this.freeTravelSceneId = null;
 
     // Multi-scene map cache
-    this.maps = {
-      ch1: new Image(),
-      filmset: new Image(),
-      forge: new Image(),
-      r2: new Image(),
-      r3: new Image(),
-      r4: new Image(),
-      r5: new Image(),
-      r6: new Image(),
-      r7: new Image(),
+    this._mapUrls = {
+      ch1: './assets/images/maps/map_ch1.webp',
+      filmset: './assets/images/maps/map_ch1_filmset.webp',
+      forge: './assets/images/maps/map_ch1_forge.webp',
+      r2: './assets/images/maps/map_r2_academy.webp',
+      r3: './assets/images/maps/map_r3_thanglong.webp',
+      r4: './assets/images/maps/map_r4_riverpass.webp',
+      r5: './assets/images/maps/map_r5_bordercamp.webp',
+      r6: './assets/images/maps/map_r6_redcanyon.webp',
+      r7: './assets/images/maps/map_r7_bloodmoon.webp',
     };
-    this.maps.ch1.src = './assets/images/maps/map_ch1.webp';
-    this.maps.filmset.src = './assets/images/maps/map_ch1_filmset.webp';
-    this.maps.forge.src = './assets/images/maps/map_ch1_forge.webp';
-    this.maps.r2.src = './assets/images/maps/map_r2_academy.webp';
-    this.maps.r3.src = './assets/images/maps/map_r3_thanglong.webp';
-    this.maps.r4.src = './assets/images/maps/map_r4_riverpass.webp';
-    this.maps.r5.src = './assets/images/maps/map_r5_bordercamp.webp';
-    this.maps.r6.src = './assets/images/maps/map_r6_redcanyon.webp';
-    this.maps.r7.src = './assets/images/maps/map_r7_bloodmoon.webp';
+    this.maps = {};
+    this._loadMap('ch1');
     this.mapImg = this.maps.ch1;
 
     this.chibi = {};
     for (const k of CHIBI_KEYS) {
       const im = new Image();
+      im.decoding = 'async';
       im.src = `./assets/images/chibi/${k}.webp`;
       this.chibi[k] = im;
     }
@@ -172,7 +166,16 @@ export class OverworldEngine {
     ];
 
     this.bindInput();
-    window.addEventListener('resize', () => this.resize());
+    this._resizeRaf = 0;
+    const onResize = () => {
+      if (this._resizeRaf) return;
+      this._resizeRaf = requestAnimationFrame(() => {
+        this._resizeRaf = 0;
+        this.resize();
+      });
+    };
+    window.addEventListener('resize', onResize, { passive: true });
+    window.addEventListener('orientationchange', onResize, { passive: true });
     this.resize();
   }
 
@@ -196,7 +199,19 @@ export class OverworldEngine {
         return im;
       }
     }
-    return this.maps[key] || this.maps.ch1;
+    return this._loadMap(key) || this.maps.ch1;
+  }
+
+  _loadMap(key) {
+    const url = this._mapUrls?.[key];
+    if (!url) return this.maps.ch1;
+    if (!this.maps[key]) {
+      const im = new Image();
+      im.decoding = 'async';
+      im.src = url;
+      this.maps[key] = im;
+    }
+    return this.maps[key];
   }
 
   isBlocked(x, y) {
@@ -238,7 +253,7 @@ export class OverworldEngine {
   }
 
   resize() {
-    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.dpr = Math.min(window.devicePixelRatio || 1, 1.75);
     this.viewW = window.innerWidth;
     this.viewH = window.innerHeight;
     this.canvas.width = Math.round(this.viewW * this.dpr);
@@ -255,7 +270,7 @@ export class OverworldEngine {
     const camH = cb.maxY - cb.minY;
     const cover = Math.max(this.viewW / camW, this.viewH / camH);
     if (this.zoomMode === 'wide') return cover;
-    const isPortraitMap = sc.mapKey === 'filmset' || sc.mapKey === 'forge';
+    const isPortraitMap = camH > camW || sc.mapKey === 'filmset' || sc.mapKey === 'forge';
     return isPortraitMap ? cover * 1.15 : Math.max(cover * 1.12, this.viewW < 600 ? 1.14 : 1.1);
   }
 
@@ -601,8 +616,17 @@ export class OverworldEngine {
     this.cam.x += (clamped.x - this.cam.x) * Math.min(1, dt * 7);
     this.cam.y += (clamped.y - this.cam.y) * Math.min(1, dt * 7);
 
-    this.cb.onZoneChange?.(this.getActiveScene().label);
-    this.cb.onNearChange?.(inCutscene || this.paused ? null : this.findNearestTarget(124));
+    const zLabel = this.getActiveScene().label;
+    if (zLabel !== this._lastZoneLabel) {
+      this._lastZoneLabel = zLabel;
+      this.cb.onZoneChange?.(zLabel);
+    }
+    const near = (inCutscene || this.paused) ? null : this.findNearestTarget(124);
+    const nearKey = near ? `${near.kind}:${near.item.id}` : '';
+    if (nearKey !== this._lastNearKey) {
+      this._lastNearKey = nearKey;
+      this.cb.onNearChange?.(near);
+    }
   }
 
   drawChibiActor(x, y, opts) {
