@@ -1,7 +1,7 @@
 /**
- * DAIVIETGAME v0.2.0 — SceneDirector
- * Manages dynamic episode cast (zero premature spoilers), interactive world props,
- * hidden ambush trigger zones, real-time 2D overworld choreography, VFX & lighting.
+ * DAIVIETGAME v0.3.0 — SceneDirector
+ * Full 16 hand-painted chibi cast, story-faithful episode staging, live dialogue choreography,
+ * interactive props, hidden ambush triggers, VFX & atmospheric lighting.
  */
 
 const BASE_CAST = {
@@ -41,6 +41,60 @@ const BASE_CAST = {
     scale: 1,
     ambient: 'Khà khà, rặng trúc này tĩnh khí lắm. Hít sâu tụ khí về đan điền đi!',
   },
+  bau_rach: {
+    id: 'bau_rach',
+    name: 'Bàu Rách Gõ Mõ',
+    sprite: 'bau_rach',
+    x: 1095,
+    y: 665,
+    scale: 0.96,
+    ambient: 'Cốc cốc cốc! Trời đánh không trúng ai thì đừng tự giẫm lên nhau!',
+  },
+  vu_binh: {
+    id: 'vu_binh',
+    name: 'Vũ Bình',
+    sprite: 'vu_binh',
+    x: 392,
+    y: 446,
+    scale: 0.96,
+    ambient: 'Chữ nghĩa thời nay khác nhiều chăng? Cứ từ từ học cùng Bé Na là quen ngay.',
+  },
+  tho_bay: {
+    id: 'tho_bay',
+    name: 'Thợ Bảy',
+    sprite: 'tho_bay',
+    x: 955,
+    y: 685,
+    scale: 1.02,
+    ambient: 'Đinh sắt sửa mái bạt ta rèn xong rồi. Giữ kỹ kỷ vật, chớ để kẻ xấu dòm ngó!',
+  },
+  dao_tinh: {
+    id: 'dao_tinh',
+    name: 'Đạo Tĩnh',
+    sprite: 'dao_tinh',
+    x: 575,
+    y: 495,
+    scale: 0.98,
+    ambient: 'Trà núi Tây Bắc phải uống lúc đêm tĩnh mới thấy vị ngọt hậu.',
+  },
+  chu_teu: {
+    id: 'chu_teu',
+    name: 'Chú Tễu Giữ Cầu',
+    sprite: 'chu_teu',
+    x: 725,
+    y: 545,
+    scale: 0.96,
+    ambient: 'Qua cầu đi chậm kẻo trơn! Hôm nay khách từ lò rèn qua lại đông lắm.',
+  },
+  ba_tu: {
+    id: 'ba_tu',
+    name: 'Bà Tư',
+    sprite: 'ba_tu',
+    x: 1065,
+    y: 455,
+    scale: 0.94,
+    ambient: 'Chập tối nay ta thấy mấy bóng đen lảng vảng phía sau miếu, cậu coi chừng nhé!',
+  },
 };
 
 function cloneActor(base, overrides = {}) {
@@ -60,6 +114,7 @@ function cloneActor(base, overrides = {}) {
     ambient: base.ambient || '',
     alert: null,
     knocked: false,
+    speaking: false,
     ...overrides,
   };
 }
@@ -81,33 +136,53 @@ function makeEnemy(id, name, sprite, x, y, extra = {}) {
     ambient: extra.ambient || '',
     alert: null,
     knocked: false,
+    speaking: false,
     ...extra,
   };
 }
 
-/**
- * Episode staging definitions for Chapter 1 (D01H01 - D01H20).
- * Ensures zero premature reveals and authentic RPG surprises.
- */
+function matchSpeakerToActorId(speaker) {
+  const s = String(speaker || '').toLowerCase();
+  if (s.includes('trần phong')) return 'player';
+  if (s.includes('kha vân')) return 'kha_van';
+  if (s.includes('quán chủ')) return 'quan_chu';
+  if (s.includes('bé na')) return 'be_na';
+  if (s.includes('huyền cơ')) return 'huyen_co_tu';
+  if (s.includes('bàu rách')) return 'bau_rach';
+  if (s.includes('vũ bình')) return 'vu_binh';
+  if (s.includes('thợ bảy')) return 'tho_bay';
+  if (s.includes('đạo tĩnh')) return 'dao_tinh';
+  if (s.includes('chú tễu')) return 'chu_teu';
+  if (s.includes('bà tư')) return 'ba_tu';
+  if (s.includes('hà lập')) return 'ha_lap';
+  if (s.includes('hắc ảnh') || s.includes('sát thủ')) return 'hac_anh';
+  if (s.includes('sơn tặc')) return 'son_tac';
+  if (s.includes('vạn lợi') || s.includes('hộ vệ')) return 'ho_ve';
+  if (s.includes('ngũ viện') || s.includes('đệ tử')) return 'ngu_vien';
+  return null;
+}
+
 const EPISODE_STAGES = {
   D01H01: {
     lighting: 'storm',
     playerStart: { x: 1330, y: 585 },
-    trackerHint: 'Sấm chớp dị thường đang ập xuống Sân Hội Tây Bắc...',
+    trackerHint: 'Vết nứt cổ ngữ xanh tím bất ngờ mở ra giữa bầu trời Tây Bắc...',
     autoCutscene: 'intro_lightning',
     cast: [],
     props: [],
   },
   D01H02: {
     lighting: 'day',
-    trackerHint: 'Đối diện nữ kiếm khách Kha Vân ngay giữa Sân Hội Tây Bắc',
+    playerStart: { x: 1330, y: 585 },
+    trackerHint: 'Đối diện nữ kiếm khách Kha Vân bên bệ Thạch Ấn vừa nứt đôi',
     cast: [
-      cloneActor(BASE_CAST.kha_van, { x: 1248, y: 588, facingX: 1 }),
+      cloneActor(BASE_CAST.kha_van, { x: 1245, y: 588, facingX: 1 }),
+      cloneActor(BASE_CAST.bau_rach, { x: 1120, y: 665, facingX: 1 }),
       cloneActor(BASE_CAST.quan_chu, { x: 495, y: 445, ambient: 'Trời đất ơi, ai vừa rơi sập mái bạt thế kia?!' }),
       cloneActor(BASE_CAST.be_na, { x: 445, y: 505, ambient: 'Chú áo lạ kia không bị sao chứ...' }),
     ],
     props: [
-      { id: 'be_thach_an', name: 'Bệ Thạch Ấn Nứt', x: 1332, y: 560, hint: 'Bệ đá vừa nứt đôi sau cú rơi từ khoảng không.' },
+      { id: 'be_thach_an', name: 'Bệ Thạch Ấn Nứt', x: 1332, y: 552, hint: 'Bệ đá giữa Sân Hội vừa nứt đôi sau cú rơi từ khoảng không.' },
     ],
   },
   D01H03: {
@@ -116,20 +191,21 @@ const EPISODE_STAGES = {
     cast: [
       cloneActor(BASE_CAST.quan_chu, { x: 490, y: 428 }),
       cloneActor(BASE_CAST.be_na, { x: 432, y: 508 }),
-      cloneActor(BASE_CAST.kha_van, { x: 870, y: 558, facingX: -1, ambient: 'Đi sang quán Rồng Lửa giải quyết chuyện nồi canh trước đi.' }),
+      cloneActor(BASE_CAST.kha_van, { x: 870, y: 558, facingX: -1, ambient: 'Sang quán Rồng Lửa giải quyết chuyện nồi canh trước đi.' }),
+      cloneActor(BASE_CAST.bau_rach, { x: 960, y: 645, facingX: -1 }),
     ],
     props: [],
   },
   D01H04: {
     lighting: 'day',
-    trackerHint: 'Ra khoảng sân trước Quán Rồng Lửa xem tiếng ồn ngoài cầu gỗ',
+    trackerHint: 'Ra khoảng sân có vũng dầu đèn trước Quán Rồng Lửa',
     cast: [
       cloneActor(BASE_CAST.quan_chu, { x: 490, y: 428 }),
       cloneActor(BASE_CAST.be_na, { x: 430, y: 506 }),
       cloneActor(BASE_CAST.kha_van, { x: 645, y: 510, facingX: -1 }),
     ],
     props: [
-      { id: 'vung_dau', name: 'Vũng Dầu Đèn', x: 525, y: 540, target: true, hint: 'Vũng dầu đèn loang dưới sân quán.' },
+      { id: 'vung_dau', name: 'Vũng Dầu Đèn', x: 525, y: 540, target: true, hint: 'Vũng dầu đèn và mỡ canh loang trước hiên quán.' },
     ],
     triggerZone: { x: 525, y: 540, r: 95, cutscene: 'd01h04_ha_lap_flare' },
   },
@@ -146,7 +222,7 @@ const EPISODE_STAGES = {
   },
   D01H06: {
     lighting: 'day',
-    trackerHint: 'Lại gần phụ Bé Na mang nước lau sân quán Rồng Lửa',
+    trackerHint: 'Lại gần phụ Bé Na mang nước lau vũng dầu trước sân quán',
     cast: [
       cloneActor(BASE_CAST.quan_chu, { x: 490, y: 425 }),
       cloneActor(BASE_CAST.be_na, { x: 460, y: 525, ambient: 'Huynh đợi chút, cháu mang chậu nước ra lau vũng dầu đây!' }),
@@ -158,9 +234,10 @@ const EPISODE_STAGES = {
   },
   D01H07: {
     lighting: 'day',
-    trackerHint: 'Vào hiên Quán Rồng Lửa nói chuyện với Quán chủ về món nợ',
+    trackerHint: 'Vào hiên Quán Rồng Lửa gặp Quán chủ và thầy đồ Vũ Bình',
     cast: [
       cloneActor(BASE_CAST.quan_chu, { x: 490, y: 428 }),
+      cloneActor(BASE_CAST.vu_binh, { x: 392, y: 446, facingX: 1 }),
       cloneActor(BASE_CAST.be_na, { x: 432, y: 508 }),
       cloneActor(BASE_CAST.kha_van, { x: 995, y: 578 }),
       cloneActor(BASE_CAST.huyen_co_tu, { x: 1472, y: 256 }),
@@ -178,10 +255,11 @@ const EPISODE_STAGES = {
   },
   D01H09: {
     lighting: 'day',
-    trackerHint: 'Ngồi cạnh hiên quán học chữ Nôm cùng Bé Na',
+    trackerHint: 'Ngồi cạnh hiên quán học chữ Nôm cùng cha con Vũ Bình – Bé Na',
     cast: [
       cloneActor(BASE_CAST.quan_chu, { x: 490, y: 428 }),
-      cloneActor(BASE_CAST.be_na, { x: 432, y: 508 }),
+      cloneActor(BASE_CAST.vu_binh, { x: 388, y: 486, facingX: 1 }),
+      cloneActor(BASE_CAST.be_na, { x: 442, y: 512, facingX: -1 }),
       cloneActor(BASE_CAST.kha_van, { x: 995, y: 578 }),
       cloneActor(BASE_CAST.huyen_co_tu, { x: 1472, y: 256 }),
     ],
@@ -203,32 +281,36 @@ const EPISODE_STAGES = {
   },
   D01H11: {
     lighting: 'day',
-    trackerHint: 'Ra Sân Hội Tây Bắc gặp Kha Vân nhận tin từ Ngũ Đại Võ Viện',
+    trackerHint: 'Ra Sân Hội Tây Bắc gặp Kha Vân tiếp nhận trát triệu tập Ngũ Viện',
     cast: [
       cloneActor(BASE_CAST.quan_chu, { x: 490, y: 428 }),
       cloneActor(BASE_CAST.be_na, { x: 432, y: 508 }),
       cloneActor(BASE_CAST.kha_van, { x: 1185, y: 580 }),
+      cloneActor({ id: 'nv_escort_1', name: 'Đệ tử Ngũ Viện', sprite: 'ngu_vien', x: 1260, y: 545, scale: 0.94, ambient: 'Trát triệu tập Ngũ Đại Võ Viện đã đóng ấn đỏ.' }, { facingX: -1 }),
       cloneActor(BASE_CAST.huyen_co_tu, { x: 1472, y: 256 }),
     ],
     props: [],
   },
   D01H12: {
     lighting: 'day',
-    trackerHint: 'Gặp Kha Vân ở ngã đường làng hỏi chuyện lò rèn Thợ Bảy',
+    trackerHint: 'Qua cầu Chú Tễu tới chỗ lò rèn Thợ Bảy gặp Kha Vân',
     cast: [
       cloneActor(BASE_CAST.quan_chu, { x: 490, y: 428 }),
       cloneActor(BASE_CAST.be_na, { x: 432, y: 508 }),
-      cloneActor(BASE_CAST.kha_van, { x: 1030, y: 650 }),
+      cloneActor(BASE_CAST.chu_teu, { x: 725, y: 548, facingX: -1 }),
+      cloneActor(BASE_CAST.tho_bay, { x: 965, y: 678, facingX: 1 }),
+      cloneActor(BASE_CAST.kha_van, { x: 1035, y: 662, facingX: -1 }),
       cloneActor(BASE_CAST.huyen_co_tu, { x: 1472, y: 256 }),
     ],
     props: [],
   },
   D01H13: {
     lighting: 'dusk',
-    trackerHint: 'Chiều muộn — lên Rừng Trúc sau quán tìm Huyền Cơ Tử',
+    trackerHint: 'Chiều muộn — nghe lời Bà Tư, lên Rừng Trúc tìm Huyền Cơ Tử',
     cast: [
       cloneActor(BASE_CAST.quan_chu, { x: 490, y: 428 }),
       cloneActor(BASE_CAST.be_na, { x: 432, y: 508 }),
+      cloneActor(BASE_CAST.ba_tu, { x: 1055, y: 465, facingX: -1 }),
       cloneActor(BASE_CAST.huyen_co_tu, { x: 1472, y: 256 }),
       makeEnemy('shadow_peek', 'Bóng Đen', 'hac_anh', 1615, 225, { scale: 0.9, alpha: 0.72 }),
     ],
@@ -239,7 +321,7 @@ const EPISODE_STAGES = {
     lighting: 'night',
     playerStart: { x: 455, y: 468 },
     trackerHint: 'Đêm khuya thanh vắng — ra kiểm tra cổng sân Quán Rồng Lửa trước khi nghỉ',
-    cast: [], // Completely empty midnight courtyard — maximum surprise!
+    cast: [],
     props: [
       { id: 'cong_quan', name: 'Cổng Sân Quán', x: 548, y: 562, target: true, hint: 'Kiểm tra chốt cổng sân quán ban đêm' },
     ],
@@ -251,6 +333,7 @@ const EPISODE_STAGES = {
     cast: [
       cloneActor(BASE_CAST.quan_chu, { x: 490, y: 428 }),
       cloneActor(BASE_CAST.be_na, { x: 432, y: 508 }),
+      cloneActor(BASE_CAST.ba_tu, { x: 565, y: 492, facingX: -1 }),
       cloneActor(BASE_CAST.kha_van, { x: 660, y: 548, facingX: -1 }),
       cloneActor(BASE_CAST.huyen_co_tu, { x: 1472, y: 256 }),
     ],
@@ -258,17 +341,18 @@ const EPISODE_STAGES = {
   },
   D01H16: {
     lighting: 'night',
-    trackerHint: 'Gặp Kha Vân bên hiên đèn lồng Quán Rồng Lửa dự buổi trà đêm',
+    trackerHint: 'Gặp trưởng bối Đạo Tĩnh và Kha Vân bên bàn trà đêm Quán Rồng Lửa',
     cast: [
       cloneActor(BASE_CAST.quan_chu, { x: 490, y: 428 }),
-      cloneActor(BASE_CAST.kha_van, { x: 530, y: 515, facingX: -1 }),
+      cloneActor(BASE_CAST.dao_tinh, { x: 585, y: 498, facingX: -1 }),
+      cloneActor(BASE_CAST.kha_van, { x: 525, y: 530, facingX: 1 }),
       cloneActor(BASE_CAST.huyen_co_tu, { x: 1472, y: 256 }),
     ],
     props: [],
   },
   D01H17: {
     lighting: 'night',
-    trackerHint: 'Đêm khuya — lên Rừng Trúc sau quán gặp Huyền Cơ Tử luyện tâm pháp',
+    trackerHint: 'Đêm khuya — lên Rừng Trúc gặp Huyền Cơ Tử luyện tâm pháp giữ nhịp thở',
     cast: [
       cloneActor(BASE_CAST.huyen_co_tu, { x: 1472, y: 256 }),
       cloneActor(BASE_CAST.kha_van, { x: 1365, y: 292, facingX: 1, ambient: 'Lão tiền bối đang đợi ở giữa rặng trúc.' }),
@@ -278,10 +362,11 @@ const EPISODE_STAGES = {
   },
   D01H18: {
     lighting: 'day',
-    trackerHint: 'Gặp Bé Na tại Quán Rồng Lửa viết đơn dự sát hạch Ngũ Viện',
+    trackerHint: 'Gặp thầy đồ Vũ Bình và Bé Na viết đơn dự sát hạch Ngũ Viện',
     cast: [
       cloneActor(BASE_CAST.quan_chu, { x: 490, y: 428 }),
-      cloneActor(BASE_CAST.be_na, { x: 432, y: 508 }),
+      cloneActor(BASE_CAST.vu_binh, { x: 388, y: 486, facingX: 1 }),
+      cloneActor(BASE_CAST.be_na, { x: 440, y: 512, facingX: -1 }),
       cloneActor(BASE_CAST.kha_van, { x: 995, y: 578 }),
       cloneActor(BASE_CAST.huyen_co_tu, { x: 1472, y: 256 }),
     ],
@@ -303,12 +388,14 @@ const EPISODE_STAGES = {
   },
   D01H20: {
     lighting: 'day',
-    trackerHint: 'Gặp Huyền Cơ Tử ở rìa Đông Sân Hội để khép lại Chương 1',
+    trackerHint: 'Gặp Huyền Cơ Tử và Đạo Tĩnh ở rìa Đông Sân Hội để khép lại Chương 1',
     cast: [
       cloneActor(BASE_CAST.quan_chu, { x: 490, y: 428, ambient: 'Lên Ngũ Viện nhớ giữ gìn sức khỏe nhé cậu nhóc!' }),
+      cloneActor(BASE_CAST.vu_binh, { x: 392, y: 455 }),
       cloneActor(BASE_CAST.be_na, { x: 432, y: 508, ambient: 'Huynh Trần Phong nhớ viết thư về cho cháu nhé!' }),
-      cloneActor(BASE_CAST.kha_van, { x: 1430, y: 530, facingX: 1 }),
-      cloneActor(BASE_CAST.huyen_co_tu, { x: 1515, y: 485, facingX: -1 }),
+      cloneActor(BASE_CAST.kha_van, { x: 1425, y: 540, facingX: 1 }),
+      cloneActor(BASE_CAST.dao_tinh, { x: 1485, y: 445, facingX: -1 }),
+      cloneActor(BASE_CAST.huyen_co_tu, { x: 1520, y: 500, facingX: -1 }),
     ],
     props: [],
   },
@@ -324,8 +411,9 @@ export class SceneDirector {
     this.triggerZone = null;
     this.ambientTrigger = null;
 
-    // Active cutscene state
-    this.cutscene = null; // { key, t, dur, caption, camFocus, events[], anims[], onComplete }
+    this.cutscene = null;
+    this.speakingId = null;
+    this.dialogueFocus = null;
     this.smokePuffs = [];
     this.dustRings = [];
     this.bolts = [];
@@ -339,6 +427,8 @@ export class SceneDirector {
 
   setupEpisode(ep, player, opts = {}) {
     this.cutscene = null;
+    this.speakingId = null;
+    this.dialogueFocus = null;
     this.smokePuffs = [];
     this.dustRings = [];
     this.bolts = [];
@@ -346,15 +436,20 @@ export class SceneDirector {
     this.shake = { time: 0, mag: 0 };
 
     if (!ep) {
-      // Free roam after Chapter 1 completion
       this.epId = 'FREE_ROAM';
       this.lighting = 'day';
       this.trackerHint = 'Bạn đã hoàn thành Chương 1 — tự do dạo quanh Tây Bắc hoặc mở Nhật Ký chơi lại từng hồi';
       this.actors = [
         cloneActor(BASE_CAST.quan_chu),
+        cloneActor(BASE_CAST.vu_binh),
         cloneActor(BASE_CAST.be_na),
         cloneActor(BASE_CAST.kha_van),
         cloneActor(BASE_CAST.huyen_co_tu),
+        cloneActor(BASE_CAST.bau_rach),
+        cloneActor(BASE_CAST.tho_bay),
+        cloneActor(BASE_CAST.dao_tinh),
+        cloneActor(BASE_CAST.chu_teu),
+        cloneActor(BASE_CAST.ba_tu),
       ];
       this.props = [];
       this.triggerZone = null;
@@ -365,7 +460,7 @@ export class SceneDirector {
     const stage = EPISODE_STAGES[ep.id] || {
       lighting: ep.isNight ? 'night' : 'day',
       trackerHint: ep.objective || 'Chạm để tự dẫn đường tới mục tiêu',
-      cast: Object.values(BASE_CAST).map((a) => cloneActor(a)),
+      cast: Object.values(BASE_CAST).slice(0, 4).map((a) => cloneActor(a)),
       props: [],
     };
 
@@ -383,11 +478,42 @@ export class SceneDirector {
       player.target = null;
     }
 
-    if (stage.autoCutscene && !opts.skipAutoCutscene) {
-      this._pendingAutoCutscene = stage.autoCutscene;
-    } else {
-      this._pendingAutoCutscene = null;
+    this._pendingAutoCutscene = (stage.autoCutscene && !opts.skipAutoCutscene) ? stage.autoCutscene : null;
+  }
+
+  /**
+   * Live dialogue choreography: highlights the speaking actor on the 2D map,
+   * pans camera gently toward them, and triggers story-synced mini-actions (like Bàu Rách stepping in).
+   */
+  onDialogueSpeaker(speakerName, player) {
+    this.actors.forEach((a) => { a.speaking = false; });
+    const key = matchSpeakerToActorId(speakerName);
+    this.speakingId = key;
+    if (!key) {
+      this.dialogueFocus = null;
+      return;
     }
+    if (key === 'player') {
+      this.dialogueFocus = { x: player.x, y: player.y };
+      return;
+    }
+    const actor = this.actors.find((a) => a.id === key || a.sprite === key);
+    if (actor) {
+      actor.speaking = true;
+      // Story beat in D01H02: when Bàu Rách speaks, he steps forward into Sân Hội clapping his mõ gỗ!
+      if (this.epId === 'D01H02' && actor.id === 'bau_rach' && actor.x < 1210) {
+        actor.x = 1235;
+        actor.y = 635;
+        this.spawnDust(actor.x, actor.y, 44, 'rgba(244, 201, 107, 0.85)');
+      }
+      this.dialogueFocus = { x: (actor.x + player.x) / 2, y: (actor.y + player.y) / 2 };
+    }
+  }
+
+  clearDialogueSpeaker() {
+    this.speakingId = null;
+    this.dialogueFocus = null;
+    this.actors.forEach((a) => { a.speaking = false; });
   }
 
   getActor(id) {
@@ -465,7 +591,7 @@ export class SceneDirector {
     this.cutscene.anims.push({ target, from, to: toProps, t: 0, dur: Math.max(0.05, dur), ease });
   }
 
-  startCutscene(key, player, audio, onComplete) {
+  startCutscene(key, player, _audio, onComplete) {
     if (this.cutscene) return;
     player.target = null;
     player.walkPhase = 0;
@@ -485,7 +611,7 @@ export class SceneDirector {
     const at = (time, fn) => cs.events.push({ time, fn, done: false });
 
     if (key === 'intro_lightning') {
-      cs.dur = 2.9;
+      cs.dur = 2.6;
       cs.camFocus = { x: 1330, y: 575 };
       player.x = 1330;
       player.y = 585;
@@ -493,39 +619,26 @@ export class SceneDirector {
       player.alpha = 0;
 
       at(0.05, () => {
-        cs.caption = 'Một tia sét xanh tím bất ngờ xé toạc bầu trời Sân Hội Tây Bắc!';
-        this.spawnLightning(1330, 585, '#c8f0ff');
+        cs.caption = 'Vết nứt cổ ngữ xanh tím bất ngờ mở ra giữa bầu trời, hút thẳng luồng sét lạ!';
+        this.spawnLightning(1330, 585, '#b8e8ff');
         this.triggerFlash('#d8f4ff', 0.92);
         this.triggerShake(14, 0.45);
-        audio?.thunder();
       });
-      at(0.45, () => {
+      at(0.55, () => {
         player.alpha = 1;
-        this.addTween(player, { z: 0 }, 0.42, 'in');
+        this.addTween(player, { z: 0 }, 0.45, 'in');
       });
-      at(0.88, () => {
-        this.spawnDust(1330, 585, 92, 'rgba(242, 224, 180, 0.9)');
-        this.spawnSmoke(1330, 585, 10, 'light');
-        this.triggerShake(11, 0.32);
-        audio?.thud();
-        cs.caption = 'Trần Phong rơi thẳng xuống làm vỡ tung bệ Thạch Ấn!';
-      });
-      at(1.35, () => {
-        const kv = cloneActor(BASE_CAST.kha_van, { x: 1085, y: 590, facingX: 1, alert: '!' });
-        this.actors.push(kv);
-        this.addTween(kv, { x: 1248, y: 588 }, 0.65, 'out');
-        audio?.ambush();
-        cs.caption = 'Kha Vân tuốt trường kiếm lao tới chặn trước mặt kẻ lạ!';
-      });
-      at(2.15, () => {
-        const kv = this.getActor('kha_van');
-        if (kv) kv.alert = null;
+      at(1.02, () => {
+        this.spawnDust(1330, 585, 96, 'rgba(130, 225, 255, 0.92)');
+        this.spawnSmoke(1330, 585, 12, 'cyan');
+        this.triggerShake(11, 0.35);
+        cs.caption = 'Luồng sáng trắng xóa cuốn Trần Phong rơi thẳng xuống đất cổ Đại Việt!';
       });
     } else if (key === 'd01h04_ha_lap_flare') {
-      cs.dur = 2.7;
+      cs.dur = 2.6;
       cs.camFocus = { x: 540, y: 535 };
       at(0.05, () => {
-        cs.caption = 'Tiếng bước chân rầm rập kéo qua cầu gỗ — Hà Lập dẫn tuần đinh Vạn Lợi ập tới!';
+        cs.caption = 'Hà Lập dẫn tuần đinh Vạn Lợi rầm rập kéo qua cầu gỗ đòi trói Trần Phong!';
         const hl = makeEnemy('ha_lap_scene', 'Hà Lập', 'ha_lap', 735, 545, { alert: '!' });
         const g1 = makeEnemy('vl_1', 'Hộ vệ Vạn Lợi', 'ho_ve', 785, 515);
         const g2 = makeEnemy('vl_2', 'Hộ vệ Vạn Lợi', 'ho_ve', 790, 575);
@@ -533,7 +646,6 @@ export class SceneDirector {
         this.addTween(hl, { x: 605, y: 545 }, 0.72, 'out');
         this.addTween(g1, { x: 655, y: 515 }, 0.75, 'out');
         this.addTween(g2, { x: 660, y: 575 }, 0.75, 'out');
-        audio?.ambush();
       });
       at(1.05, () => {
         cs.caption = 'Chiếc bật lửa Zippo bật tia sét xanh bén thẳng vào vũng dầu đèn!';
@@ -541,7 +653,6 @@ export class SceneDirector {
         this.spawnSmoke(545, 540, 12, 'cyan');
         this.triggerFlash('#8cf0ff', 0.75);
         this.triggerShake(10, 0.35);
-        audio?.flare();
       });
       at(1.35, () => {
         const hl = this.getActor('ha_lap_scene');
@@ -561,7 +672,6 @@ export class SceneDirector {
         this.actors.push(g1, g2);
         this.addTween(g1, { x: 505, y: 525 }, 0.65, 'out');
         this.addTween(g2, { x: 560, y: 562 }, 0.72, 'out');
-        audio?.ambush();
       });
       at(0.75, () => {
         const na = this.getActor('be_na');
@@ -572,7 +682,6 @@ export class SceneDirector {
         }
         this.spawnDust(450, 525, 48);
         this.triggerShake(9, 0.25);
-        audio?.hit();
         cs.caption = 'Hộ vệ Vạn Lợi xô ngã Bé Na rồi vung gậy gỗ đánh xuống!';
       });
       at(1.25, () => {
@@ -580,7 +689,6 @@ export class SceneDirector {
         this.addTween(player, { x: 452, y: 530 }, 0.38, 'out');
         const kv = this.getActor('kha_van');
         if (kv) this.addTween(kv, { x: 585, y: 492 }, 0.55, 'out');
-        audio?.thud();
         cs.caption = 'Trần Phong lao thẳng vào chắn trước mặt Bé Na, siết chặt nắm đấm MMA!';
       });
     } else if (key === 'd01h10_son_tac_raid') {
@@ -590,18 +698,16 @@ export class SceneDirector {
         cs.caption = 'Khói củi ẩm vừa bốc lên — cổng sau quán bỗng bị đá tung!';
         this.spawnSmoke(358, 520, 10, 'light');
         this.triggerShake(10, 0.3);
-        audio?.thud();
       });
       at(0.55, () => {
-        const s0 = makeEnemy('st_lead', 'Đầu mục Sơn Tặc', 'ho_ve', 225, 735, { facingX: 1, alert: '!' });
-        const s1 = makeEnemy('st_1', 'Sơn Tặc', 'ho_ve', 190, 775, { facingX: 1, scale: 0.92 });
-        const s2 = makeEnemy('st_2', 'Sơn Tặc', 'ho_ve', 275, 785, { facingX: 1, scale: 0.92 });
+        const s0 = makeEnemy('st_lead', 'Đầu mục Sơn Tặc', 'son_tac', 225, 735, { facingX: 1, alert: '!', scale: 1.02 });
+        const s1 = makeEnemy('st_1', 'Sơn Tặc', 'son_tac', 190, 775, { facingX: 1, scale: 0.94 });
+        const s2 = makeEnemy('st_2', 'Sơn Tặc', 'son_tac', 275, 785, { facingX: 1, scale: 0.94 });
         this.actors.push(s0, s1, s2);
         this.addTween(s0, { x: 335, y: 610 }, 0.72, 'out');
         this.addTween(s1, { x: 272, y: 635 }, 0.78, 'out');
         this.addTween(s2, { x: 398, y: 642 }, 0.78, 'out');
-        audio?.ambush();
-        cs.caption = 'Toán Sơn Tặc vùng núi tràn vào quấy phá sân bếp Quán Rồng Lửa!';
+        cs.caption = 'Toán Sơn Tặc vùng núi vung đao tràn vào quấy phá sân bếp Quán Rồng Lửa!';
       });
       at(1.35, () => {
         player.facingX = -1;
@@ -617,7 +723,6 @@ export class SceneDirector {
         this.spawnSmoke(645, 515, 16, 'dark');
         this.spawnSmoke(555, 655, 16, 'dark');
         this.triggerShake(11, 0.35);
-        audio?.smoke();
       });
       at(0.38, () => {
         const h1 = makeEnemy('ha_1', 'Sát thủ Hắc Ảnh', 'hac_anh', 445, 505, { z: 165, facingX: 1, alert: '!' });
@@ -627,7 +732,6 @@ export class SceneDirector {
         this.addTween(h1, { z: 0 }, 0.42, 'in');
         this.addTween(h2, { z: 0 }, 0.46, 'in');
         this.addTween(h3, { z: 0 }, 0.5, 'in');
-        audio?.ambush();
         cs.caption = 'Toán sát thủ Hắc Ảnh Minh nhảy tường bao vây kín Trần Phong!';
       });
       at(0.92, () => {
@@ -635,13 +739,11 @@ export class SceneDirector {
         this.spawnDust(645, 515, 54, 'rgba(130, 145, 185, 0.78)');
         this.spawnDust(555, 655, 54, 'rgba(130, 145, 185, 0.78)');
         this.triggerShake(8, 0.25);
-        audio?.thud();
       });
       at(1.5, () => {
         const kv = cloneActor(BASE_CAST.kha_van, { x: 805, y: 562, facingX: -1, alert: '!' });
         this.actors.push(kv);
         this.addTween(kv, { x: 598, y: 568 }, 0.62, 'out');
-        audio?.skill();
         cs.caption = 'Kha Vân từ đầu cầu gỗ lao vút tới đứng chắn bên cạnh Trần Phong!';
       });
     } else if (key === 'd01h17_bamboo_sparring') {
@@ -649,12 +751,11 @@ export class SceneDirector {
       cs.camFocus = { x: 1455, y: 285 };
       at(0.05, () => {
         cs.caption = 'Huyền Cơ Tử khẽ phất tay — hai đệ tử Ngũ Viện bước ra từ rặng trúc đêm!';
-        const d1 = makeEnemy('nv_1', 'Đệ tử Ngũ Viện', 'ho_ve', 1620, 255, { facingX: -1, scale: 0.94, alpha: 0 });
-        const d2 = makeEnemy('nv_2', 'Đệ tử Ngũ Viện', 'ho_ve', 1530, 365, { facingX: -1, scale: 0.94, alpha: 0 });
+        const d1 = makeEnemy('nv_1', 'Đệ tử Ngũ Viện', 'ngu_vien', 1620, 255, { facingX: -1, scale: 0.96, alpha: 0 });
+        const d2 = makeEnemy('nv_2', 'Đệ tử Ngũ Viện', 'ngu_vien', 1530, 365, { facingX: -1, scale: 0.96, alpha: 0 });
         this.actors.push(d1, d2);
         this.addTween(d1, { x: 1555, y: 278, alpha: 1 }, 0.65, 'out');
         this.addTween(d2, { x: 1485, y: 342, alpha: 1 }, 0.65, 'out');
-        audio?.chime();
       });
       at(0.95, () => {
         const kv = this.getActor('kha_van');
@@ -668,7 +769,6 @@ export class SceneDirector {
         cs.caption = 'Rừng trúc phía Đông bỗng rung chuyển — phục binh chặn đường lên Ngũ Viện!';
         this.spawnSmoke(1745, 545, 12, 'light');
         this.triggerShake(10, 0.32);
-        audio?.ambush();
       });
       at(0.32, () => {
         const hl = makeEnemy('hl_boss', 'Hà Lập (Thủ lĩnh)', 'ha_lap', 1765, 455, { z: 120, facingX: -1, scale: 1.06, alert: '!' });
@@ -681,7 +781,6 @@ export class SceneDirector {
       });
       at(0.92, () => {
         this.spawnDust(1735, 545, 70);
-        audio?.thud();
         cs.caption = 'Hà Lập dẫn hộ vệ Vạn Lợi khóa chặt đường núi, quyết không cho Trần Phong lên viện!';
       });
       at(1.45, () => {
@@ -690,7 +789,6 @@ export class SceneDirector {
           kv.alert = '!';
           this.addTween(kv, { x: 1550, y: 562 }, 0.65, 'out');
         }
-        audio?.skill();
       });
     } else if (key === 'post_hac_anh_retreat') {
       cs.dur = 1.65;
@@ -703,7 +801,6 @@ export class SceneDirector {
           this.addTween(e, { z: 190, alpha: 0 }, 0.85, 'in');
         }
         this.triggerShake(7, 0.25);
-        audio?.smoke();
       });
       at(1.05, () => {
         this.actors = this.actors.filter((a) => !a.isEnemy);
@@ -718,7 +815,6 @@ export class SceneDirector {
         for (const e of enemies) {
           this.addTween(e, { x: e.x + (e.x > 900 ? 180 : -150), alpha: 0 }, 0.9, 'in');
         }
-        audio?.step();
       });
       at(1.0, () => {
         this.actors = this.actors.filter((a) => !a.isEnemy);
@@ -737,13 +833,9 @@ export class SceneDirector {
   }
 
   update(dt, player, audio, onTriggerEpisode) {
-    // 1. Update transient VFX (always runs even outside cutscene)
-    if (this.flash.alpha > 0) {
-      this.flash.alpha = Math.max(0, this.flash.alpha - dt * 2.2);
-    }
-    if (this.shake.time > 0) {
-      this.shake.time = Math.max(0, this.shake.time - dt);
-    }
+    if (this.flash.alpha > 0) this.flash.alpha = Math.max(0, this.flash.alpha - dt * 2.2);
+    if (this.shake.time > 0) this.shake.time = Math.max(0, this.shake.time - dt);
+
     for (let i = this.smokePuffs.length - 1; i >= 0; i--) {
       const p = this.smokePuffs[i];
       p.life += dt;
@@ -765,7 +857,6 @@ export class SceneDirector {
       if (this.bolts[i].life >= this.bolts[i].maxLife) this.bolts.splice(i, 1);
     }
 
-    // 2. Fire pending auto-intro cutscene (e.g. D01H01)
     if (this._pendingAutoCutscene && !this.cutscene) {
       const key = this._pendingAutoCutscene;
       this._pendingAutoCutscene = null;
@@ -773,7 +864,6 @@ export class SceneDirector {
       return;
     }
 
-    // 3. Advance active cutscene choreography
     if (this.cutscene) {
       const cs = this.cutscene;
       cs.t += dt;
@@ -804,7 +894,6 @@ export class SceneDirector {
       return;
     }
 
-    // 4. Ambient foreshadowing trigger (e.g. D01H13 shadow darting behind bamboo)
     if (this.ambientTrigger && !this.ambientTrigger.fired) {
       const dist = Math.hypot(player.x - this.ambientTrigger.x, player.y - this.ambientTrigger.y);
       if (dist <= this.ambientTrigger.r) {
@@ -813,14 +902,12 @@ export class SceneDirector {
           const sh = this.getActor('shadow_peek');
           if (sh) {
             this.spawnSmoke(sh.x, sh.y, 14, 'dark');
-            audio?.smoke();
             this.actors = this.actors.filter((a) => a.id !== 'shadow_peek');
           }
         }
       }
     }
 
-    // 5. Hidden ambush / story trigger zone check
     if (this.triggerZone && !this.triggerZone.fired) {
       const dist = Math.hypot(player.x - this.triggerZone.x, player.y - this.triggerZone.y);
       if (dist <= this.triggerZone.r) {
@@ -831,7 +918,7 @@ export class SceneDirector {
   }
 
   getCameraOverride() {
-    return this.cutscene?.camFocus || null;
+    return this.cutscene?.camFocus || this.dialogueFocus || null;
   }
 
   getShakeOffset() {
@@ -857,7 +944,6 @@ export class SceneDirector {
         ctx.ellipse(0, 0, 22, 10, 0, 0, Math.PI * 2);
         ctx.fill();
       }
-      // Subtle floating prop label
       ctx.font = '700 11px Inter, system-ui, sans-serif';
       const tw = ctx.measureText(p.name).width;
       const ly = -22 - pulse * 3;
@@ -878,7 +964,6 @@ export class SceneDirector {
   }
 
   renderWorldVfx(ctx) {
-    // Dust shockwave rings
     for (const d of this.dustRings) {
       const alpha = 1 - d.life / d.maxLife;
       ctx.save();
@@ -890,24 +975,16 @@ export class SceneDirector {
       ctx.stroke();
       ctx.restore();
     }
-
-    // Smoke puffs
     for (const p of this.smokePuffs) {
       const alpha = Math.max(0, 1 - p.life / p.maxLife);
       ctx.save();
       ctx.globalAlpha = alpha * 0.85;
-      ctx.fillStyle = p.tint === 'cyan'
-        ? '#7ce8ff'
-        : p.tint === 'light'
-          ? '#d6ccb8'
-          : '#1c202c';
+      ctx.fillStyle = p.tint === 'cyan' ? '#7ce8ff' : p.tint === 'light' ? '#d6ccb8' : '#1c202c';
       ctx.beginPath();
       ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
     }
-
-    // Lightning bolts
     for (const b of this.bolts) {
       const alpha = 1 - b.life / b.maxLife;
       ctx.save();
@@ -931,7 +1008,6 @@ export class SceneDirector {
       ctx.save();
       ctx.fillStyle = 'rgba(10, 18, 42, 0.42)';
       ctx.fillRect(0, 0, worldW, worldH);
-      // Warm campfire lantern glow punch-through
       const g = ctx.createRadialGradient(370, 534, 15, 370, 534, 210);
       g.addColorStop(0, 'rgba(255, 190, 95, 0.24)');
       g.addColorStop(1, 'rgba(255, 190, 95, 0)');
@@ -954,7 +1030,6 @@ export class SceneDirector {
   }
 
   renderScreenOverlay(ctx, viewW, viewH) {
-    // Full-screen flash (lightning / Zippo flare)
     if (this.flash.alpha > 0.01) {
       ctx.save();
       ctx.globalAlpha = this.flash.alpha;
@@ -962,33 +1037,25 @@ export class SceneDirector {
       ctx.fillRect(0, 0, viewW, viewH);
       ctx.restore();
     }
-
-    // Cinematic letterbox bars & subtitle caption during 2-3s choreography
     if (this.cutscene) {
       const barH = 38;
       ctx.save();
       ctx.fillStyle = 'rgba(10, 8, 6, 0.9)';
       ctx.fillRect(0, 0, viewW, barH);
       ctx.fillRect(0, viewH - barH - 44, viewW, barH + 44);
-
       if (this.cutscene.caption) {
         ctx.font = '700 13.5px Inter, system-ui, sans-serif';
         ctx.fillStyle = '#fce8bd';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        // Word-wrap cleanly for vertical mobile screens
         const maxW = Math.min(viewW - 36, 440);
         const words = this.cutscene.caption.split(' ');
         const lines = [];
         let cur = '';
         for (const w of words) {
           const test = cur ? `${cur} ${w}` : w;
-          if (ctx.measureText(test).width > maxW && cur) {
-            lines.push(cur);
-            cur = w;
-          } else {
-            cur = test;
-          }
+          if (ctx.measureText(test).width > maxW && cur) { lines.push(cur); cur = w; }
+          else cur = test;
         }
         if (cur) lines.push(cur);
         const baseY = viewH - 42 - (lines.length - 1) * 9;

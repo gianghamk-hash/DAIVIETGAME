@@ -6,14 +6,14 @@
   <meta name="theme-color" content="#18130e" />
   <title>Đại Việt Kỳ Hiệp Truyện — 2D Top-Down RPG</title>
   <link rel="manifest" href="./manifest.webmanifest" />
-  <link rel="stylesheet" href="./css/game.css?v=0.2.0" />
+  <link rel="stylesheet" href="./css/game.css?v=0.3.0" />
 </head>
 <body>
   <div id="app">
     <!-- 100% Full-Screen 2D Top-Down World Canvas -->
     <canvas id="world-canvas"></canvas>
 
-    <!-- Floating Top-Left Hero Medallion & Top-Right Controls -->
+    <!-- Floating Top-Left Hero Medallion & Top-Right Zoom Control (Silent Mode) -->
     <header class="hud-top">
       <div class="hero-chip" id="btn-open-hero" role="button" tabindex="0">
         <img src="./assets/images/portraits/tran_phong.webp" alt="Trần Phong" class="hero-avatar" />
@@ -30,18 +30,17 @@
       </div>
       <div class="hud-actions">
         <button type="button" class="icon-btn" id="btn-zoom" aria-label="Đổi góc nhìn">Gần</button>
-        <button type="button" class="icon-btn" id="btn-sound" aria-label="Bật tắt âm thanh">Âm</button>
       </div>
     </header>
 
-    <!-- Slim Floating Quest Tracker Pill (Tap to auto-walk to target!) -->
+    <!-- Slim Floating Quest Tracker Pill -->
     <div class="quest-tracker" id="quest-tracker" role="button" tabindex="0">
       <div class="qt-badge" id="qt-badge">CHƯƠNG 1 · HỒI 1</div>
-      <div class="qt-title" id="qt-title">Rơi thẳng vào lễ khai hội</div>
+      <div class="qt-title" id="qt-title">Cảnh quay định mệnh</div>
       <div class="qt-hint" id="qt-hint">Chạm để tự dẫn đường tới mục tiêu</div>
     </div>
 
-    <!-- Ambient Speech Bubble -->
+    <!-- Ambient Speech Bubble & Toast -->
     <div class="ambient-bubble" id="ambient-bubble"></div>
     <div class="game-toast" id="game-toast"></div>
 
@@ -57,7 +56,7 @@
       </nav>
     </div>
 
-    <!-- Floating In-World Dialogue Box (Overlays bottom of map — never leaves the world!) -->
+    <!-- Floating In-World Dialogue Box -->
     <section class="dialogue-overlay" id="dialogue-overlay" hidden>
       <div class="dlg-box">
         <div class="dlg-top">
@@ -78,6 +77,27 @@
             <button type="button" class="dlg-btn subtle" id="dlg-prev">Trước</button>
             <button type="button" class="dlg-btn primary" id="dlg-next">Tiếp theo</button>
           </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pre-Battle Tactical Formation Staging Overlay (Bố Trận Xuất Chiến) -->
+    <section class="prep-overlay" id="prep-overlay" hidden>
+      <div class="prep-card">
+        <div class="prep-head">
+          <div>
+            <div class="prep-kicker">PHÂN CẢNH BỐ TRẬN</div>
+            <h2 id="prep-title">Đánh bật hộ vệ Vạn Lợi</h2>
+          </div>
+          <button type="button" class="icon-btn" id="btn-prep-cancel">Quay lại</button>
+        </div>
+        <p class="prep-tip">Chạm nhân vật rồi chạm ô trống để đổi vị trí. <strong>Tiền Phong</strong> giảm 15% sát thương nhận &amp; che chắn; <strong>Hậu Vệ</strong> tăng 15% Công.</p>
+        <div class="prep-section-label">Đội hình của ta</div>
+        <div class="formation-grid" id="prep-grid"></div>
+        <div class="prep-section-label">Địch thủ trước mặt</div>
+        <div class="enemy-preview" id="prep-enemies"></div>
+        <div class="prep-footer">
+          <button type="button" class="dlg-btn danger prep-launch-btn" id="btn-prep-start">Khai Chiến!</button>
         </div>
       </div>
     </section>
@@ -118,6 +138,7 @@
         <div class="battle-result" id="battle-result" hidden>
           <div class="battle-result-msg" id="battle-result-msg">Chiến thắng!</div>
           <div class="battle-result-btns">
+            <button type="button" class="dlg-btn subtle" id="btn-battle-formation">Đổi đội hình</button>
             <button type="button" class="dlg-btn subtle" id="btn-battle-retry">Đấu lại</button>
             <button type="button" class="dlg-btn primary" id="btn-battle-continue">Tiếp tục</button>
           </div>
@@ -125,7 +146,7 @@
       </div>
     </section>
 
-    <!-- Clean In-Game Drawer Modal (Đội Hình / Nhật Ký / Hành Trang / Hệ Thống) -->
+    <!-- Clean In-Game Drawer Modal -->
     <section class="drawer-backdrop" id="drawer-backdrop" hidden>
       <div class="drawer-sheet">
         <div class="drawer-head">
@@ -137,6 +158,6 @@
     </section>
   </div>
 
-  <script type="module" src="./src/main.js?v=0.2.0"></script>
+  <script type="module" src="./src/main.js?v=0.3.0"></script>
 </body>
 </html>

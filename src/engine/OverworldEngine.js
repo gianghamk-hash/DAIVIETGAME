@@ -1,6 +1,6 @@
 /**
- * DAIVIETGAME v0.2.0 — Full-Screen Vertical 2D Top-Down Overworld Engine
- * Integrated with SceneDirector for dynamic cast, props, hidden ambushes & in-world choreography.
+ * DAIVIETGAME v0.3.0 — Full-Screen Vertical 2D Top-Down Overworld Engine
+ * Renders 2K painted map + all 16 hand-painted transparent chibi sprites + live SceneDirector choreography.
  */
 import { SceneDirector } from './SceneDirector.js';
 
@@ -8,11 +8,11 @@ export const WORLD_W = 1920;
 export const WORLD_H = 1080;
 
 const OBSTACLES = [
-  { x: 40, y: 20, w: 620, h: 350 },    // Quán Rồng Lửa roof & upper building
-  { x: 660, y: 20, w: 230, h: 455 },   // Upper waterfall & waterwheel stream
-  { x: 375, y: 615, w: 230, h: 165 },  // Lower waterfall drop
-  { x: 0, y: 845, w: 210, h: 160 },    // Far bottom-left stream bank
-  { x: 1275, y: 355, w: 115, h: 95 },  // War drum pedestal in arena
+  { x: 40, y: 20, w: 620, h: 350 },
+  { x: 660, y: 20, w: 230, h: 455 },
+  { x: 375, y: 615, w: 230, h: 165 },
+  { x: 0, y: 845, w: 210, h: 160 },
+  { x: 1275, y: 355, w: 115, h: 95 },
 ];
 
 function isBlocked(x, y) {
@@ -33,14 +33,19 @@ export function detectZone(x, y) {
   return 'Đường Làng Tây Bắc';
 }
 
-const CHIBI_KEYS = ['tran_phong', 'kha_van', 'quan_chu', 'be_na', 'huyen_co_tu', 'ha_lap', 'ho_ve', 'hac_anh'];
+const CHIBI_KEYS = [
+  'tran_phong', 'kha_van', 'quan_chu', 'be_na',
+  'huyen_co_tu', 'ha_lap', 'ho_ve', 'hac_anh',
+  'bau_rach', 'vu_binh', 'tho_bay', 'dao_tinh',
+  'son_tac', 'ngu_vien', 'chu_teu', 'ba_tu',
+];
 
 export class OverworldEngine {
   constructor(canvas, audio, callbacks) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
     this.audio = audio;
-    this.cb = callbacks; // { getEpisode, onInteractNpc, onInteractProp, onTriggerEpisode, onNearChange, onZoneChange, onCutsceneChange }
+    this.cb = callbacks;
 
     this.director = new SceneDirector();
     this.paused = false;
@@ -58,7 +63,6 @@ export class OverworldEngine {
       speed: 265,
       facingX: 1,
       walkPhase: 0,
-      stepTimer: 0,
       target: null,
       clickRipple: null,
     };
@@ -67,7 +71,6 @@ export class OverworldEngine {
     this.joy = { active: false, startX: 0, startY: 0, curX: 0, curY: 0, moved: false, id: null };
     this.keys = new Set();
 
-    // Load 2K painted map & 8 hand-painted transparent chibi sprites
     this.mapImg = new Image();
     this.mapImg.src = './assets/images/maps/map_ch1.webp';
 
@@ -78,7 +81,6 @@ export class OverworldEngine {
       this.chibi[k] = im;
     }
 
-    // Living particles
     this.sparks = Array.from({ length: 22 }, () => ({
       x: 370 + (Math.random() - 0.5) * 24,
       y: 535 - Math.random() * 28,
@@ -118,6 +120,14 @@ export class OverworldEngine {
       this.cam.x = this.player.x;
       this.cam.y = this.player.y;
     }
+  }
+
+  focusSpeaker(speakerName) {
+    this.director.onDialogueSpeaker(speakerName, this.player);
+  }
+
+  clearSpeaker() {
+    this.director.clearDialogueSpeaker();
   }
 
   getTrackerHint() {
@@ -164,14 +174,8 @@ export class OverworldEngine {
     if (goal.kind === 'npc') {
       this.walkToNpc(goal.npcId);
     } else {
-      this.player.target = {
-        x: goal.x,
-        y: goal.y,
-        interactId: null,
-        propId: goal.propId || null,
-      };
+      this.player.target = { x: goal.x, y: goal.y, interactId: null, propId: goal.propId || null };
       this.player.clickRipple = { x: goal.x, y: goal.y, t: 0 };
-      this.audio.step();
     }
   }
 
@@ -198,14 +202,8 @@ export class OverworldEngine {
       this.cb.onInteractProp?.(prop);
       return;
     }
-    this.player.target = {
-      x: prop.x,
-      y: prop.y,
-      interactId: null,
-      propId: prop.id,
-    };
+    this.player.target = { x: prop.x, y: prop.y, interactId: null, propId: prop.id };
     this.player.clickRipple = { x: prop.x, y: prop.y, t: 0 };
-    this.audio.step();
   }
 
   findNearestTarget(maxDist = 122) {
@@ -235,7 +233,6 @@ export class OverworldEngine {
 
     this.canvas.addEventListener('pointerdown', (e) => {
       if (this.paused || this.director.isCutsceneActive()) return;
-      this.audio.ensure();
       this.joy.active = true;
       this.joy.moved = false;
       this.joy.id = e.pointerId;
@@ -264,15 +261,9 @@ export class OverworldEngine {
       if (!wasTap || this.paused || this.director.isCutsceneActive()) return;
       const w = this.screenToWorld(e.clientX, e.clientY);
       const hitNpc = this.director.getInteractableActors().find((n) => Math.hypot(w.x - n.x, w.y - (n.y - 26)) < 58);
-      if (hitNpc) {
-        this.walkToNpc(hitNpc.id);
-        return;
-      }
+      if (hitNpc) { this.walkToNpc(hitNpc.id); return; }
       const hitProp = this.director.props.find((p) => Math.hypot(w.x - p.x, w.y - p.y) < 54);
-      if (hitProp) {
-        this.walkToProp(hitProp);
-        return;
-      }
+      if (hitProp) { this.walkToProp(hitProp); return; }
       this.player.target = {
         x: Math.max(60, Math.min(WORLD_W - 60, w.x)),
         y: Math.max(70, Math.min(WORLD_H - 60, w.y)),
@@ -280,19 +271,25 @@ export class OverworldEngine {
         propId: null,
       };
       this.player.clickRipple = { x: this.player.target.x, y: this.player.target.y, t: 0 };
-      this.audio.step();
     };
     this.canvas.addEventListener('pointerup', endPtr);
     this.canvas.addEventListener('pointercancel', endPtr);
   }
 
   update(dt) {
-    if (this.paused) return;
-
-    // Update SceneDirector (cutscenes, VFX, ambush triggers)
-    this.director.update(dt, this.player, this.audio, () => {
-      this.cb.onTriggerEpisode?.();
-    });
+    if (!this.paused) {
+      this.director.update(dt, this.player, this.audio, () => {
+        this.cb.onTriggerEpisode?.();
+      });
+    } else {
+      // Still animate dust/smoke softly while dialogue is open
+      for (let i = this.director.dustRings.length - 1; i >= 0; i--) {
+        const d = this.director.dustRings[i];
+        d.life += dt;
+        d.r = 10 + (d.maxR - 10) * Math.min(1, d.life / d.maxLife);
+        if (d.life >= d.maxLife) this.director.dustRings.splice(i, 1);
+      }
+    }
 
     const inCutscene = this.director.isCutsceneActive();
     if (inCutscene !== this._wasCutscene) {
@@ -300,7 +297,7 @@ export class OverworldEngine {
       this.cb.onCutsceneChange?.(inCutscene);
     }
 
-    if (!inCutscene) {
+    if (!this.paused && !inCutscene) {
       let dx = 0;
       let dy = 0;
       if (this.keys.has('w') || this.keys.has('arrowup')) dy -= 1;
@@ -344,11 +341,6 @@ export class OverworldEngine {
         if (!moved && this.player.target) this.player.target = null;
         if (Math.abs(dx) > 0.15) this.player.facingX = dx > 0 ? 1 : -1;
         this.player.walkPhase += dt * 11;
-        this.player.stepTimer += dt;
-        if (this.player.stepTimer > 0.34) {
-          this.player.stepTimer = 0;
-          this.audio.step();
-        }
       } else {
         this.player.walkPhase = 0;
       }
@@ -363,11 +355,7 @@ export class OverworldEngine {
       s.y -= s.vy * dt;
       s.x += (s.vx + Math.sin(performance.now() * 0.005 + s.life * 6) * 8) * dt;
       s.life += dt * 0.9;
-      if (s.life >= 1) {
-        s.x = 370 + (Math.random() - 0.5) * 20;
-        s.y = 536;
-        s.life = 0;
-      }
+      if (s.life >= 1) { s.x = 370 + (Math.random() - 0.5) * 20; s.y = 536; s.life = 0; }
     }
     for (const l of this.leaves) {
       l.x += l.vx * dt;
@@ -377,7 +365,6 @@ export class OverworldEngine {
       if (l.y > WORLD_H + 20) l.y = -20;
     }
 
-    // Smooth camera follow (or cutscene focus)
     const tz = this.targetZoom();
     this.cam.zoom += (tz - this.cam.zoom) * Math.min(1, dt * 6);
     const halfW = (this.viewW / 2) / this.cam.zoom;
@@ -389,42 +376,41 @@ export class OverworldEngine {
     this.cam.y += (tcy - this.cam.y) * Math.min(1, dt * 7);
 
     this.cb.onZoneChange?.(detectZone(this.player.x, this.player.y));
-    this.cb.onNearChange?.(inCutscene ? null : this.findNearestTarget(124));
+    this.cb.onNearChange?.(inCutscene || this.paused ? null : this.findNearestTarget(124));
   }
 
   drawChibiActor(x, y, opts) {
     const {
       spriteKey, name, scale = 1, facingX = 1, walkPhase = 0,
       isPlayer = false, marker = null, now = 0,
-      z = 0, alpha = 1, alert = null, knocked = false, isEnemy = false,
+      z = 0, alpha = 1, alert = null, knocked = false, isEnemy = false, speaking = false,
     } = opts;
     if (alpha <= 0.02) return;
     const ctx = this.ctx;
     const img = this.chibi[spriteKey];
     const targetH = 82 * scale;
-    const bob = z > 1 ? 0 : (walkPhase > 0 ? Math.abs(Math.sin(walkPhase)) * 4.5 : Math.sin(now * 0.0028 + x) * 1.2);
+    const speakBob = speaking ? Math.abs(Math.sin(now * 0.011)) * 5 : 0;
+    const bob = z > 1 ? 0 : (walkPhase > 0 ? Math.abs(Math.sin(walkPhase)) * 4.5 : Math.sin(now * 0.0028 + x) * 1.2 + speakBob);
     const tilt = knocked ? -0.45 : (walkPhase > 0 ? Math.sin(walkPhase) * 0.06 : 0);
 
     ctx.save();
     ctx.globalAlpha = alpha;
     ctx.translate(x, y);
 
-    if (isPlayer) {
-      ctx.strokeStyle = 'rgba(244, 201, 107, 0.85)';
-      ctx.lineWidth = 2;
+    if (isPlayer || speaking) {
+      ctx.strokeStyle = speaking ? 'rgba(123, 240, 212, 0.92)' : 'rgba(244, 201, 107, 0.85)';
+      ctx.lineWidth = speaking ? 2.6 : 2;
       ctx.beginPath();
-      ctx.ellipse(0, 3, 24, 10, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 3, speaking ? 27 : 24, speaking ? 11.5 : 10, 0, 0, Math.PI * 2);
       ctx.stroke();
     }
 
-    // Elliptical ground shadow (shrinks when jumping/falling high)
     const shadowScale = Math.max(0.35, 1 - z / 360);
     ctx.fillStyle = 'rgba(15, 11, 8, 0.42)';
     ctx.beginPath();
     ctx.ellipse(0, 3, 19 * scale * shadowScale, 7.5 * scale * shadowScale, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Hand-painted transparent chibi sprite
     if (img && img.complete && img.naturalWidth > 0) {
       const drawW = targetH * (img.naturalWidth / img.naturalHeight);
       ctx.save();
@@ -436,29 +422,27 @@ export class OverworldEngine {
     }
     ctx.restore();
 
-    // Nameplate
     if (name && alpha > 0.35) {
       ctx.save();
       ctx.globalAlpha = alpha;
       ctx.font = '700 12px Inter, system-ui, sans-serif';
       const tw = ctx.measureText(name).width;
       const ny = y - targetH - z - 8;
-      ctx.fillStyle = 'rgba(20, 14, 10, 0.82)';
+      ctx.fillStyle = 'rgba(20, 14, 10, 0.84)';
       ctx.beginPath();
       if (ctx.roundRect) ctx.roundRect(x - tw / 2 - 7, ny - 10, tw + 14, 19, 9);
       else ctx.rect(x - tw / 2 - 7, ny - 10, tw + 14, 19);
       ctx.fill();
-      ctx.strokeStyle = isPlayer ? '#f4c96b' : (isEnemy || marker === 'battle' ? '#e65a4f' : 'rgba(244, 201, 107, 0.48)');
-      ctx.lineWidth = 1;
+      ctx.strokeStyle = speaking ? '#7bf0d4' : isPlayer ? '#f4c96b' : (isEnemy || marker === 'battle' ? '#e65a4f' : 'rgba(244, 201, 107, 0.48)');
+      ctx.lineWidth = speaking ? 1.5 : 1;
       ctx.stroke();
-      ctx.fillStyle = isPlayer ? '#ffe59c' : (isEnemy || marker === 'battle' ? '#ffd0ca' : '#f8f0df');
+      ctx.fillStyle = speaking ? '#c2fff0' : isPlayer ? '#ffe59c' : (isEnemy || marker === 'battle' ? '#ffd0ca' : '#f8f0df');
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(name, x, ny);
       ctx.restore();
     }
 
-    // Cutscene surprise alert badge (!) or quest marker (?)
     const badge = alert ? 'alert' : marker;
     if (badge && alpha > 0.4) {
       const floatY = y - targetH - z - 32 + Math.sin(now * 0.007 + x) * 4;
@@ -496,10 +480,8 @@ export class OverworldEngine {
       ctx.drawImage(this.mapImg, 0, 0, WORLD_W, WORLD_H);
     }
 
-    // Interactive world props (firewood stove, inn gate, mountain path...)
     this.director.renderProps(ctx, now);
 
-    // Destination ripple
     if (this.player.clickRipple) {
       const p = this.player.clickRipple.t / 0.7;
       ctx.save();
@@ -511,7 +493,6 @@ export class OverworldEngine {
       ctx.restore();
     }
 
-    // Swimming koi fish
     for (const f of this.koiFish) {
       const ang = now * 0.001 * f.speed + f.phase;
       const fx = f.cx + Math.cos(ang) * f.rx;
@@ -525,7 +506,6 @@ export class OverworldEngine {
       ctx.restore();
     }
 
-    // Waterfall foam ripples
     const spots = [{ x: 830, y: 240, r: 28 }, { x: 525, y: 710, r: 26 }, { x: 760, y: 345, r: 20 }];
     for (let i = 0; i < spots.length; i++) {
       const ws = spots[i];
@@ -539,7 +519,6 @@ export class OverworldEngine {
       ctx.restore();
     }
 
-    // Living campfire at Quán Rồng Lửa
     const fx = 370;
     const fy = 534;
     const pulse = 0.88 + Math.sin(now * 0.012) * 0.12;
@@ -569,7 +548,6 @@ export class OverworldEngine {
     }
     ctx.restore();
 
-    // Leaves & night fireflies
     const isNight = this.director.lighting === 'night';
     for (const l of this.leaves) {
       ctx.save();
@@ -584,7 +562,6 @@ export class OverworldEngine {
       ctx.restore();
     }
 
-    // Y-sorted hand-painted chibi sprites from SceneDirector
     const ep = this.cb.getEpisode?.();
     const hasUnfiredTrigger = Boolean(this.director.triggerZone && !this.director.triggerZone.fired);
     const hasTargetProp = Boolean(this.director.getTargetProp());
@@ -598,6 +575,7 @@ export class OverworldEngine {
           facingX: this.player.facingX,
           walkPhase: this.player.walkPhase,
           isPlayer: true,
+          speaking: this.director.speakingId === 'player',
           z: this.player.z,
           alpha: this.player.alpha,
           now,
@@ -625,6 +603,7 @@ export class OverworldEngine {
             alert: a.alert,
             knocked: a.knocked,
             isEnemy: a.isEnemy,
+            speaking: a.speaking,
             marker,
             now,
           }),
@@ -635,18 +614,13 @@ export class OverworldEngine {
     renderList.sort((a, b) => a.y - b.y);
     for (const r of renderList) r.draw();
 
-    // World-space VFX (dust shockwaves, smoke bombs, lightning bolts)
     this.director.renderWorldVfx(ctx);
-
-    // Atmospheric lighting (night / dusk / storm)
     this.director.renderLighting(ctx, WORLD_W, WORLD_H);
 
     ctx.restore();
 
-    // Screen-space overlays (lightning flash + cinematic letterbox & caption)
     this.director.renderScreenOverlay(ctx, this.viewW, this.viewH);
 
-    // Virtual joystick overlay while dragging
     if (this.joy.active && this.joy.moved && !this.paused && !this.director.isCutsceneActive()) {
       const dx = this.joy.curX - this.joy.startX;
       const dy = this.joy.curY - this.joy.startY;
