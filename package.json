@@ -1,6 +1,6 @@
 {
   "name": "daivietgame",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "type": "module",
-  "description": "Đại Việt Kỳ Hiệp Truyện — 2D Top-Down RPG (v0.3.0 Full Cast + Formation Staging)"
+  "description": "Đại Việt Kỳ Hiệp Truyện — 2D Top-Down RPG + 8x4 Auto-Battler Core (v0.4.0)"
 }

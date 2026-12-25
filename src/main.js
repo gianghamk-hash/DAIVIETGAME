@@ -1,20 +1,15 @@
 import { CHAPTER_1_EPISODES } from './data/ch1Data.js';
 import { AudioEngine } from './engine/AudioEngine.js';
 import { OverworldEngine } from './engine/OverworldEngine.js';
-import { BattleEngine } from './engine/BattleEngine.js';
+import { BattleEngine, HOME_COLS, GRID_ROWS } from './engine/BattleEngine.js';
 
-const APP_VERSION = '0.3.0';
+const APP_VERSION = '0.4.0';
 const SAVE_KEY = 'daivietgame_save_v1';
 const CINEMATIC_EP_IDS = new Set(['D01H01', 'D01H04', 'D01H06', 'D01H10', 'D01H14', 'D01H17', 'D01H19']);
 
-// Display order in 2-col grid: left = Hậu Vệ (slots 2,3), right = Tiền Phong (slots 0,1)
-const GRID_SLOTS = [
-  { idx: 2, row: 'back', label: 'Hậu Vệ Trên (+15% Công)' },
-  { idx: 0, row: 'front', label: 'Tiền Phong Trên (+15% Thủ)' },
-  { idx: 3, row: 'back', label: 'Hậu Vệ Dưới (+15% Công)' },
-  { idx: 1, row: 'front', label: 'Tiền Phong Dưới (+15% Thủ)' },
-];
-
+/**
+ * 100% Canonical Painted Portraits from wuxia-autobattler (zero chibi used as portrait)
+ */
 function portraitForSpeaker(speaker) {
   const s = String(speaker || '').toLowerCase();
   if (s.includes('trần phong')) return './assets/images/portraits/tran_phong.webp';
@@ -24,25 +19,34 @@ function portraitForSpeaker(speaker) {
   if (s.includes('huyền cơ')) return './assets/images/portraits/huyen_co_tu.webp';
   if (s.includes('hà lập')) return './assets/images/portraits/ha_lap.webp';
   if (s.includes('thợ bảy')) return './assets/images/portraits/tho_bay.webp';
+  if (s.includes('bàu rách')) return './assets/images/portraits/bau_rach.webp';
+  if (s.includes('vũ bình')) return './assets/images/portraits/vu_binh.webp';
+  if (s.includes('chú tễu')) return './assets/images/portraits/chu_teu.webp';
+  if (s.includes('bà tư')) return './assets/images/portraits/ba_tu.webp';
+  if (s.includes('đạo tĩnh')) return './assets/images/portraits/dao_tinh.webp';
+  if (s.includes('sơn quân')) return './assets/images/portraits/son_quan.webp';
   if (s.includes('hắc ảnh') || s.includes('sát thủ')) return './assets/images/portraits/hac_anh.webp';
   if (s.includes('sơn tặc') || s.includes('thảo khấu')) return './assets/images/portraits/son_tac.webp';
   if (s.includes('vạn lợi') || s.includes('hộ vệ')) return './assets/images/portraits/van_loi.webp';
   if (s.includes('ngũ viện') || s.includes('đệ tử')) return './assets/images/portraits/ngu_vien.webp';
-  if (s.includes('bàu rách')) return './assets/images/chibi/bau_rach.webp';
-  if (s.includes('vũ bình')) return './assets/images/chibi/vu_binh.webp';
-  if (s.includes('đạo tĩnh')) return './assets/images/chibi/dao_tinh.webp';
-  if (s.includes('chú tễu')) return './assets/images/chibi/chu_teu.webp';
-  if (s.includes('bà tư')) return './assets/images/chibi/ba_tu.webp';
   return './assets/images/portraits/narrator.webp';
 }
 
-function chibiForBattleSprite(sprite) {
-  if (sprite === 'van_loi') return './assets/images/chibi/ho_ve.webp';
-  if (sprite === 'son_tac') return './assets/images/chibi/son_tac.webp';
-  if (sprite === 'hac_anh') return './assets/images/chibi/hac_anh.webp';
-  if (sprite === 'ngu_vien') return './assets/images/chibi/ngu_vien.webp';
-  if (sprite === 'ha_lap') return './assets/images/chibi/ha_lap.webp';
-  return './assets/images/chibi/ho_ve.webp';
+function portraitForEnemySprite(sprite) {
+  if (sprite === 'van_loi') return './assets/images/portraits/van_loi.webp';
+  if (sprite === 'son_tac') return './assets/images/portraits/son_tac.webp';
+  if (sprite === 'hac_anh') return './assets/images/portraits/hac_anh.webp';
+  if (sprite === 'ngu_vien') return './assets/images/portraits/ngu_vien.webp';
+  if (sprite === 'ha_lap') return './assets/images/portraits/ha_lap.webp';
+  return './assets/images/portraits/van_loi.webp';
+}
+
+function normalizeFormation(raw) {
+  const validCell = (c) => c && Number.isInteger(c.x) && Number.isInteger(c.y) && c.x >= 0 && c.x < HOME_COLS && c.y >= 0 && c.y < GRID_ROWS;
+  if (raw && validCell(raw.hero) && validCell(raw.kv) && !(raw.hero.x === raw.kv.x && raw.hero.y === raw.kv.y)) {
+    return { hero: { ...raw.hero }, kv: { ...raw.kv } };
+  }
+  return { hero: { x: 3, y: 1 }, kv: { x: 1, y: 2 } };
 }
 
 function loadSave() {
@@ -55,13 +59,11 @@ function loadSave() {
         level: parsed.level || 1,
         xp: parsed.xp || 0,
         silver: parsed.silver ?? 30,
-        formation: parsed.formation && typeof parsed.formation.hero === 'number' && typeof parsed.formation.kv === 'number'
-          ? parsed.formation
-          : { hero: 0, kv: 3 },
+        formation: normalizeFormation(parsed.formation),
       };
     }
   } catch {}
-  return { epIndex: 0, level: 1, xp: 0, silver: 30, formation: { hero: 0, kv: 3 } };
+  return { epIndex: 0, level: 1, xp: 0, silver: 30, formation: { hero: { x: 3, y: 1 }, kv: { x: 1, y: 2 } } };
 }
 
 function writeSave(save) {
@@ -108,7 +110,7 @@ let bubbleTimer = null;
 let toastTimer = null;
 let activeDialogue = null;
 let pendingPrepEp = null;
-let selectedUnitKey = null; // 'hero' | 'kv' | null
+let selectedUnitKey = 'hero';
 
 function currentEpisode() {
   return CHAPTER_1_EPISODES[save.epIndex] || null;
@@ -189,71 +191,64 @@ function triggerEpisodeNow() {
   }
 }
 
-// === INTERACTIVE 4-SLOT FORMATION RENDERER (Shared by Prep Overlay & Đội Hình Drawer) ===
-function renderFormationGrid(containerEl) {
+// === 4x4 TACTICAL FORMATION BOARD (Exact wuxia-autobattler FormationUI mechanic) ===
+function renderFormationBoard(containerEl) {
   containerEl.replaceChildren();
-  const hpScale = 1 + (save.level - 1) * 0.14;
-  const atkScale = 1 + (save.level - 1) * 0.12;
-
   const roster = {
-    hero: { key: 'hero', name: 'Trần Phong', chibi: './assets/images/chibi/tran_phong.webp', hp: Math.round(320 * hpScale), baseAtk: Math.round(54 * atkScale) },
-    kv: { key: 'kv', name: 'Kha Vân', chibi: './assets/images/chibi/kha_van.webp', hp: Math.round(295 * hpScale), baseAtk: Math.round(50 * atkScale) },
+    hero: { key: 'hero', name: 'Trần Phong', portrait: './assets/images/portraits/tran_phong.webp', role: 'Hỏa · Cận chiến (1 ô)' },
+    kv: { key: 'kv', name: 'Kha Vân', portrait: './assets/images/portraits/kha_van.webp', role: 'Kim · Kiếm khí (2 ô)' },
   };
 
-  for (const s of GRID_SLOTS) {
-    const unitKey = save.formation.hero === s.idx ? 'hero' : save.formation.kv === s.idx ? 'kv' : null;
-    const isFront = s.row === 'front';
-    const slotDiv = document.createElement('div');
-    slotDiv.className = `form-slot ${s.row}${unitKey ? ' occupied' : ''}${selectedUnitKey && selectedUnitKey === unitKey ? ' selected' : ''}`;
-
-    const tag = document.createElement('div');
-    tag.className = 'form-slot-tag';
-    tag.textContent = s.label;
-    slotDiv.appendChild(tag);
-
-    if (unitKey) {
-      const u = roster[unitKey];
-      const effAtk = Math.round(u.baseAtk * (isFront ? 1.0 : 1.15));
-      const bonusTxt = isFront ? 'Thủ +15%' : 'Công +15%';
-      const box = document.createElement('div');
-      box.className = 'form-unit';
-      box.innerHTML = `
-        <img src="${u.chibi}" alt="${u.name}" />
-        <div class="form-unit-info">
-          <h4>${u.name}</h4>
-          <p>Máu ${u.hp} · Công ${effAtk} (${bonusTxt})</p>
-        </div>
-      `;
-      slotDiv.appendChild(box);
-    } else {
-      const empty = document.createElement('div');
-      empty.className = 'form-empty-txt';
-      empty.textContent = selectedUnitKey ? 'Chạm để chuyển vào ô này' : 'Ô trống';
-      slotDiv.appendChild(empty);
-    }
-
-    slotDiv.addEventListener('click', () => {
-      if (!selectedUnitKey) {
-        if (unitKey) {
-          selectedUnitKey = unitKey;
-          renderFormationGrid(containerEl);
-        }
-        return;
-      }
-      // Move or swap selectedUnitKey into s.idx
-      const otherKey = selectedUnitKey === 'hero' ? 'kv' : 'hero';
-      const oldIdx = save.formation[selectedUnitKey];
-      if (save.formation[otherKey] === s.idx) {
-        save.formation[otherKey] = oldIdx;
-      }
-      save.formation[selectedUnitKey] = s.idx;
-      selectedUnitKey = null;
-      writeSave(save);
-      renderFormationGrid(containerEl);
+  // Unit selector bar
+  const bar = document.createElement('div');
+  bar.className = 'unit-selector-bar';
+  for (const key of ['hero', 'kv']) {
+    const u = roster[key];
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `unit-sel-btn${selectedUnitKey === key ? ' active' : ''}`;
+    btn.innerHTML = `<img src="${u.portrait}" alt="${u.name}" /><div><strong>${u.name}</strong><span>${u.role}</span></div>`;
+    btn.addEventListener('click', () => {
+      selectedUnitKey = key;
+      renderFormationBoard(containerEl);
     });
-
-    containerEl.appendChild(slotDiv);
+    bar.appendChild(btn);
   }
+  containerEl.appendChild(bar);
+
+  // 4x4 grid (x=0..3 left-to-right, y=0..3 top-to-bottom; right columns x=2,3 are frontline)
+  const board = document.createElement('div');
+  board.className = 'board-4x4';
+  for (let y = 0; y < GRID_ROWS; y++) {
+    for (let x = 0; x < HOME_COLS; x++) {
+      const occ = save.formation.hero.x === x && save.formation.hero.y === y
+        ? 'hero'
+        : save.formation.kv.x === x && save.formation.kv.y === y
+          ? 'kv'
+          : null;
+      const cell = document.createElement('button');
+      cell.type = 'button';
+      cell.className = `board-cell${x >= 2 ? ' front-col' : ''}${occ ? ' occupied' : ''}${occ && occ === selectedUnitKey ? ' selected' : ''}`;
+      if (occ) {
+        const u = roster[occ];
+        cell.innerHTML = `<img src="${u.portrait}" alt="${u.name}" /><span class="cell-name">${u.name}</span>`;
+      } else {
+        cell.textContent = x >= 2 ? 'Tiền' : 'Hậu';
+      }
+      cell.addEventListener('click', () => {
+        if (occ && occ === selectedUnitKey) return;
+        const other = selectedUnitKey === 'hero' ? 'kv' : 'hero';
+        if (occ === other) {
+          save.formation[other] = { ...save.formation[selectedUnitKey] };
+        }
+        save.formation[selectedUnitKey] = { x, y };
+        writeSave(save);
+        renderFormationBoard(containerEl);
+      });
+      board.appendChild(cell);
+    }
+  }
+  containerEl.appendChild(board);
 }
 
 // === OVERWORLD ===
@@ -296,11 +291,8 @@ const overworld = new OverworldEngine(el('world-canvas'), audio, {
       overworld.director.startCutscene(tz.cutscene, overworld.player, audio, () => triggerEpisodeNow());
       return;
     }
-    if (ep && npc.id === ep.targetNpc) {
-      startEpisode(ep);
-    } else {
-      showBubble(npc.name, npc.ambient || '...');
-    }
+    if (ep && npc.id === ep.targetNpc) startEpisode(ep);
+    else showBubble(npc.name, npc.ambient || '...');
   },
   onInteractProp: (prop) => {
     const tz = overworld.director.triggerZone;
@@ -329,16 +321,16 @@ let activeBattleEp = null;
 
 function openBattlePrep(ep) {
   pendingPrepEp = ep;
-  selectedUnitKey = null;
+  selectedUnitKey = 'hero';
   overworld.paused = true;
   prepTitle.textContent = ep.battlePack.title;
-  renderFormationGrid(prepGrid);
+  renderFormationBoard(prepGrid);
   prepEnemies.replaceChildren();
   for (const e of ep.battlePack.enemies) {
     const row = document.createElement('div');
     row.className = 'enemy-pill';
     row.innerHTML = `
-      <img src="${chibiForBattleSprite(e.sprite)}" alt="${e.name}" />
+      <img src="${portraitForEnemySprite(e.sprite)}" alt="${e.name}" />
       <div>
         <h4>${e.name}</h4>
         <p>Sinh lực: ${e.hp} · Công kích: ${e.atk}</p>
@@ -352,7 +344,6 @@ function openBattlePrep(ep) {
 function closeBattlePrep() {
   prepOverlay.hidden = true;
   pendingPrepEp = null;
-  selectedUnitKey = null;
   overworld.paused = false;
 }
 
@@ -385,7 +376,7 @@ function closeBattle(advanceStory) {
   overworld.paused = false;
 }
 
-// === FLOATING IN-WORLD DIALOGUE WITH LIVE SPEAKER CHOREOGRAPHY ===
+// === FLOATING IN-WORLD DIALOGUE ===
 function openDialogue(lines, onFinish, finishLabel = 'Hoàn tất', isBattle = false) {
   overworld.paused = true;
   activeDialogue = { lines, idx: 0, onFinish, finishLabel, isBattle };
@@ -420,7 +411,7 @@ function finishDialogue() {
 
 function startEpisode(ep) {
   if (ep.battlePack) {
-    openDialogue(ep.lines, () => openBattlePrep(ep), 'Bố trận chiến đấu!', true);
+    openDialogue(ep.lines, () => openBattlePrep(ep), 'Bố trận 4×4!', true);
   } else {
     openDialogue(ep.lines, () => completeEpisode(ep), 'Hoàn thành hồi', false);
   }
@@ -450,6 +441,10 @@ el('btn-prep-start').addEventListener('click', () => {
 
 el('skill-hero').addEventListener('click', () => battle.castUltimate('hero'));
 el('skill-kv').addEventListener('click', () => battle.castUltimate('kv'));
+el('btn-battle-auto').addEventListener('click', (e) => {
+  const on = battle.toggleAutoUltimate();
+  e.target.textContent = on ? 'Tự chiêu: Bật' : 'Tự chiêu: Tắt';
+});
 el('btn-battle-speed').addEventListener('click', (e) => {
   e.target.textContent = `${battle.toggleSpeed()}x`;
 });
@@ -491,7 +486,6 @@ function setActiveDock(tab) {
 
 function closeDrawer() {
   drawerBackdrop.hidden = true;
-  selectedUnitKey = null;
   overworld.paused = false;
   setActiveDock('map');
 }
@@ -504,15 +498,15 @@ function openDrawer(tab) {
   drawerBody.replaceChildren();
 
   if (tab === 'party') {
-    drawerTitle.textContent = 'Đội Hình & Bố Trận';
+    drawerTitle.textContent = 'Đội Hình & Bàn Cờ 4×4';
     const tip = document.createElement('p');
     tip.className = 'prep-tip';
-    tip.innerHTML = 'Chạm nhân vật rồi chạm ô trống để đổi vị trí xuất trận. <strong>Tiền Phong</strong> chịu đòn (-15% sát thương nhận); <strong>Hậu Vệ</strong> tăng +15% Công.';
-    const grid = document.createElement('div');
-    grid.className = 'formation-grid';
-    selectedUnitKey = null;
-    renderFormationGrid(grid);
-    drawerBody.append(tip, grid);
+    tip.innerHTML = 'Xếp trận giống <strong>wuxia-autobattler</strong>: chọn võ hiệp rồi chạm ô trên bàn cờ 4×4 (tiền tuyến bên phải).';
+    const wrap = document.createElement('div');
+    wrap.className = 'formation-4x4-wrap';
+    selectedUnitKey = 'hero';
+    renderFormationBoard(wrap);
+    drawerBody.append(tip, wrap);
   } else if (tab === 'quests') {
     drawerTitle.textContent = 'Nhật Ký Chương 1 (Chạm để chơi thử từng hồi)';
     for (let i = 0; i < CHAPTER_1_EPISODES.length; i++) {
@@ -560,7 +554,7 @@ function openDrawer(tab) {
     drawerTitle.textContent = 'Hệ Thống & Bản Lưu';
     const info = document.createElement('div');
     info.className = 'card-row';
-    info.innerHTML = `<div><h3>DAIVIETGAME · v${APP_VERSION}</h3><p>Đủ 16 nhân vật chibi vẽ tay Chương 1, phân cảnh bố trận tiền/hậu vệ, hoạt ảnh bám sát cốt truyện và chế độ im lặng hoàn toàn.</p></div>`;
+    info.innerHTML = `<div><h3>DAIVIETGAME · v${APP_VERSION}</h3><p>Chiến trận bàn cờ 8×4 chuẩn wuxia-autobattler (BFS di chuyển ô, Ngũ Hành, Tự/Thủ công Tuyệt kỹ, Khóa mục tiêu) + 16 Chibi bản đồ + 18 Chân dung gốc + Im lặng hoàn toàn.</p></div>`;
     const resetBtn = document.createElement('button');
     resetBtn.type = 'button';
     resetBtn.className = 'dlg-btn danger';

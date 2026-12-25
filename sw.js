@@ -1,10 +1,10 @@
-const CACHE_NAME = 'daivietgame-v0.3.0';
+const CACHE_NAME = 'daivietgame-v0.4.0';
 const CORE = [
   './',
   './index.html',
   './manifest.webmanifest',
-  './css/game.css?v=0.3.0',
-  './src/main.js?v=0.3.0',
+  './css/game.css?v=0.4.0',
+  './src/main.js?v=0.4.0',
   './src/data/ch1Data.js',
   './src/engine/AudioEngine.js',
   './src/engine/SceneDirector.js',

@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#18130e" />
   <title>Đại Việt Kỳ Hiệp Truyện — 2D Top-Down RPG</title>
   <link rel="manifest" href="./manifest.webmanifest" />
-  <link rel="stylesheet" href="./css/game.css?v=0.3.0" />
+  <link rel="stylesheet" href="./css/game.css?v=0.4.0" />
 </head>
 <body>
   <div id="app">
@@ -56,7 +56,7 @@
       </nav>
     </div>
 
-    <!-- Floating In-World Dialogue Box -->
+    <!-- Floating In-World Dialogue Box (Canonical Portraits from wuxia-autobattler) -->
     <section class="dialogue-overlay" id="dialogue-overlay" hidden>
       <div class="dlg-box">
         <div class="dlg-top">
@@ -81,19 +81,19 @@
       </div>
     </section>
 
-    <!-- Pre-Battle Tactical Formation Staging Overlay (Bố Trận Xuất Chiến) -->
+    <!-- Pre-Battle 4x4 Tactical Formation Overlay (wuxia-autobattler Core) -->
     <section class="prep-overlay" id="prep-overlay" hidden>
       <div class="prep-card">
         <div class="prep-head">
           <div>
-            <div class="prep-kicker">PHÂN CẢNH BỐ TRẬN</div>
+            <div class="prep-kicker">BỐ TRẬN BÀN CỜ 4×4 · TIỀN TUYẾN BÊN PHẢI</div>
             <h2 id="prep-title">Đánh bật hộ vệ Vạn Lợi</h2>
           </div>
           <button type="button" class="icon-btn" id="btn-prep-cancel">Quay lại</button>
         </div>
-        <p class="prep-tip">Chạm nhân vật rồi chạm ô trống để đổi vị trí. <strong>Tiền Phong</strong> giảm 15% sát thương nhận &amp; che chắn; <strong>Hậu Vệ</strong> tăng 15% Công.</p>
-        <div class="prep-section-label">Đội hình của ta</div>
-        <div class="formation-grid" id="prep-grid"></div>
+        <p class="prep-tip">Chọn nhân vật rồi chạm ô trên bàn cờ 4×4 để xếp vị trí. <strong>2 cột phải</strong> là Tiền Tuyến (-12% sát thương nhận), <strong>2 cột trái</strong> là Hậu Phương (+10–12% Công).</p>
+        <div class="prep-section-label">Chọn võ hiệp &amp; Xếp trận (4 cột × 4 hàng)</div>
+        <div class="formation-4x4-wrap" id="prep-grid"></div>
         <div class="prep-section-label">Địch thủ trước mặt</div>
         <div class="enemy-preview" id="prep-enemies"></div>
         <div class="prep-footer">
@@ -102,12 +102,13 @@
       </div>
     </section>
 
-    <!-- Seamless In-Game Battle Arena Overlay -->
+    <!-- Seamless In-Game 8x4 Auto-Battler Arena Overlay -->
     <section class="battle-overlay" id="battle-overlay" hidden>
       <div class="battle-card">
         <div class="battle-header">
           <span class="battle-title" id="battle-title">Sân Hội Tây Bắc</span>
           <div class="battle-head-btns">
+            <button type="button" class="icon-btn" id="btn-battle-auto">Tự chiêu: Bật</button>
             <button type="button" class="icon-btn" id="btn-battle-speed">1x</button>
             <button type="button" class="icon-btn" id="btn-battle-flee">Rút lui</button>
           </div>
@@ -116,21 +117,21 @@
           <canvas id="battle-canvas"></canvas>
         </div>
         <div class="battle-ticker">
-          <span id="battle-log">Trần Phong và Kha Vân vào thế chiến đấu!</span>
-          <span class="battle-round" id="battle-round">Hiệp 1</span>
+          <span id="battle-log">Bàn cờ 8×4 khai trận! Chạm địch để tập trung hỏa lực.</span>
+          <span class="battle-round" id="battle-round">00:00</span>
         </div>
         <div class="battle-skills" id="battle-skills">
           <button type="button" class="skill-card" id="skill-hero" disabled>
             <img src="./assets/images/portraits/tran_phong.webp" alt="Trần Phong" />
             <div class="skill-info">
-              <div class="skill-title">Liên Hoàn Cước MMA</div>
+              <div class="skill-title">Liên Hoàn Cước MMA (Hỏa)</div>
               <div class="skill-sub" id="skill-hero-sub">Nộ: 0 / 100</div>
             </div>
           </button>
           <button type="button" class="skill-card" id="skill-kv" disabled>
             <img src="./assets/images/portraits/kha_van.webp" alt="Kha Vân" />
             <div class="skill-info">
-              <div class="skill-title">Kiếm Ảnh Ngũ Viện</div>
+              <div class="skill-title">Kiếm Ảnh Ngũ Viện (Kim)</div>
               <div class="skill-sub" id="skill-kv-sub">Nộ: 0 / 100</div>
             </div>
           </button>
@@ -138,7 +139,7 @@
         <div class="battle-result" id="battle-result" hidden>
           <div class="battle-result-msg" id="battle-result-msg">Chiến thắng!</div>
           <div class="battle-result-btns">
-            <button type="button" class="dlg-btn subtle" id="btn-battle-formation">Đổi đội hình</button>
+            <button type="button" class="dlg-btn subtle" id="btn-battle-formation">Xếp lại trận</button>
             <button type="button" class="dlg-btn subtle" id="btn-battle-retry">Đấu lại</button>
             <button type="button" class="dlg-btn primary" id="btn-battle-continue">Tiếp tục</button>
           </div>
@@ -158,6 +159,6 @@
     </section>
   </div>
 
-  <script type="module" src="./src/main.js?v=0.3.0"></script>
+  <script type="module" src="./src/main.js?v=0.4.0"></script>
 </body>
 </html>
