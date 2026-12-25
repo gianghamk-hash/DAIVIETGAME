@@ -1,0 +1,421 @@
+import { CHAPTER_1_EPISODES } from './data/ch1Data.js';
+import { AudioEngine } from './engine/AudioEngine.js';
+import { OverworldEngine } from './engine/OverworldEngine.js';
+import { BattleEngine } from './engine/BattleEngine.js';
+
+const SAVE_KEY = 'daivietgame_save_v1';
+
+function portraitForSpeaker(speaker) {
+  const s = String(speaker || '').toLowerCase();
+  if (s.includes('trần phong')) return './assets/images/portraits/tran_phong.webp';
+  if (s.includes('kha vân')) return './assets/images/portraits/kha_van.webp';
+  if (s.includes('quán chủ')) return './assets/images/portraits/quan_chu.webp';
+  if (s.includes('bé na')) return './assets/images/portraits/be_na.webp';
+  if (s.includes('huyền cơ')) return './assets/images/portraits/huyen_co_tu.webp';
+  if (s.includes('hà lập')) return './assets/images/portraits/ha_lap.webp';
+  if (s.includes('thợ bảy')) return './assets/images/portraits/tho_bay.webp';
+  if (s.includes('hắc ảnh') || s.includes('sát thủ')) return './assets/images/portraits/hac_anh.webp';
+  if (s.includes('sơn tặc') || s.includes('thảo khấu')) return './assets/images/portraits/son_tac.webp';
+  if (s.includes('vạn lợi') || s.includes('hộ vệ')) return './assets/images/portraits/van_loi.webp';
+  if (s.includes('ngũ viện') || s.includes('đệ tử')) return './assets/images/portraits/ngu_vien.webp';
+  return './assets/images/portraits/narrator.webp';
+}
+
+function loadSave() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      return {
+        epIndex: Math.max(0, Math.min(CHAPTER_1_EPISODES.length, parsed.epIndex || 0)),
+        level: parsed.level || 1,
+        xp: parsed.xp || 0,
+        silver: parsed.silver ?? 30,
+      };
+    }
+  } catch {}
+  return { epIndex: 0, level: 1, xp: 0, silver: 30 };
+}
+
+function writeSave(save) {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch {}
+}
+
+const save = loadSave();
+const audio = new AudioEngine();
+
+const el = (id) => document.getElementById(id);
+const hudLv = el('hud-lv');
+const hudZone = el('hud-zone');
+const hudSilver = el('hud-silver');
+const qtBadge = el('qt-badge');
+const qtTitle = el('qt-title');
+const qtHint = el('qt-hint');
+const interactCta = el('interact-cta');
+const ambientBubble = el('ambient-bubble');
+const gameToast = el('game-toast');
+
+const dlgOverlay = el('dialogue-overlay');
+const dlgPortrait = el('dlg-portrait');
+const dlgSpeaker = el('dlg-speaker');
+const dlgCounter = el('dlg-counter');
+const dlgText = el('dlg-text');
+const dlgPrev = el('dlg-prev');
+const dlgNext = el('dlg-next');
+const dlgSkip = el('dlg-skip');
+
+const battleOverlay = el('battle-overlay');
+const battleTitle = el('battle-title');
+const drawerBackdrop = el('drawer-backdrop');
+const drawerTitle = el('drawer-title');
+const drawerBody = el('drawer-body');
+
+let nearNpc = null;
+let bubbleTimer = null;
+let toastTimer = null;
+let activeDialogue = null; // { lines, idx, onFinish, finishLabel, isBattle }
+
+function currentEpisode() {
+  return CHAPTER_1_EPISODES[save.epIndex] || null;
+}
+
+function showToast(msg) {
+  gameToast.textContent = msg;
+  gameToast.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => gameToast.classList.remove('show'), 2400);
+}
+
+function showBubble(speaker, text) {
+  ambientBubble.innerHTML = `<strong>${speaker}:</strong> ${text}`;
+  ambientBubble.classList.add('show');
+  clearTimeout(bubbleTimer);
+  bubbleTimer = setTimeout(() => ambientBubble.classList.remove('show'), 3200);
+}
+
+function syncHud() {
+  hudLv.textContent = `Cấp ${save.level}`;
+  hudSilver.textContent = `${save.silver} Bạc`;
+  const ep = currentEpisode();
+  if (ep) {
+    const kindTxt = ep.kind === 'boss' ? 'BOSS' : ep.kind === 'battle' ? 'CHIẾN ĐẤU' : 'CỐT TRUYỆN';
+    qtBadge.textContent = `CHƯƠNG 1 · HỒI ${ep.episode}/20 (${kindTxt})`;
+    qtTitle.textContent = ep.title;
+    qtHint.textContent = 'Chạm vào đây để tự dẫn đường tới mục tiêu';
+  } else {
+    qtBadge.textContent = 'CHƯƠNG 1 · HOÀN THÀNH 20/20 HỒI';
+    qtTitle.textContent = 'Đã khép lại Sấm Chớp Tây Bắc';
+    qtHint.textContent = 'Bạn có thể tự do dạo bản đồ hoặc vào Nhật Ký xem lại';
+  }
+}
+
+function completeEpisode(ep) {
+  save.silver += ep.silver;
+  save.xp += ep.xp;
+  while (save.xp >= save.level * 120) {
+    save.xp -= save.level * 120;
+    save.level += 1;
+    showToast(`Lên Cấp ${save.level}! Công lực tăng mạnh.`);
+  }
+  save.epIndex = Math.min(CHAPTER_1_EPISODES.length, save.epIndex + 1);
+  writeSave(save);
+  syncHud();
+  showToast(`Hoàn thành Hồi ${ep.episode}: +${ep.silver} Bạc, +${ep.xp} Kinh nghiệm`);
+}
+
+// === OVERWORLD ===
+const overworld = new OverworldEngine(el('world-canvas'), audio, {
+  getEpisode: currentEpisode,
+  onZoneChange: (z) => { hudZone.textContent = z; },
+  onNearChange: (npc) => {
+    nearNpc = npc;
+    const ep = currentEpisode();
+    if (npc && !activeDialogue && battleOverlay.hidden && drawerBackdrop.hidden) {
+      const isTarget = ep && npc.id === ep.targetNpc;
+      const isBattle = isTarget && (ep.kind === 'battle' || ep.kind === 'boss');
+      interactCta.classList.add('show');
+      interactCta.classList.toggle('battle', isBattle);
+      interactCta.textContent = isBattle
+        ? `Khiêu chiến: ${npc.name}`
+        : isTarget
+          ? `Hồi ${ep.episode}: Gặp ${npc.name}`
+          : `Trò chuyện: ${npc.name}`;
+    } else {
+      interactCta.classList.remove('show');
+    }
+  },
+  onInteractNpc: (npc) => {
+    const ep = currentEpisode();
+    if (ep && npc.id === ep.targetNpc) {
+      startEpisode(ep);
+    } else {
+      audio.chime();
+      showBubble(npc.name, npc.ambient);
+    }
+  },
+});
+
+// === BATTLE ===
+const battle = new BattleEngine(el('battle-canvas'), overworld.mapImg, audio, {
+  logEl: el('battle-log'),
+  roundEl: el('battle-round'),
+  btnHero: el('skill-hero'),
+  btnKv: el('skill-kv'),
+  heroSub: el('skill-hero-sub'),
+  kvSub: el('skill-kv-sub'),
+  resultEl: el('battle-result'),
+  resultMsg: el('battle-result-msg'),
+});
+
+let activeBattleEp = null;
+
+function openBattle(ep) {
+  activeBattleEp = ep;
+  overworld.paused = true;
+  battleTitle.textContent = ep.battlePack.title;
+  battleOverlay.hidden = false;
+  battle.start(ep.battlePack, save.level, () => {});
+}
+
+function closeBattle(advanceStory) {
+  const ep = activeBattleEp;
+  const won = Boolean(battle.state?.won);
+  battle.stop();
+  battleOverlay.hidden = true;
+  activeBattleEp = null;
+  if (advanceStory && won && ep) {
+    if (ep.aftermath && ep.aftermath.length) {
+      openDialogue(ep.aftermath, () => completeEpisode(ep), 'Hoàn thành hồi');
+      return;
+    }
+    completeEpisode(ep);
+  }
+  overworld.paused = false;
+}
+
+// === FLOATING IN-WORLD DIALOGUE ===
+function openDialogue(lines, onFinish, finishLabel = 'Hoàn tất', isBattle = false) {
+  overworld.paused = true;
+  activeDialogue = { lines, idx: 0, onFinish, finishLabel, isBattle };
+  dlgOverlay.hidden = false;
+  audio.chime();
+  renderDialogue();
+}
+
+function renderDialogue() {
+  if (!activeDialogue) return;
+  const { lines, idx, finishLabel, isBattle } = activeDialogue;
+  const [spk, txt] = lines[idx] || ['Người kể', ''];
+  dlgPortrait.src = portraitForSpeaker(spk);
+  dlgSpeaker.textContent = spk;
+  dlgCounter.textContent = `${idx + 1} / ${lines.length}`;
+  dlgText.textContent = txt;
+  dlgPrev.disabled = idx === 0;
+  const isLast = idx >= lines.length - 1;
+  dlgNext.textContent = isLast ? finishLabel : 'Tiếp theo';
+  dlgNext.className = 'dlg-btn ' + (isLast && isBattle ? 'danger' : 'primary');
+}
+
+function finishDialogue() {
+  if (!activeDialogue) return;
+  const cb = activeDialogue.onFinish;
+  activeDialogue = null;
+  dlgOverlay.hidden = true;
+  overworld.paused = false;
+  cb?.();
+}
+
+function startEpisode(ep) {
+  if (ep.battlePack) {
+    openDialogue(ep.lines, () => openBattle(ep), 'Vào trận!', true);
+  } else {
+    openDialogue(ep.lines, () => completeEpisode(ep), 'Hoàn thành hồi', false);
+  }
+}
+
+dlgPrev.addEventListener('click', () => {
+  if (!activeDialogue || activeDialogue.idx <= 0) return;
+  activeDialogue.idx--;
+  audio.chime();
+  renderDialogue();
+});
+dlgNext.addEventListener('click', () => {
+  if (!activeDialogue) return;
+  if (activeDialogue.idx < activeDialogue.lines.length - 1) {
+    activeDialogue.idx++;
+    audio.chime();
+    renderDialogue();
+  } else {
+    finishDialogue();
+  }
+});
+dlgSkip.addEventListener('click', finishDialogue);
+
+// === BATTLE CONTROLS ===
+el('skill-hero').addEventListener('click', () => battle.castUltimate('hero'));
+el('skill-kv').addEventListener('click', () => battle.castUltimate('kv'));
+el('btn-battle-speed').addEventListener('click', (e) => {
+  e.target.textContent = `${battle.toggleSpeed()}x`;
+});
+el('btn-battle-flee').addEventListener('click', () => closeBattle(false));
+el('btn-battle-retry').addEventListener('click', () => {
+  if (activeBattleEp) openBattle(activeBattleEp);
+});
+el('btn-battle-continue').addEventListener('click', () => closeBattle(true));
+
+// === TOP HUD & INTERACT CONTROLS ===
+el('btn-zoom').addEventListener('click', (e) => {
+  const mode = overworld.toggleZoom();
+  e.target.textContent = mode === 'near' ? 'Gần' : 'Xa';
+  audio.chime();
+});
+el('btn-sound').addEventListener('click', (e) => {
+  audio.enabled = !audio.enabled;
+  e.target.textContent = audio.enabled ? 'Âm' : 'Tắt';
+  if (audio.enabled) audio.chime();
+});
+el('quest-tracker').addEventListener('click', () => {
+  const ep = currentEpisode();
+  if (ep) overworld.walkToNpc(ep.targetNpc);
+  else openDrawer('quests');
+});
+interactCta.addEventListener('click', () => {
+  if (!nearNpc) return;
+  const ep = currentEpisode();
+  if (ep && nearNpc.id === ep.targetNpc) startEpisode(ep);
+  else showBubble(nearNpc.name, nearNpc.ambient);
+});
+
+// === 5-BUTTON DOCK & IN-GAME DRAWERS ===
+function setActiveDock(tab) {
+  document.querySelectorAll('.dock-btn').forEach((b) => {
+    b.classList.toggle('active', b.dataset.tab === tab);
+  });
+}
+
+function closeDrawer() {
+  drawerBackdrop.hidden = true;
+  overworld.paused = false;
+  setActiveDock('map');
+}
+
+function openDrawer(tab) {
+  if (tab === 'map') { closeDrawer(); return; }
+  setActiveDock(tab);
+  overworld.paused = true;
+  drawerBackdrop.hidden = false;
+  drawerBody.replaceChildren();
+
+  if (tab === 'party') {
+    drawerTitle.textContent = 'Đội Hình Xuất Trận';
+    drawerBody.innerHTML = `
+      <div class="card-row">
+        <img src="./assets/images/portraits/tran_phong.webp" alt="Trần Phong" />
+        <div>
+          <h3>Trần Phong · Cấp ${save.level}</h3>
+          <p>Tuyệt kỹ: Liên Hoàn Cước MMA · Kinh nghiệm: ${save.xp}/${save.level * 120}</p>
+        </div>
+        <span class="badge-now">Chủ lực</span>
+      </div>
+      <div class="card-row">
+        <img src="./assets/images/portraits/kha_van.webp" alt="Kha Vân" />
+        <div>
+          <h3>Kha Vân · Kiểm sát viên Ngũ Viện</h3>
+          <p>Tuyệt kỹ: Kiếm Ảnh Ngũ Viện (Đánh toàn bộ kẻ địch)</p>
+        </div>
+        <span class="badge-done">Đồng hành</span>
+      </div>
+    `;
+  } else if (tab === 'quests') {
+    drawerTitle.textContent = 'Nhật Ký Chương 1 (20 Hồi)';
+    for (let i = 0; i < CHAPTER_1_EPISODES.length; i++) {
+      const ep = CHAPTER_1_EPISODES[i];
+      const done = i < save.epIndex;
+      const now = i === save.epIndex;
+      const row = document.createElement('div');
+      row.className = 'card-row';
+      row.innerHTML = `
+        <div>
+          <h3>Hồi ${ep.episode} · ${ep.title}</h3>
+          <p>${ep.objective || ep.location}</p>
+        </div>
+        <span class="${done ? 'badge-done' : now ? 'badge-now' : ''}">${done ? 'Đã xong' : now ? 'Đang làm' : 'Chưa mở'}</span>
+      `;
+      if (now) {
+        row.style.cursor = 'pointer';
+        row.addEventListener('click', () => {
+          closeDrawer();
+          overworld.walkToNpc(ep.targetNpc);
+        });
+      }
+      drawerBody.appendChild(row);
+    }
+  } else if (tab === 'bag') {
+    drawerTitle.textContent = 'Hành Trang';
+    drawerBody.innerHTML = `
+      <div class="card-row">
+        <div>
+          <h3>Bạc lưu hành: ${save.silver} Bạc</h3>
+          <p>Dùng mua thảo dược, rèn vũ khí và chiêu mộ đồng hành ở các bản cập nhật tiếp theo.</p>
+        </div>
+      </div>
+      <div class="card-row">
+        <div>
+          <h3>Chiếc bật lửa Zippo kỷ vật</h3>
+          <p>Cạn xăng sau cú rơi xuống Tây Bắc, mang vết móp do đỡ đòn cho Bé Na.</p>
+        </div>
+        <span class="badge-now">Kỷ vật</span>
+      </div>
+    `;
+  } else if (tab === 'save') {
+    drawerTitle.textContent = 'Hệ Thống & Bản Lưu';
+    const info = document.createElement('div');
+    info.className = 'card-row';
+    info.innerHTML = `<div><h3>DAIVIETGAME · v0.1.0</h3><p>Tiến độ tự động lưu vào trình duyệt (hiện tại: Hồi ${Math.min(20, save.epIndex + 1)}/20).</p></div>`;
+    const resetBtn = document.createElement('button');
+    resetBtn.type = 'button';
+    resetBtn.className = 'dlg-btn danger';
+    resetBtn.textContent = 'Chơi lại từ Hồi 1';
+    resetBtn.addEventListener('click', () => {
+      save.epIndex = 0; save.level = 1; save.xp = 0; save.silver = 30;
+      writeSave(save);
+      syncHud();
+      closeDrawer();
+      showToast('Đã đặt lại hành trình về Chương 1 · Hồi 1');
+    });
+    drawerBody.append(info, resetBtn);
+  }
+}
+
+document.querySelectorAll('.dock-btn').forEach((btn) => {
+  btn.addEventListener('click', () => openDrawer(btn.dataset.tab));
+});
+el('btn-open-hero').addEventListener('click', () => openDrawer('party'));
+el('drawer-close').addEventListener('click', closeDrawer);
+drawerBackdrop.addEventListener('click', (e) => {
+  if (e.target === drawerBackdrop) closeDrawer();
+});
+
+// === SERVICE WORKER ===
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js?v=0.1.0').catch(() => {});
+  });
+}
+
+// === MAIN LOOP ===
+syncHud();
+let lastT = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, (now - lastT) / 1000);
+  lastT = now;
+  if (!battleOverlay.hidden) {
+    battle.update(dt);
+    battle.render(now);
+  } else {
+    overworld.update(dt);
+    overworld.render(now);
+  }
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);

@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#18130e" />
+  <title>Đại Việt Kỳ Hiệp Truyện — 2D Top-Down RPG</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="stylesheet" href="./css/game.css?v=0.1.0" />
+</head>
+<body>
+  <div id="app">
+    <!-- 100% Full-Screen 2D Top-Down World Canvas -->
+    <canvas id="world-canvas"></canvas>
+
+    <!-- Floating Top-Left Hero Medallion & Top-Right Controls -->
+    <header class="hud-top">
+      <div class="hero-chip" id="btn-open-hero" role="button" tabindex="0">
+        <img src="./assets/images/portraits/tran_phong.webp" alt="Trần Phong" class="hero-avatar" />
+        <div class="hero-meta">
+          <div class="hero-name-row">
+            <span class="hero-name">Trần Phong</span>
+            <span class="hero-lv" id="hud-lv">Cấp 1</span>
+          </div>
+          <div class="hero-sub">
+            <span class="zone-pill" id="hud-zone">Sân Quán Rồng Lửa</span>
+            <span class="silver-pill" id="hud-silver">30 Bạc</span>
+          </div>
+        </div>
+      </div>
+      <div class="hud-actions">
+        <button type="button" class="icon-btn" id="btn-zoom" aria-label="Đổi góc nhìn">Gần</button>
+        <button type="button" class="icon-btn" id="btn-sound" aria-label="Bật tắt âm thanh">Âm</button>
+      </div>
+    </header>
+
+    <!-- Slim Floating Quest Tracker Pill (Tap to auto-walk to target!) -->
+    <div class="quest-tracker" id="quest-tracker" role="button" tabindex="0">
+      <div class="qt-badge" id="qt-badge">CHƯƠNG 1 · HỒI 1</div>
+      <div class="qt-title" id="qt-title">Rơi thẳng vào lễ khai hội</div>
+      <div class="qt-hint" id="qt-hint">Chạm để tự dẫn đường tới mục tiêu</div>
+    </div>
+
+    <!-- Ambient Speech Bubble -->
+    <div class="ambient-bubble" id="ambient-bubble"></div>
+    <div class="game-toast" id="game-toast"></div>
+
+    <!-- Floating Bottom Interaction CTA + 5-Button Game Dock -->
+    <div class="hud-bottom">
+      <button type="button" class="interact-cta" id="interact-cta">Trò chuyện</button>
+      <nav class="game-dock" aria-label="Điều hướng game">
+        <button type="button" class="dock-btn active" data-tab="map">Giang Hồ</button>
+        <button type="button" class="dock-btn" data-tab="party">Đội Hình</button>
+        <button type="button" class="dock-btn" data-tab="quests">Nhật Ký</button>
+        <button type="button" class="dock-btn" data-tab="bag">Hành Trang</button>
+        <button type="button" class="dock-btn" data-tab="save">Hệ Thống</button>
+      </nav>
+    </div>
+
+    <!-- Floating In-World Dialogue Box (Overlays bottom of map — never leaves the world!) -->
+    <section class="dialogue-overlay" id="dialogue-overlay" hidden>
+      <div class="dlg-box">
+        <div class="dlg-top">
+          <div class="dlg-portrait-wrap">
+            <img id="dlg-portrait" alt="Chân dung" />
+          </div>
+          <div class="dlg-content">
+            <div class="dlg-header-row">
+              <span class="dlg-speaker" id="dlg-speaker">Người kể</span>
+              <span class="dlg-counter" id="dlg-counter">1 / 4</span>
+            </div>
+            <p class="dlg-text" id="dlg-text"></p>
+          </div>
+        </div>
+        <div class="dlg-footer">
+          <button type="button" class="dlg-btn subtle" id="dlg-skip">Bỏ qua</button>
+          <div class="dlg-footer-right">
+            <button type="button" class="dlg-btn subtle" id="dlg-prev">Trước</button>
+            <button type="button" class="dlg-btn primary" id="dlg-next">Tiếp theo</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Seamless In-Game Battle Arena Overlay -->
+    <section class="battle-overlay" id="battle-overlay" hidden>
+      <div class="battle-card">
+        <div class="battle-header">
+          <span class="battle-title" id="battle-title">Sân Hội Tây Bắc</span>
+          <div class="battle-head-btns">
+            <button type="button" class="icon-btn" id="btn-battle-speed">1x</button>
+            <button type="button" class="icon-btn" id="btn-battle-flee">Rút lui</button>
+          </div>
+        </div>
+        <div class="battle-stage">
+          <canvas id="battle-canvas"></canvas>
+        </div>
+        <div class="battle-ticker">
+          <span id="battle-log">Trần Phong và Kha Vân vào thế chiến đấu!</span>
+          <span class="battle-round" id="battle-round">Hiệp 1</span>
+        </div>
+        <div class="battle-skills" id="battle-skills">
+          <button type="button" class="skill-card" id="skill-hero" disabled>
+            <img src="./assets/images/portraits/tran_phong.webp" alt="Trần Phong" />
+            <div class="skill-info">
+              <div class="skill-title">Liên Hoàn Cước MMA</div>
+              <div class="skill-sub" id="skill-hero-sub">Nộ: 0 / 100</div>
+            </div>
+          </button>
+          <button type="button" class="skill-card" id="skill-kv" disabled>
+            <img src="./assets/images/portraits/kha_van.webp" alt="Kha Vân" />
+            <div class="skill-info">
+              <div class="skill-title">Kiếm Ảnh Ngũ Viện</div>
+              <div class="skill-sub" id="skill-kv-sub">Nộ: 0 / 100</div>
+            </div>
+          </button>
+        </div>
+        <div class="battle-result" id="battle-result" hidden>
+          <div class="battle-result-msg" id="battle-result-msg">Chiến thắng!</div>
+          <div class="battle-result-btns">
+            <button type="button" class="dlg-btn subtle" id="btn-battle-retry">Đấu lại</button>
+            <button type="button" class="dlg-btn primary" id="btn-battle-continue">Tiếp tục</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Clean In-Game Drawer Modal (Đội Hình / Nhật Ký / Hành Trang / Hệ Thống) -->
+    <section class="drawer-backdrop" id="drawer-backdrop" hidden>
+      <div class="drawer-sheet">
+        <div class="drawer-head">
+          <h2 id="drawer-title">Đội Hình</h2>
+          <button type="button" class="icon-btn" id="drawer-close">Đóng</button>
+        </div>
+        <div class="drawer-body" id="drawer-body"></div>
+      </div>
+    </section>
+  </div>
+
+  <script type="module" src="./src/main.js?v=0.1.0"></script>
+</body>
+</html>
