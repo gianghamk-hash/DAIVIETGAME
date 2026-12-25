@@ -1,6 +1,8 @@
 /**
- * DAIVIETGAME v2.4.0 — Wave 3 Side-Activity Systems
- * Pure data & deterministic logic for regional NPC side activities:
+ * DAIVIETGAME v2.5.0 — Wave 3 & v2.5.0 Systems
+ * Pure data & deterministic logic for:
+ * - Region Story-Progression Unlock Map (Fog of War thresholds)
+ * - Boss / Maze Bonus Gear Drop Resolver
  * - Bầu Cua Dân Gian (Quán Chủ)
  * - Vòng Quay Rối Nước / Gacha (Chú Tễu)
  * - Câu Cá Sông Hồng (Lão Ngư Bàu Rách)
@@ -9,7 +11,44 @@
  * - Sổ Án & Đồ Giám Giang Hồ (Thầy Đồ Vũ Bình / Huyền Cơ Tử)
  */
 import { COMPANIONS } from './CompanionsData.js';
-import { ALL_GEAR } from './rpgSystems.js';
+import { ALL_GEAR, EQUIP_SLOTS } from './rpgSystems.js';
+
+export const REGION_UNLOCK_CHAPTER = {
+  inn: 1,
+  region2: 2,
+  region3: 6,
+  region4: 10,
+  region5: 15,
+  region6: 20,
+  region7: 23,
+};
+
+export const REGION_NAMES = {
+  inn: 'Vùng 1 · Quán Rồng Lửa & Tây Bắc',
+  region2: 'Vùng 2 · Ngũ Đại Võ Viện & Thất Sơn',
+  region3: 'Vùng 3 · Kinh Thành Thăng Long',
+  region4: 'Vùng 4 · Sông Hồng & Đèo Hải Vân',
+  region5: 'Vùng 5 · Biên Ải & Thiết Giáp Quân',
+  region6: 'Vùng 6 · Hẻm Núi Đỏ Chi Lăng',
+  region7: 'Vùng 7 · Đỉnh Tây Bắc Trăng Máu',
+};
+
+export function isRegionUnlockedByChapter(regionId, maxChapter, unlockAll = false) {
+  if (unlockAll) return true;
+  const req = REGION_UNLOCK_CHAPTER[regionId] ?? 1;
+  return (Number(maxChapter) || 1) >= req;
+}
+
+export function rollBonusGearDrop(save, chance = 0.6) {
+  if (Math.random() > chance) return null;
+  const owned = new Set(save.ownedGear || []);
+  const unowned = ALL_GEAR.filter((g) => !owned.has(g.id));
+  if (!unowned.length) return null;
+  const pick = unowned[Math.floor(Math.random() * unowned.length)];
+  save.ownedGear.push(pick.id);
+  const slotObj = EQUIP_SLOTS.find((s) => s.key === pick.slot);
+  return { ...pick, slotLabel: slotObj ? slotObj.label : pick.slot };
+}
 
 export const BAUCUA_FACES = [
   { id: 'bau', name: 'Bầu', tag: 'Mộc', color: '#34d399' },
@@ -45,7 +84,8 @@ export function spinGacha(save, count = 1) {
     } else if (roll < 0.56 && unownedGear.length > 0) {
       const pick = unownedGear[Math.floor(Math.random() * unownedGear.length)];
       save.ownedGear.push(pick.id);
-      results.push({ type: 'gear', title: pick.name, sub: `Trang bị ô ${pick.slot} · Đã cất vào Hành Trang`, rare: pick.rarity === 'epic' || pick.rarity === 'legendary' });
+      const sl = EQUIP_SLOTS.find((s) => s.key === pick.slot)?.label || pick.slot;
+      results.push({ type: 'gear', title: pick.name, sub: `Trang bị ô ${sl} · Đã cất vào Hành Trang`, rare: pick.rarity === 'epic' || pick.rarity === 'legendary' });
     } else {
       const silver = 20 + Math.floor(Math.random() * 35);
       const xp = 30 + Math.floor(Math.random() * 45);
@@ -193,7 +233,7 @@ export function buildWeeklyBossPack(boss, heroLevel) {
 }
 
 export const ACHIEVEMENTS = [
-  { id: 'ach_ep10', name: 'Bước Chân Giang Hồ', desc: 'Hoàn thành 10 hồi chính truyện', check: (s) => (s.epIndex || 0) >= 10, silver: 60, xp: 80 },
+  { id: 'ach_ep10', name: 'Bước Chân Giang Hồ', desc: 'Hoàn thành 10 hồi chính truyện', check: (s) => Math.max(s.epIndex || 0, s.maxEpIndex || 0) >= 10, silver: 60, xp: 80 },
   { id: 'ach_squad6', name: 'Tụ Nghĩa Lục Hiệp', desc: 'Chiêu mộ từ 5 đồng hành trở lên', check: (s) => (s.recruited?.length || 0) >= 5, silver: 90, xp: 100 },
   { id: 'ach_gear10', name: 'Kho Binh Khí Đại Việt', desc: 'Sở hữu từ 10 món trang bị', check: (s) => (s.ownedGear?.length || 0) >= 10, silver: 100, xp: 120 },
   { id: 'ach_baucua', name: 'Tay Lắc Quán Rồng Lửa', desc: 'Thắng 3 ván Bầu Cua', check: (s) => (s.sideStats?.bauCuaWins || 0) >= 3, silver: 80, xp: 90 },

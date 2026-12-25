@@ -6,14 +6,14 @@
   <meta name="theme-color" content="#18130e" />
   <title>Đại Việt Kỳ Hiệp Truyện — 2D Top-Down RPG</title>
   <link rel="manifest" href="./manifest.webmanifest" />
-  <link rel="stylesheet" href="./css/game.css?v=2.4.0" />
+  <link rel="stylesheet" href="./css/game.css?v=2.5.0" />
 </head>
 <body>
   <div id="app">
     <!-- 100% Full-Screen 2D Top-Down World Canvas -->
     <canvas id="world-canvas"></canvas>
 
-    <!-- Floating Top-Left Hero Medallion & Top-Right Zoom Control (Silent Mode) -->
+    <!-- Floating Top-Left Hero Medallion & Top-Right Quick Controls (Silent Mode) -->
     <header class="hud-top">
       <div class="hero-chip" id="btn-open-hero" role="button" tabindex="0">
         <img src="./assets/images/portraits/tran_phong.webp" alt="Trần Phong" class="hero-avatar" />
@@ -29,6 +29,7 @@
         </div>
       </div>
       <div class="hud-actions">
+        <button type="button" class="icon-btn" id="btn-region-npcs" aria-label="Danh sách NPC trong vùng">NPC</button>
         <button type="button" class="icon-btn" id="btn-zoom" aria-label="Đổi góc nhìn">Gần</button>
       </div>
     </header>
@@ -56,7 +57,7 @@
       </nav>
     </div>
 
-    <!-- Floating In-World Dialogue Box (Canonical Portraits from wuxia-autobattler) -->
+    <!-- Floating In-World Dialogue Box -->
     <section class="dialogue-overlay" id="dialogue-overlay" hidden>
       <div class="dlg-box">
         <div class="dlg-top">
@@ -82,7 +83,7 @@
       </div>
     </section>
 
-    <!-- Pre-Battle 4x4 Tactical Formation Overlay (wuxia-autobattler Core) -->
+    <!-- Pre-Battle 4x4 Tactical Formation Overlay -->
     <section class="prep-overlay" id="prep-overlay" hidden>
       <div class="prep-card">
         <div class="prep-head">
@@ -160,6 +161,6 @@
     </section>
   </div>
 
-  <script type="module" src="./src/main.js?v=2.4.0"></script>
+  <script type="module" src="./src/main.js?v=2.5.0"></script>
 </body>
 </html>

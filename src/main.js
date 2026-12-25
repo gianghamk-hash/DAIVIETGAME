@@ -6,6 +6,7 @@ import {
   getChoicesForEpisode, getReactionForChoice, karmaTitle,
 } from './data/rpgSystems.js';
 import {
+  REGION_UNLOCK_CHAPTER, REGION_NAMES, isRegionUnlockedByChapter, rollBonusGearDrop,
   BAUCUA_FACES, rollBauCua, spinGacha,
   FISH_TABLE, castFishingLine,
   MAZE_MAX_FLOOR, resolveMazeStep,
@@ -16,7 +17,7 @@ import { AudioEngine } from './engine/AudioEngine.js';
 import { OverworldEngine } from './engine/OverworldEngine.js';
 import { BattleEngine, HOME_COLS, GRID_ROWS } from './engine/BattleEngine.js';
 
-const APP_VERSION = '2.4.0';
+const APP_VERSION = '2.5.0';
 const SAVE_KEY = 'daivietgame_save_v1';
 const CINEMATIC_EP_IDS = new Set(['D01H01', 'D01H04', 'D01H06', 'D01H10', 'D01H12', 'D01H14', 'D01H17', 'D01H19']);
 
@@ -37,6 +38,17 @@ const CHIBI_POOL_BY_SECT = {
   CaiBang: 'bach_son',
   NgaMi: 'lien_su',
   DuongMon: 'van_khach',
+};
+
+const STAT_LABELS = {
+  maxHp: 'HP',
+  hp: 'HP',
+  physicalAtk: 'Công',
+  atk: 'Công',
+  physicalDef: 'Thủ',
+  def: 'Thủ',
+  critRate: 'Bạo',
+  dodgeRate: 'Né',
 };
 
 function chibiForCompanion(comp) {
@@ -118,6 +130,8 @@ function defaultSideStats() {
 function defaultSave() {
   return {
     epIndex: 0,
+    maxEpIndex: 0,
+    unlockAllRegions: false,
     level: 1,
     xp: 0,
     silver: 60,
@@ -142,37 +156,97 @@ function defaultSave() {
   };
 }
 
-function loadSave() {
+function sanitizeSaveObject(p) {
   const def = defaultSave();
-  try {
-    const raw = localStorage.getItem(SAVE_KEY);
-    if (raw) {
-      const p = JSON.parse(raw);
-      return {
-        ...def,
-        epIndex: Math.max(0, Math.min(ALL_EPISODES.length, p.epIndex || 0)),
-        level: Math.max(1, p.level || 1),
-        xp: p.xp || 0,
-        silver: p.silver ?? 60,
-        forgeLv: Math.max(0, p.forgeLv || 0),
-        karma: Number(p.karma) || 0,
-        decisions: p.decisions && typeof p.decisions === 'object' ? p.decisions : {},
-        recruited: Array.isArray(p.recruited) && p.recruited.length ? p.recruited : ['kha_van'],
-        battleSquad: Array.isArray(p.battleSquad) ? p.battleSquad.slice(0, 4) : [],
-        activeFollowers: Array.isArray(p.activeFollowers) ? p.activeFollowers.slice(0, 3) : ['kha_van'],
-        equipped: { ...def.equipped, ...(p.equipped || {}) },
-        ownedGear: Array.isArray(p.ownedGear) && p.ownedGear.length ? p.ownedGear : def.ownedGear,
-        skills: { ...def.skills, ...(p.skills || {}) },
-        formation: normalizeFormation(p.formation),
-        sideStats: { ...defaultSideStats(), ...(p.sideStats || {}) },
-      };
-    }
-  } catch {}
-  return def;
+  const epIndex = Math.max(0, Math.min(ALL_EPISODES.length, Number(p?.epIndex) || 0));
+  const maxEpIndex = Math.max(epIndex, Math.min(ALL_EPISODES.length, Number(p?.maxEpIndex) || 0));
+  return {
+    ...def,
+    epIndex,
+    maxEpIndex,
+    unlockAllRegions: Boolean(p?.unlockAllRegions),
+    level: Math.max(1, Number(p?.level) || 1),
+    xp: Math.max(0, Number(p?.xp) || 0),
+    silver: p?.silver != null ? Math.max(0, Number(p.silver) || 0) : 60,
+    forgeLv: Math.max(0, Number(p?.forgeLv) || 0),
+    karma: Number(p?.karma) || 0,
+    decisions: p?.decisions && typeof p.decisions === 'object' ? p.decisions : {},
+    recruited: Array.isArray(p?.recruited) && p.recruited.length ? p.recruited : ['kha_van'],
+    battleSquad: Array.isArray(p?.battleSquad) ? p.battleSquad.slice(0, 4) : [],
+    activeFollowers: Array.isArray(p?.activeFollowers) ? p.activeFollowers.slice(0, 3) : ['kha_van'],
+    equipped: { ...def.equipped, ...(p?.equipped || {}) },
+    ownedGear: Array.isArray(p?.ownedGear) && p.ownedGear.length ? p.ownedGear : def.ownedGear,
+    skills: { ...def.skills, ...(p?.skills || {}) },
+    formation: normalizeFormation(p?.formation),
+    sideStats: { ...defaultSideStats(), ...(p?.sideStats || {}) },
+  };
 }
 
-function writeSave(save) {
-  try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch {}
+function loadSave() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (raw) return sanitizeSaveObject(JSON.parse(raw));
+  } catch {}
+  return defaultSave();
+}
+
+function writeSave(s) {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(s)); } catch {}
+}
+
+function encodeSaveCode(s) {
+  const json = JSON.stringify(s);
+  const bytes = new TextEncoder().encode(json);
+  let bin = '';
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return 'DVG2:' + btoa(bin);
+}
+
+function decodeSaveCode(code) {
+  const clean = String(code || '').trim();
+  if (!clean.startsWith('DVG2:')) throw new Error('Mã lưu phải bắt đầu bằng DVG2:');
+  const bin = atob(clean.slice(5));
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  const json = new TextDecoder().decode(bytes);
+  const parsed = JSON.parse(json);
+  if (!parsed || typeof parsed !== 'object') throw new Error('Dữ liệu bản lưu không hợp lệ');
+  return sanitizeSaveObject(parsed);
+}
+
+function getMaxChapterReached(s) {
+  const idx = Math.max(s.epIndex || 0, s.maxEpIndex || 0);
+  if (idx >= ALL_EPISODES.length) return 28;
+  return Number(ALL_EPISODES[idx]?.chapter) || 1;
+}
+
+function isRegionUnlocked(regionId) {
+  return isRegionUnlockedByChapter(regionId, getMaxChapterReached(save), save.unlockAllRegions);
+}
+
+function formatGearStatComparison(item, equippedItem) {
+  const itemStats = item?.stats || {};
+  const eqStats = equippedItem?.stats || {};
+  const keys = Array.from(new Set([...Object.keys(itemStats), ...Object.keys(eqStats)]));
+  if (!keys.length) return item?.description || '';
+  const parts = [];
+  for (const k of keys) {
+    const val = Number(itemStats[k]) || 0;
+    const eqVal = Number(eqStats[k]) || 0;
+    if (val === 0 && eqVal === 0) continue;
+    const isPct = k.includes('Rate') || (val > 0 && val < 1) || (eqVal > 0 && eqVal < 1);
+    const fmt = (n) => (isPct ? `${Math.round(n * 100)}%` : `${Math.round(n)}`);
+    const lbl = STAT_LABELS[k] || k;
+    const diff = val - eqVal;
+    if (!equippedItem || equippedItem.id === item.id || Math.abs(diff) < 1e-6) {
+      parts.push(`${lbl} +${fmt(val)}`);
+    } else if (diff > 0) {
+      parts.push(`${lbl} +${fmt(val)} <span class="stat-up">(+${fmt(diff)})</span>`);
+    } else {
+      parts.push(`${lbl} +${fmt(val)} <span class="stat-down">(${fmt(diff)})</span>`);
+    }
+  }
+  return parts.join(' · ');
 }
 
 const save = loadSave();
@@ -221,7 +295,6 @@ let selectedJournalChapter = 1;
 let partySubTab = 'board';
 let bagSlotFilter = 'weapon';
 
-// Transient UI state for Wave 3 regional NPC mini-games
 let bauCuaFace = 'bau';
 let bauCuaStake = 15;
 let lastBauCuaResult = null;
@@ -237,7 +310,7 @@ function showToast(msg) {
   gameToast.textContent = msg;
   gameToast.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => gameToast.classList.remove('show'), 2600);
+  toastTimer = setTimeout(() => gameToast.classList.remove('show'), 2900);
 }
 
 function showBubble(speaker, text) {
@@ -309,17 +382,25 @@ function completeEpisode(ep) {
     if (ep.bossId && !save.sideStats.bossKills.includes(ep.bossId)) {
       save.sideStats.bossKills.push(ep.bossId);
     }
-    grantRewards(ep.silver, ep.xp, `Hạ gục ${ep.title}`);
+    const drop = rollBonusGearDrop(save, 0.65);
+    grantRewards(ep.silver, ep.xp, drop ? `Hạ Boss Tuần & rơi [${drop.name}]` : `Hạ gục ${ep.title}`);
     return;
   }
   if (ep.isMazeBattle) {
-    grantRewards(ep.silver, ep.xp, `Thắng trận Mê Cung Tầng ${ep.mazeFloor}`);
+    let drop = null;
     if (ep.mazeFloor >= MAZE_MAX_FLOOR) {
       save.sideStats.mazeClears = (save.sideStats.mazeClears || 0) + 1;
-      mazeState = { floor: 1, lastLog: `Chúc mừng phá đảo trọn vẹn 5 tầng Mê Cung! (Tổng lần phá đảo: ${save.sideStats.mazeClears})` };
+      drop = rollBonusGearDrop(save, 1.0);
+      mazeState = {
+        floor: 1,
+        lastLog: drop
+          ? `Phá đảo 5 tầng Mê Cung! Rơi trang bị [${drop.name}] (${drop.slotLabel}).`
+          : `Chúc mừng phá đảo trọn vẹn 5 tầng Mê Cung! (Tổng lần phá đảo: ${save.sideStats.mazeClears})`,
+      };
     } else {
       mazeState = { floor: ep.mazeFloor + 1, lastLog: `Đã dọn sạch phục kích tầng ${ep.mazeFloor}! Tiến lên tầng ${ep.mazeFloor + 1}.` };
     }
+    grantRewards(ep.silver, ep.xp, drop ? `Phá đảo Mê Cung · Rơi [${drop.name}]` : `Thắng Mê Cung Tầng ${ep.mazeFloor}`);
     writeSave(save);
     openDrawer('maze');
     return;
@@ -328,8 +409,31 @@ function completeEpisode(ep) {
     grantRewards(ep.silver, ep.xp, `Hoàn thành ${ep.title}`);
     return;
   }
+
+  const prevMaxCh = getMaxChapterReached(save);
   save.epIndex = Math.min(ALL_EPISODES.length, save.epIndex + 1);
-  grantRewards(ep.silver, ep.xp, `Hoàn thành Ch.${ep.chapter} Hồi ${ep.episode}`);
+  save.maxEpIndex = Math.max(save.maxEpIndex || 0, save.epIndex);
+  const newMaxCh = getMaxChapterReached(save);
+
+  const bossDrop = ep.kind === 'boss' ? rollBonusGearDrop(save, 0.55) : null;
+  grantRewards(
+    ep.silver,
+    ep.xp,
+    bossDrop
+      ? `Thắng Boss Ch.${ep.chapter} · Rơi [${bossDrop.name}]`
+      : `Hoàn thành Ch.${ep.chapter} Hồi ${ep.episode}`
+  );
+
+  // Check if a new World Map region just cleared its Fog of War
+  if (newMaxCh > prevMaxCh) {
+    for (const [rid, reqCh] of Object.entries(REGION_UNLOCK_CHAPTER)) {
+      if (reqCh > prevMaxCh && reqCh <= newMaxCh) {
+        setTimeout(() => showToast(`Sương mù tan biến! Đã khai mở ${REGION_NAMES[rid] || rid}`), 1600);
+        break;
+      }
+    }
+  }
+
   overworld.syncEpisode(currentEpisode(), { reposition: true });
   syncFollowers();
   syncHud();
@@ -337,6 +441,8 @@ function completeEpisode(ep) {
 
 function jumpToEpisode(index) {
   save.epIndex = Math.max(0, Math.min(ALL_EPISODES.length - 1, index));
+  // Preserve highest progress when replaying older episodes
+  save.maxEpIndex = Math.max(save.maxEpIndex || 0, save.epIndex);
   writeSave(save);
   const ep = currentEpisode();
   overworld.syncEpisode(ep, { reposition: true, snapCamera: true, forceBanner: true });
@@ -437,6 +543,7 @@ function renderFormationBoard(containerEl) {
 // === OVERWORLD ENGINE ===
 const overworld = new OverworldEngine(el('world-canvas'), audio, {
   getEpisode: () => currentEpisode(),
+  isRegionUnlocked: (rid) => isRegionUnlocked(rid),
   onZoneChange: (label) => {
     if (hudZone.textContent !== label) hudZone.textContent = label;
   },
@@ -450,8 +557,14 @@ const overworld = new OverworldEngine(el('world-canvas'), audio, {
     if (target && !activeDialogue && battleOverlay.hidden && prepOverlay.hidden && drawerBackdrop.hidden && !overworld.director.isCutsceneActive()) {
       interactCta.classList.add('show');
       if (target.kind === 'facility') {
-        interactCta.classList.toggle('battle', target.item.action === 'view:weekly_boss' || target.item.action === 'view:maze');
-        interactCta.textContent = target.item.cta || `Mở: ${target.item.name}`;
+        const locked = target.item.regionId && !isRegionUnlocked(target.item.regionId);
+        interactCta.classList.toggle('battle', !locked && (target.item.action === 'view:weekly_boss' || target.item.action === 'view:maze'));
+        if (locked) {
+          const req = REGION_UNLOCK_CHAPTER[target.item.regionId] || 1;
+          interactCta.textContent = `Sương mù che phủ (Mở ở Ch.${req})`;
+        } else {
+          interactCta.textContent = target.item.cta || `Mở: ${target.item.name}`;
+        }
       } else if (target.kind === 'prop') {
         interactCta.classList.remove('battle');
         interactCta.textContent = `Kiểm tra: ${target.item.name}`;
@@ -476,9 +589,14 @@ const overworld = new OverworldEngine(el('world-canvas'), audio, {
     if (fac.action === 'portal') {
       overworld.openWorldMap();
       syncHud();
-      showToast('Đã ra Đại Bản Đồ Thế Giới — chọn vùng để gặp NPC hoạt động phụ');
+      showToast('Đã ra Đại Bản Đồ Thế Giới — vùng chưa tới chương sẽ bị sương mù che phủ');
     } else if (fac.action.startsWith('enter:')) {
       const targetRegion = fac.action.slice(6);
+      if (!isRegionUnlocked(targetRegion)) {
+        const req = REGION_UNLOCK_CHAPTER[targetRegion] || 1;
+        showToast(`Vùng này đang bị sương mù che phủ! Hoàn thành tới Chương ${req} để khai mở (hoặc bật Chế độ Tự Do trong Hệ Thống).`);
+        return;
+      }
       const ep = currentEpisode();
       const epChapter = Number(ep?.chapter) || 1;
       const epRegion = epChapter <= 1 ? 'inn' : (epChapter <= 5 ? 'region2' : epChapter <= 9 ? 'region3' : epChapter <= 14 ? 'region4' : epChapter <= 19 ? 'region5' : epChapter <= 22 ? 'region6' : 'region7');
@@ -740,6 +858,7 @@ el('btn-zoom').addEventListener('click', (e) => {
   const mode = overworld.toggleZoom();
   e.target.textContent = mode === 'near' ? 'Gần' : 'Xa';
 });
+el('btn-region-npcs').addEventListener('click', () => openDrawer('region_npcs'));
 el('quest-tracker').addEventListener('click', () => {
   const ep = currentEpisode();
   if (ep) overworld.walkToObjective(ep);
@@ -787,7 +906,37 @@ function openDrawer(tab) {
   drawerBackdrop.hidden = false;
   drawerBody.replaceChildren();
 
-  if (tab === 'party') {
+  if (tab === 'region_npcs') {
+    const sc = overworld.getActiveScene();
+    const isWorld = sc?.id === 'world';
+    drawerTitle.textContent = isWorld ? 'Địa Danh Trên Đại Bản Đồ' : `NPC & Điểm Hoạt Động · ${sc?.label || ''}`;
+    const facs = overworld.getActiveFacilities();
+    if (!facs.length) {
+      const empty = document.createElement('p');
+      empty.className = 'prep-tip';
+      empty.textContent = 'Khu vực hiện tại đang diễn cảnh cốt truyện. Hoàn thành cảnh này hoặc ra Đại Bản Đồ Thế Giới để gặp NPC hoạt động phụ.';
+      drawerBody.appendChild(empty);
+      return;
+    }
+    for (const f of facs) {
+      const locked = isWorld && f.regionId && !isRegionUnlocked(f.regionId);
+      const reqCh = REGION_UNLOCK_CHAPTER[f.regionId] || 1;
+      const row = document.createElement('div');
+      row.className = 'card-row';
+      row.innerHTML = `<div><h3><span class="npc-badge-pill" style="color:${locked ? '#94a3b8' : f.color}">${locked ? `CH.${reqCh}` : f.badge}</span>${f.name}</h3><p>${locked ? `Đang bị sương mù che phủ — mở khi tới Chương ${reqCh}` : f.cta}</p></div>`;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `jump-btn${locked ? '' : ' cinematic'}`;
+      btn.textContent = locked ? 'Chưa mở' : 'Đi tới';
+      btn.disabled = locked;
+      btn.addEventListener('click', () => {
+        closeDrawer();
+        overworld.walkToFacility(f);
+      });
+      row.appendChild(btn);
+      drawerBody.appendChild(row);
+    }
+  } else if (tab === 'party') {
     drawerTitle.textContent = 'Đội Hình 6 Người · Tâm Pháp';
     const subBar = document.createElement('div');
     subBar.className = 'subtab-bar';
@@ -910,11 +1059,12 @@ function openDrawer(tab) {
       }
     }
   } else if (tab === 'quests') {
-    drawerTitle.textContent = `Nhật Ký 29 Chương (${ALL_EPISODES.length} Hồi)`;
+    const maxCh = getMaxChapterReached(save);
+    drawerTitle.textContent = `Nhật Ký 29 Chương (Cao nhất: Ch.${maxCh})`;
 
     const chBar = document.createElement('div');
     chBar.className = 'card-row';
-    chBar.innerHTML = '<div><h3>Chọn Chương</h3><p>Chuyển nhanh bản đồ & hồi truyện bất kỳ</p></div>';
+    chBar.innerHTML = '<div><h3>Chọn Chương</h3><p>Chơi lại hồi cũ không làm mất tiến độ mở vùng cao nhất</p></div>';
     const sel = document.createElement('select');
     sel.style.cssText = 'background:#241c13;color:#f8efd8;border:1px solid #d4a853;border-radius:8px;padding:6px 8px;font-weight:700;max-width:170px;';
     for (const ch of CHAPTER_INDEX) {
@@ -934,7 +1084,7 @@ function openDrawer(tab) {
     const chInfo = CHAPTER_INDEX.find((c) => c.chapter === selectedJournalChapter) || CHAPTER_INDEX[0];
     for (let i = chInfo.startIndex; i < chInfo.startIndex + chInfo.count; i++) {
       const ep = ALL_EPISODES[i];
-      const done = i < save.epIndex;
+      const done = i < Math.max(save.epIndex, save.maxEpIndex || 0);
       const now = i === save.epIndex;
       const isCine = CINEMATIC_EP_IDS.has(ep.id);
       const hasChoice = Boolean(getChoicesForEpisode(ep.id));
@@ -959,7 +1109,7 @@ function openDrawer(tab) {
     }
   } else if (tab === 'bag') {
     const prog = computeHeroProgression(save);
-    drawerTitle.textContent = 'Thợ Bảy · Trang Bị 6 Ô & Lò Rèn';
+    drawerTitle.textContent = `Thợ Bảy · Trang Bị 6 Ô (${save.ownedGear.length}/${ALL_GEAR.length})`;
 
     const sum = document.createElement('div');
     sum.className = 'card-row';
@@ -990,7 +1140,7 @@ function openDrawer(tab) {
       card.style.cursor = 'pointer';
       if (bagSlotFilter === sl.key) card.style.borderColor = '#fde68a';
       const stTxt = eq?.stats
-        ? Object.entries(eq.stats).slice(0, 2).map(([k, v]) => `${k.replace('physical', '').replace('max', '')}+${v < 1 ? Math.round(v * 100) + '%' : v}`).join(' · ')
+        ? Object.entries(eq.stats).slice(0, 2).map(([k, v]) => `${STAT_LABELS[k] || k}+${v < 1 ? Math.round(v * 100) + '%' : v}`).join(' · ')
         : 'Chưa trang bị';
       card.innerHTML = `<small>${sl.label}</small><strong>${eq ? eq.name : '— Trống —'}</strong><span>${stTxt}</span>`;
       card.addEventListener('click', () => { bagSlotFilter = sl.key; openDrawer('bag'); });
@@ -998,14 +1148,25 @@ function openDrawer(tab) {
     }
     drawerBody.appendChild(grid);
 
-    const slotItems = ALL_GEAR.filter((g) => g.slot === bagSlotFilter).slice(0, 14);
+    // Full slot list (all 26 items per slot, sorted: equipped → owned → price ascending) + live stat diff
+    const currentEq = GEAR_BY_ID[save.equipped[bagSlotFilter]] || null;
+    const slotItems = ALL_GEAR
+      .filter((g) => g.slot === bagSlotFilter)
+      .sort((a, b) => {
+        const ae = save.equipped[a.slot] === a.id ? 0 : save.ownedGear.includes(a.id) ? 1 : 2;
+        const be = save.equipped[b.slot] === b.id ? 0 : save.ownedGear.includes(b.id) ? 1 : 2;
+        if (ae !== be) return ae - be;
+        return gearPrice(a) - gearPrice(b);
+      });
+
     for (const item of slotItems) {
       const owned = save.ownedGear.includes(item.id);
       const isEq = save.equipped[item.slot] === item.id;
       const price = gearPrice(item);
+      const diffHtml = formatGearStatComparison(item, currentEq);
       const row = document.createElement('div');
       row.className = 'card-row';
-      row.innerHTML = `<div><h3>${item.name}</h3><p>${item.description || item.rarity}</p></div>`;
+      row.innerHTML = `<div><h3>${item.name}</h3><p>${diffHtml}</p></div>`;
       const b = document.createElement('button');
       b.type = 'button';
       b.className = `jump-btn${isEq ? ' cinematic' : ''}`;
@@ -1217,7 +1378,7 @@ function openDrawer(tab) {
     drawerTitle.textContent = `Mê Cung Mật Khố · Tầng ${mazeState.floor}/${MAZE_MAX_FLOOR}`;
     const info = document.createElement('div');
     info.className = 'card-row';
-    info.innerHTML = `<div><h3>Tầng hiện tại: ${mazeState.floor}/${MAZE_MAX_FLOOR} · Phá đảo: ${save.sideStats.mazeClears || 0} lần</h3><p>${mazeState.lastLog}</p></div>`;
+    info.innerHTML = `<div><h3>Tầng hiện tại: ${mazeState.floor}/${MAZE_MAX_FLOOR} · Phá đảo: ${save.sideStats.mazeClears || 0} lần</h3><p>${mazeState.lastLog} (Phá đảo tầng 5 chắc chắn rơi 1 trang bị mới!)</p></div>`;
     drawerBody.appendChild(info);
 
     const paths = document.createElement('div');
@@ -1269,7 +1430,7 @@ function openDrawer(tab) {
     drawerTitle.textContent = 'Đài Khiêu Chiến Boss Tuần';
     const head = document.createElement('div');
     head.className = 'card-row';
-    head.innerHTML = `<div><h3>Đã hạ gục: ${save.sideStats.bossKills.length}/${WEEKLY_BOSSES.length} Trùm Tuần</h3><p>Đấu đội hình 6 người trên bàn cờ 8×4 để nhận ngân lượng và kinh nghiệm lớn.</p></div>`;
+    head.innerHTML = `<div><h3>Đã hạ gục: ${save.sideStats.bossKills.length}/${WEEKLY_BOSSES.length} Trùm Tuần</h3><p>Đấu đội hình 6 người nhận Bạc, Kinh nghiệm lớn và 65% tỉ lệ rơi thẳng trang bị hiếm.</p></div>`;
     drawerBody.appendChild(head);
 
     for (const boss of WEEKLY_BOSSES) {
@@ -1290,9 +1451,10 @@ function openDrawer(tab) {
     }
   } else if (tab === 'codex') {
     drawerTitle.textContent = 'Sổ Án & Đồ Giám Giang Hồ';
+    const maxEp = Math.max(save.epIndex || 0, save.maxEpIndex || 0);
     const stat = document.createElement('div');
     stat.className = 'card-row';
-    stat.innerHTML = `<div><h3>Tổng Quan Hành Trình</h3><p>Chính truyện: <strong>${save.epIndex}/${ALL_EPISODES.length} hồi</strong> · Đồng hành: <strong>${save.recruited.length}/${COMPANIONS.length + 1}</strong><br/>Trang bị: <strong>${save.ownedGear.length}/${ALL_GEAR.length}</strong> · Sổ Cá: <strong>${save.sideStats.fishCaught.length}/${FISH_TABLE.length}</strong> · Đạo Nghiệp: <strong>${save.karma} (${karmaTitle(save.karma)})</strong></p></div>`;
+    stat.innerHTML = `<div><h3>Tổng Quan Hành Trình</h3><p>Tiến độ cao nhất: <strong>${maxEp}/${ALL_EPISODES.length} hồi (Ch.${getMaxChapterReached(save)})</strong> · Đồng hành: <strong>${save.recruited.length}/${COMPANIONS.length + 1}</strong><br/>Trang bị: <strong>${save.ownedGear.length}/${ALL_GEAR.length}</strong> · Sổ Cá: <strong>${save.sideStats.fishCaught.length}/${FISH_TABLE.length}</strong> · Đạo Nghiệp: <strong>${save.karma} (${karmaTitle(save.karma)})</strong></p></div>`;
     drawerBody.appendChild(stat);
 
     for (const ach of ACHIEVEMENTS) {
@@ -1360,13 +1522,16 @@ function openDrawer(tab) {
   } else if (tab === 'portal') {
     drawerTitle.textContent = 'Cổng Dịch Chuyển · 7 Vùng Giang Hồ';
     for (const r of PORTAL_REGIONS) {
+      const locked = r.id !== 'story' && !isRegionUnlocked(r.id);
+      const reqCh = REGION_UNLOCK_CHAPTER[r.id] || 1;
       const row = document.createElement('div');
       row.className = 'card-row';
-      row.innerHTML = `<div><h3>${r.name}</h3><p>${r.sub}</p></div>`;
+      row.innerHTML = `<div><h3>${r.name}</h3><p>${locked ? `Đang bị sương mù che phủ — mở khi tới Chương ${reqCh}` : r.sub}</p></div>`;
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = `jump-btn${r.id === 'story' ? ' cinematic' : ''}`;
-      btn.textContent = r.id === 'story' ? 'Về hồi chính' : 'Dịch chuyển';
+      btn.className = `jump-btn${!locked && r.id === 'story' ? ' cinematic' : ''}`;
+      btn.textContent = locked ? `Mở Ch.${reqCh}` : r.id === 'story' ? 'Về hồi chính' : 'Dịch chuyển';
+      btn.disabled = locked;
       btn.addEventListener('click', () => {
         closeDrawer();
         if (r.id === 'story') overworld.syncEpisode(currentEpisode(), { reposition: true, snapCamera: true, forceBanner: true });
@@ -1377,12 +1542,84 @@ function openDrawer(tab) {
       drawerBody.appendChild(row);
     }
   } else if (tab === 'save') {
-    drawerTitle.textContent = 'Hệ Thống · Đạo Nghiệp & Bản Lưu';
+    drawerTitle.textContent = 'Hệ Thống · Sương Mù & Bản Lưu';
     const ch23Dec = save.decisions?.D23H18;
     const branchTxt = ch23Dec === 'home' ? 'Nhánh Trở Về (Hiện Đại)' : ch23Dec === 'stay' ? 'Nhánh Ở Lại (Đại Việt)' : 'Chưa tới Chương 23';
+    const maxCh = getMaxChapterReached(save);
+    const unlockedCount = Object.keys(REGION_UNLOCK_CHAPTER).filter((rid) => isRegionUnlocked(rid)).length;
+
     const info = document.createElement('div');
     info.className = 'card-row';
-    info.innerHTML = `<div><h3>DAIVIETGAME · v${APP_VERSION}</h3><p>Đạo Nghiệp: <strong>${save.karma} (${karmaTitle(save.karma)})</strong> · Ngã rẽ Ch.23: <strong>${branchTxt}</strong><br/>Đại Bản Đồ Thế Giới + 7 Vùng + NPC Hoạt Động Phụ (Bầu Cua, Lò Rèn, Vòng Quay, Tâm Pháp, Sổ Án, Câu Cá, Mê Cung, Boss Tuần).</p></div>`;
+    info.innerHTML = `<div><h3>DAIVIETGAME · v${APP_VERSION}</h3><p>Tiến độ cao nhất: <strong>Chương ${maxCh}</strong> · Đã khai mở: <strong>${unlockedCount}/7 vùng</strong><br/>Đạo Nghiệp: <strong>${save.karma} (${karmaTitle(save.karma)})</strong> · Ngã rẽ Ch.23: <strong>${branchTxt}</strong></p></div>`;
+    drawerBody.appendChild(info);
+
+    // Fog-of-War Free Roam toggle
+    const fogRow = document.createElement('div');
+    fogRow.className = 'card-row';
+    fogRow.innerHTML = `<div><h3>Chế độ Tự Do (Xóa sương mù toàn bản đồ)</h3><p>${save.unlockAllRegions ? 'Đang BẬT — mở toàn bộ 7 vùng để kiểm tra nhanh.' : 'Đang TẮT — mở dần 7 vùng theo tiến trình Chương 1 → 23.'}</p></div>`;
+    const fogBtn = document.createElement('button');
+    fogBtn.type = 'button';
+    fogBtn.className = `jump-btn${save.unlockAllRegions ? ' cinematic' : ''}`;
+    fogBtn.textContent = save.unlockAllRegions ? 'Đang Bật' : 'Đang Tắt';
+    fogBtn.addEventListener('click', () => {
+      save.unlockAllRegions = !save.unlockAllRegions;
+      writeSave(save);
+      showToast(save.unlockAllRegions ? 'Đã bật Chế độ Tự Do — mở toàn bộ 7 vùng!' : 'Đã bật lại Sương mù mở khóa theo tiến trình cốt truyện.');
+      openDrawer('save');
+    });
+    fogRow.appendChild(fogBtn);
+    drawerBody.appendChild(fogRow);
+
+    // Save Code Export / Import
+    const codeBox = document.createElement('div');
+    codeBox.className = 'card-row';
+    codeBox.style.flexDirection = 'column';
+    codeBox.style.alignItems = 'stretch';
+    codeBox.innerHTML = '<h3>Sao Lưu & Khôi Phục Bản Lưu (PC ↔ Điện thoại)</h3><p>Sao chép mã lưu để cất giữ hoặc dán mã lưu từ máy khác vào ô dưới rồi bấm Khôi phục.</p>';
+    const ta = document.createElement('textarea');
+    ta.className = 'save-code-box';
+    ta.placeholder = 'Dán mã lưu bắt đầu bằng DVG2:... vào đây';
+    ta.value = encodeSaveCode(save);
+    const codeBtns = document.createElement('div');
+    codeBtns.className = 'subtab-bar';
+    const copyBtn = document.createElement('button');
+    copyBtn.type = 'button';
+    copyBtn.className = 'dlg-btn primary';
+    copyBtn.style.flex = '1';
+    copyBtn.textContent = 'Sao chép mã lưu';
+    copyBtn.addEventListener('click', async () => {
+      const code = encodeSaveCode(save);
+      ta.value = code;
+      ta.select();
+      try {
+        await navigator.clipboard.writeText(code);
+        showToast('Đã sao chép mã bản lưu vào bộ nhớ tạm!');
+      } catch {
+        showToast('Đã tạo mã bản lưu trong ô — hãy chọn và sao chép thủ công.');
+      }
+    });
+    const impBtn = document.createElement('button');
+    impBtn.type = 'button';
+    impBtn.className = 'dlg-btn subtle';
+    impBtn.style.flex = '1';
+    impBtn.textContent = 'Khôi phục mã';
+    impBtn.addEventListener('click', () => {
+      try {
+        const restored = decodeSaveCode(ta.value);
+        Object.assign(save, restored);
+        writeSave(save);
+        closeDrawer();
+        overworld.syncEpisode(currentEpisode(), { reposition: true, snapCamera: true, forceBanner: true });
+        syncFollowers();
+        syncHud();
+        showToast(`Khôi phục thành công! Cấp ${save.level} · Chương ${getMaxChapterReached(save)}.`);
+      } catch (err) {
+        showToast(`Lỗi mã bản lưu: ${err.message}`);
+      }
+    });
+    codeBtns.append(copyBtn, impBtn);
+    codeBox.append(ta, codeBtns);
+    drawerBody.appendChild(codeBox);
 
     const worldBtn = document.createElement('button');
     worldBtn.type = 'button';
@@ -1407,7 +1644,7 @@ function openDrawer(tab) {
       syncFollowers();
       syncHud();
     });
-    drawerBody.append(info, worldBtn, resetBtn);
+    drawerBody.append(worldBtn, resetBtn);
   }
 }
 
