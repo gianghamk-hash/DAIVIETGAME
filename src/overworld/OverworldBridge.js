@@ -81,11 +81,15 @@ const DOCK_GROUPS = [
 
 const PORTAL_STAGES = [
   { id: 'story', name: 'Quay về cảnh Chính Truyện hiện tại', sub: 'Tự động đưa về đúng hồi đang chơi' },
-  { id: 'inn', name: 'Quán Trọ Rồng Lửa', sub: 'Quán Trà · Bàn Rèn · Bia Bí Cảnh' },
-  { id: 'arena', name: 'Sân Hội Tây Bắc', sub: 'Sân lễ khai hội Ngũ Đại Võ Viện' },
-  { id: 'forge', name: 'Lò Rèn Thợ Bảy', sub: 'Rèn vũ khí & nâng cấp trang bị' },
-  { id: 'bamboo', name: 'Rừng Trúc Sau Miếu', sub: 'Sân đối luyện yên tĩnh' },
-  { id: 'east_pass', name: 'Lối Núi Phía Đông', sub: 'Đường đèo ra khỏi vùng Tây Bắc' },
+  { id: 'inn', name: 'Vùng 1 · Quán Trọ Rồng Lửa (Ch 1)', sub: 'Quán Trà · Bàn Rèn · Bia Bí Cảnh' },
+  { id: 'arena', name: 'Vùng 1 · Sân Hội Tây Bắc (Ch 1)', sub: 'Sân lễ khai hội Ngũ Đại Võ Viện' },
+  { id: 'forge', name: 'Vùng 1 · Lò Rèn Thợ Bảy (Ch 1)', sub: 'Lò rèn 9:16 & nâng cấp trang bị' },
+  { id: 'region2', name: 'Vùng 2 · Ngũ Đại Võ Viện & Rừng Trúc (Ch 2–5)', sub: 'Đình luyện võ · Thác nước · Lá trúc bay' },
+  { id: 'region3', name: 'Vùng 3 · Kinh Thành Thăng Long (Ch 6–9)', sub: 'Phố chợ · Bến Chương Dương · Hoa đào & đèn lồng' },
+  { id: 'region4', name: 'Vùng 4 · Sông Hồng & Đèo Hải Vân (Ch 10–14)', sub: 'Mật Khố Vạn Lợi · Đường đèo sương mù' },
+  { id: 'region5', name: 'Vùng 5 · Biên Ải & Doanh Trại Thiết Giáp (Ch 15–19)', sub: 'Thành lũy · Lò rèn quân khí · Lửa trại đêm' },
+  { id: 'region6', name: 'Vùng 6 · Hẻm Núi Đỏ & Tử Địa Chi Lăng (Ch 20–22)', sub: 'Ải hiểm đá đỏ · Sương đỏ Huyết Vụ' },
+  { id: 'region7', name: 'Vùng 7 · Đỉnh Tây Bắc Đêm Huyết Nguyệt (Ch 23–28)', sub: 'Đàn tế cổ ngữ · Ánh Trăng Máu' },
 ];
 
 const SILENT_AUDIO = { play() {} };

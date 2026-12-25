@@ -29,6 +29,41 @@ export const SCENE_FACILITIES = {
     { id: 'fac_board', name: 'Bia Lối Núi Đông', badge: 'BÍ CẢNH', cta: 'Xem Bia Nhiệm Vụ · Bí cảnh', action: 'view:dungeons', color: '#38bdf8', x: 1275, y: 740 },
     { id: 'fac_portal', name: 'Cổng Dịch Chuyển', badge: 'ĐI NHANH', cta: 'Mở Cổng Dịch Chuyển', action: 'portal', color: '#a78bfa', x: 1775, y: 785 },
   ],
+  region2: [
+    { id: 'fac_tavern', name: 'Trà Đình Ngũ Viện', badge: 'QUÁN TRỌ', cta: 'Vào Quán Trà · Đồng đội', action: 'view:tavern', color: '#f59e0b', x: 205, y: 500 },
+    { id: 'fac_forge', name: 'Giá Binh Khí Võ Viện', badge: 'LÒ RÈN', cta: 'Mở Lò Rèn · Trang bị', action: 'view:equipment', color: '#fb923c', x: 565, y: 560 },
+    { id: 'fac_board', name: 'Bia Thử Thách Thất Sơn', badge: 'BÍ CẢNH', cta: 'Xem Bia Nhiệm Vụ · Bí cảnh', action: 'view:dungeons', color: '#38bdf8', x: 225, y: 980 },
+    { id: 'fac_portal', name: 'Cổng Dịch Chuyển', badge: 'ĐI NHANH', cta: 'Mở Cổng Dịch Chuyển', action: 'portal', color: '#a78bfa', x: 565, y: 1030 },
+  ],
+  region3: [
+    { id: 'fac_tavern', name: 'Trà Lầu Thăng Long', badge: 'QUÁN TRỌ', cta: 'Vào Quán Trà · Đồng đội', action: 'view:tavern', color: '#f59e0b', x: 515, y: 635 },
+    { id: 'fac_forge', name: 'Hiệu Rèn Phố Cổ', badge: 'LÒ RÈN', cta: 'Mở Lò Rèn · Trang bị', action: 'view:equipment', color: '#fb923c', x: 225, y: 425 },
+    { id: 'fac_board', name: 'Bảng Cáo Thị Kinh Thành', badge: 'BÍ CẢNH', cta: 'Xem Bia Nhiệm Vụ · Bí cảnh', action: 'view:dungeons', color: '#38bdf8', x: 195, y: 845 },
+    { id: 'fac_portal', name: 'Bến Thuyền Dịch Chuyển', badge: 'ĐI NHANH', cta: 'Mở Cổng Dịch Chuyển', action: 'portal', color: '#a78bfa', x: 425, y: 920 },
+  ],
+  region4: [
+    { id: 'fac_tavern', name: 'Trạm Dừng Chân Đèo', badge: 'QUÁN TRỌ', cta: 'Vào Quán Trà · Đồng đội', action: 'view:tavern', color: '#f59e0b', x: 475, y: 525 },
+    { id: 'fac_forge', name: 'Kho Quân Nhu Vạn Lợi', badge: 'LÒ RÈN', cta: 'Mở Lò Rèn · Trang bị', action: 'view:equipment', color: '#fb923c', x: 235, y: 640 },
+    { id: 'fac_board', name: 'Bia Cảnh Báo Đèo Hải Vân', badge: 'BÍ CẢNH', cta: 'Xem Bia Nhiệm Vụ · Bí cảnh', action: 'view:dungeons', color: '#38bdf8', x: 245, y: 1065 },
+    { id: 'fac_portal', name: 'Bến Đá Dịch Chuyển', badge: 'ĐI NHANH', cta: 'Mở Cổng Dịch Chuyển', action: 'portal', color: '#a78bfa', x: 530, y: 950 },
+  ],
+  region5: [
+    { id: 'fac_forge', name: 'Lò Rèn Quân Khí', badge: 'LÒ RÈN', cta: 'Mở Lò Rèn · Trang bị', action: 'view:equipment', color: '#fb923c', x: 265, y: 550 },
+    { id: 'fac_tavern', name: 'Trướng Nghỉ Binh Sĩ', badge: 'QUÁN TRỌ', cta: 'Vào Quán Trà · Đồng đội', action: 'view:tavern', color: '#f59e0b', x: 570, y: 500 },
+    { id: 'fac_board', name: 'Quân Lệnh Biên Ải', badge: 'BÍ CẢNH', cta: 'Xem Bia Nhiệm Vụ · Bí cảnh', action: 'view:dungeons', color: '#38bdf8', x: 205, y: 965 },
+    { id: 'fac_portal', name: 'Cổng Dịch Chuyển', badge: 'ĐI NHANH', cta: 'Mở Cổng Dịch Chuyển', action: 'portal', color: '#a78bfa', x: 575, y: 1055 },
+  ],
+  region6: [
+    { id: 'fac_forge', name: 'Xe Quân Khí Dã Chiến', badge: 'LÒ RÈN', cta: 'Mở Lò Rèn · Trang bị', action: 'view:equipment', color: '#fb923c', x: 235, y: 630 },
+    { id: 'fac_board', name: 'Bia Chiến Trường Chi Lăng', badge: 'BÍ CẢNH', cta: 'Xem Bia Nhiệm Vụ · Bí cảnh', action: 'view:dungeons', color: '#38bdf8', x: 515, y: 895 },
+    { id: 'fac_portal', name: 'Cổng Dịch Chuyển', badge: 'ĐI NHANH', cta: 'Mở Cổng Dịch Chuyển', action: 'portal', color: '#a78bfa', x: 245, y: 1110 },
+  ],
+  region7: [
+    { id: 'fac_tavern', name: 'Điểm Tụ Nghĩa Đỉnh Núi', badge: 'QUÁN TRỌ', cta: 'Vào Quán Trà · Đồng đội', action: 'view:tavern', color: '#f59e0b', x: 225, y: 495 },
+    { id: 'fac_forge', name: 'Đài Tôi Luyện Thần Binh', badge: 'LÒ RÈN', cta: 'Mở Lò Rèn · Trang bị', action: 'view:equipment', color: '#fb923c', x: 530, y: 495 },
+    { id: 'fac_board', name: 'Thạch Bi Huyết Nguyệt', badge: 'BÍ CẢNH', cta: 'Xem Bia Nhiệm Vụ · Bí cảnh', action: 'view:dungeons', color: '#38bdf8', x: 225, y: 890 },
+    { id: 'fac_portal', name: 'Cổng Dịch Chuyển', badge: 'ĐI NHANH', cta: 'Mở Cổng Dịch Chuyển', action: 'portal', color: '#a78bfa', x: 530, y: 890 },
+  ],
   dynamic: [
     { id: 'fac_tavern', name: 'Quán Trà Dừng Chân', badge: 'QUÁN TRỌ', cta: 'Vào Quán Trà · Đồng đội', action: 'view:tavern', color: '#f59e0b', x: 225, y: 365 },
     { id: 'fac_forge', name: 'Lò Rèn Dã Chiến', badge: 'LÒ RÈN', cta: 'Mở Lò Rèn · Trang bị', action: 'view:equipment', color: '#fb923c', x: 735, y: 365 },
@@ -89,10 +124,22 @@ export class OverworldEngine {
       ch1: new Image(),
       filmset: new Image(),
       forge: new Image(),
+      r2: new Image(),
+      r3: new Image(),
+      r4: new Image(),
+      r5: new Image(),
+      r6: new Image(),
+      r7: new Image(),
     };
     this.maps.ch1.src = './assets/images/maps/map_ch1.webp';
     this.maps.filmset.src = './assets/images/maps/map_ch1_filmset.webp';
     this.maps.forge.src = './assets/images/maps/map_ch1_forge.webp';
+    this.maps.r2.src = './assets/images/maps/map_r2_academy.webp';
+    this.maps.r3.src = './assets/images/maps/map_r3_thanglong.webp';
+    this.maps.r4.src = './assets/images/maps/map_r4_riverpass.webp';
+    this.maps.r5.src = './assets/images/maps/map_r5_bordercamp.webp';
+    this.maps.r6.src = './assets/images/maps/map_r6_redcanyon.webp';
+    this.maps.r7.src = './assets/images/maps/map_r7_bloodmoon.webp';
     this.mapImg = this.maps.ch1;
 
     this.chibi = {};
@@ -676,6 +723,142 @@ export class OverworldEngine {
       for (const s of this.sparks) {
         ctx.fillStyle = `rgba(255, 185, 70, ${1 - s.life})`;
         ctx.beginPath(); ctx.arc(435 + s.x * 2.2, 335 + s.y * 2.4, s.size, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+      return;
+    }
+
+    if (sc.fx === 'bamboo_leaves') {
+      ctx.save();
+      // Waterfall mist sparkles near upper-right bridge
+      const wg = ctx.createRadialGradient(620, 255, 8, 620, 255, 95);
+      wg.addColorStop(0, 'rgba(210, 250, 255, 0.34)');
+      wg.addColorStop(1, 'rgba(180, 240, 255, 0)');
+      ctx.fillStyle = wg;
+      ctx.beginPath(); ctx.arc(620, 255, 95, 0, Math.PI * 2); ctx.fill();
+      for (const l of this.leaves) {
+        const lx = l.nx * sc.worldW;
+        const ly = l.ny * sc.worldH;
+        ctx.save();
+        ctx.translate(lx, ly);
+        ctx.rotate(l.rot);
+        ctx.fillStyle = l.isGlow ? 'rgba(134, 239, 172, 0.72)' : 'rgba(74, 222, 128, 0.62)';
+        ctx.beginPath();
+        ctx.ellipse(0, 0, l.size * 1.45, l.size * 0.42, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+      ctx.restore();
+      return;
+    }
+
+    if (sc.fx === 'lantern_petals') {
+      ctx.save();
+      const pulse = 0.8 + Math.sin(now * 0.005) * 0.2;
+      for (const [gx, gy] of [[370, 445], [405, 815], [140, 965]]) {
+        const g = ctx.createRadialGradient(gx, gy, 6, gx, gy, 72 * pulse);
+        g.addColorStop(0, 'rgba(255, 196, 102, 0.30)');
+        g.addColorStop(1, 'rgba(255, 160, 60, 0)');
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(gx, gy, 72 * pulse, 0, Math.PI * 2); ctx.fill();
+      }
+      for (const l of this.leaves) {
+        const lx = l.nx * sc.worldW;
+        const ly = l.ny * sc.worldH;
+        ctx.save();
+        ctx.translate(lx, ly);
+        ctx.rotate(l.rot);
+        ctx.fillStyle = l.isGlow ? 'rgba(251, 207, 232, 0.82)' : 'rgba(244, 114, 182, 0.65)';
+        ctx.beginPath();
+        ctx.ellipse(0, 0, l.size * 1.05, l.size * 0.58, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+      ctx.restore();
+      return;
+    }
+
+    if (sc.fx === 'river_mist') {
+      ctx.save();
+      for (let i = 0; i < 4; i++) {
+        const mx = ((now * 0.018 * (i % 2 === 0 ? 1 : -0.7) + i * 240) % (sc.worldW + 260)) - 130;
+        const my = 220 + i * 270;
+        const g = ctx.createRadialGradient(mx, my, 20, mx, my, 220);
+        g.addColorStop(0, 'rgba(186, 230, 253, 0.16)');
+        g.addColorStop(1, 'rgba(148, 197, 233, 0)');
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.ellipse(mx, my, 240, 88, 0, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+      return;
+    }
+
+    if (sc.fx === 'campfire_embers') {
+      const pulse = 0.84 + Math.sin(now * 0.011) * 0.16;
+      ctx.save();
+      for (const [fx, fy, rad] of [[118, 545, 118], [150, 920, 92], [610, 880, 92]]) {
+        const g = ctx.createRadialGradient(fx, fy, 8, fx, fy, rad * pulse);
+        g.addColorStop(0, 'rgba(255, 145, 38, 0.44)');
+        g.addColorStop(0.55, 'rgba(234, 88, 12, 0.16)');
+        g.addColorStop(1, 'rgba(234, 88, 12, 0)');
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(fx, fy, rad * pulse, 0, Math.PI * 2); ctx.fill();
+      }
+      for (const s of this.sparks) {
+        ctx.fillStyle = `rgba(255, 190, 80, ${(1 - s.life) * 0.92})`;
+        ctx.beginPath(); ctx.arc(118 + s.x * 1.8, 550 + s.y * 2.2, s.size, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(610 + s.x * 1.6, 885 + s.y * 2.0, s.size * 0.9, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+      return;
+    }
+
+    if (sc.fx === 'blood_mist') {
+      ctx.save();
+      // Swirling crimson Huyết Vụ haze
+      for (let i = 0; i < 5; i++) {
+        const mx = ((now * 0.022 * (i % 2 === 0 ? 1 : -0.8) + i * 190) % (sc.worldW + 240)) - 120;
+        const my = 240 + i * 235;
+        const g = ctx.createRadialGradient(mx, my, 18, mx, my, 230);
+        g.addColorStop(0, 'rgba(185, 28, 28, 0.22)');
+        g.addColorStop(0.6, 'rgba(127, 29, 29, 0.10)');
+        g.addColorStop(1, 'rgba(127, 29, 29, 0)');
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.ellipse(mx, my, 250, 95, 0, 0, Math.PI * 2); ctx.fill();
+      }
+      for (const l of this.leaves) {
+        const lx = l.nx * sc.worldW;
+        const ly = l.ny * sc.worldH;
+        ctx.fillStyle = l.isGlow ? 'rgba(248, 113, 113, 0.72)' : 'rgba(251, 146, 60, 0.55)';
+        ctx.beginPath(); ctx.arc(lx, ly, l.size * 0.48, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+      return;
+    }
+
+    if (sc.fx === 'blood_moon') {
+      const pulse = 0.85 + Math.sin(now * 0.004) * 0.15;
+      ctx.save();
+      // Crimson Blood Moon radiance at top + pulsing altar runes in center
+      const mg = ctx.createRadialGradient(378, 55, 20, 378, 55, 280 * pulse);
+      mg.addColorStop(0, 'rgba(239, 68, 68, 0.34)');
+      mg.addColorStop(0.55, 'rgba(153, 27, 27, 0.14)');
+      mg.addColorStop(1, 'rgba(153, 27, 27, 0)');
+      ctx.fillStyle = mg;
+      ctx.beginPath(); ctx.arc(378, 55, 280 * pulse, 0, Math.PI * 2); ctx.fill();
+
+      const ag = ctx.createRadialGradient(378, 660, 12, 378, 660, 165 * pulse);
+      ag.addColorStop(0, 'rgba(248, 113, 113, 0.24)');
+      ag.addColorStop(0.6, 'rgba(251, 191, 36, 0.10)');
+      ag.addColorStop(1, 'rgba(248, 113, 113, 0)');
+      ctx.fillStyle = ag;
+      ctx.beginPath(); ctx.arc(378, 660, 165 * pulse, 0, Math.PI * 2); ctx.fill();
+
+      for (const l of this.leaves) {
+        const lx = l.nx * sc.worldW;
+        const ly = l.ny * sc.worldH;
+        ctx.fillStyle = l.isGlow ? 'rgba(253, 224, 71, 0.75)' : 'rgba(248, 113, 113, 0.68)';
+        ctx.beginPath(); ctx.arc(lx, ly, l.size * 0.52, 0, Math.PI * 2); ctx.fill();
       }
       ctx.restore();
       return;
