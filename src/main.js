@@ -3,7 +3,7 @@ import { AudioEngine } from './engine/AudioEngine.js';
 import { OverworldEngine } from './engine/OverworldEngine.js';
 import { BattleEngine, HOME_COLS, GRID_ROWS } from './engine/BattleEngine.js';
 
-const APP_VERSION = '0.5.0';
+const APP_VERSION = '0.6.0';
 const SAVE_KEY = 'daivietgame_save_v1';
 const CINEMATIC_EP_IDS = new Set(['D01H01', 'D01H04', 'D01H06', 'D01H10', 'D01H12', 'D01H14', 'D01H17', 'D01H19']);
 
@@ -325,7 +325,7 @@ function openBattlePrep(ep) {
       <img src="${portraitForEnemySprite(e.sprite)}" alt="${e.name}" />
       <div>
         <h4>${e.name}</h4>
-        <p>Sinh lực: ${e.hp} · Công kích: ${e.atk}</p>
+        <p>Sinh lực: ${e.hp} · Công: ${e.atk} · Thủ: ${e.def ?? 30}</p>
       </div>
     `;
     prepEnemies.appendChild(row);
@@ -546,7 +546,7 @@ function openDrawer(tab) {
     drawerTitle.textContent = 'Hệ Thống & Bản Lưu';
     const info = document.createElement('div');
     info.className = 'card-row';
-    info.innerHTML = `<div><h3>DAIVIETGAME · v${APP_VERSION}</h3><p>6 tiểu cảnh riêng gọn màn hình dọc (gồm bản đồ Trường Quay 9:16 Hồi 1 và Lò Rèn Thợ Bảy 9:16 Hồi 12) + Chiến trận 8×4 chuẩn wuxia-autobattler + 16 Chibi + 18 Chân dung gốc.</p></div>`;
+    info.innerHTML = `<div><h3>DAIVIETGAME · v${APP_VERSION}</h3><p>Động cơ chiến trận chuẩn wuxia-autobattler (FighterMotion 6 tư thế, SkillEffects &amp; VFX, CombatMath giáp/bạo/né/đỡ, Nộ 50 MMA ngắt chiêu Boss Hà Lập, sân đấu HD) + 6 tiểu cảnh gọn màn hình dọc + 16 Chibi + 18 Chân dung gốc.</p></div>`;
     const resetBtn = document.createElement('button');
     resetBtn.type = 'button';
     resetBtn.className = 'dlg-btn danger';

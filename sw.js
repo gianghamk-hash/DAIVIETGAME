@@ -1,17 +1,20 @@
-const CACHE_NAME = 'daivietgame-v0.5.0';
+const CACHE_NAME = 'daivietgame-v0.6.0';
 const CORE = [
   './',
   './index.html',
   './manifest.webmanifest',
-  './css/game.css?v=0.5.0',
-  './src/main.js?v=0.5.0',
+  './css/game.css?v=0.6.0',
+  './src/main.js?v=0.6.0',
   './src/data/ch1Data.js',
   './src/engine/AudioEngine.js',
   './src/engine/SceneDirector.js',
   './src/engine/OverworldEngine.js',
+  './src/engine/FighterMotion.js',
+  './src/engine/SkillEffects.js',
   './src/engine/BattleEngine.js',
   './assets/images/maps/map_ch1_filmset.webp',
   './assets/images/maps/map_ch1_forge.webp',
+  './assets/images/arenas/arena_ch01.webp',
 ];
 
 self.addEventListener('install', (e) => {

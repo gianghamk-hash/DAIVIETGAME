@@ -209,14 +209,16 @@ export const CHAPTER_1_EPISODES = [
         {
           "name": "Hộ vệ Vạn Lợi",
           "sprite": "van_loi",
-          "hp": 185,
-          "atk": 24
+          "hp": 760,
+          "atk": 62,
+          "def": 32
         },
         {
           "name": "Hộ vệ Vạn Lợi",
           "sprite": "van_loi",
-          "hp": 185,
-          "atk": 24
+          "hp": 760,
+          "atk": 62,
+          "def": 32
         }
       ]
     },
@@ -398,20 +400,23 @@ export const CHAPTER_1_EPISODES = [
         {
           "name": "Sơn Tặc",
           "sprite": "son_tac",
-          "hp": 195,
-          "atk": 26
+          "hp": 640,
+          "atk": 58,
+          "def": 26
         },
         {
           "name": "Đầu mục Sơn Tặc",
           "sprite": "son_tac",
-          "hp": 235,
-          "atk": 30
+          "hp": 880,
+          "atk": 70,
+          "def": 35
         },
         {
           "name": "Sơn Tặc",
           "sprite": "son_tac",
-          "hp": 195,
-          "atk": 26
+          "hp": 640,
+          "atk": 58,
+          "def": 26
         }
       ]
     },
@@ -605,20 +610,23 @@ export const CHAPTER_1_EPISODES = [
         {
           "name": "Mật thám Hắc Ảnh",
           "sprite": "hac_anh",
-          "hp": 210,
-          "atk": 30
+          "hp": 680,
+          "atk": 64,
+          "def": 28
         },
         {
           "name": "Sát thủ Hắc Ảnh",
           "sprite": "hac_anh",
-          "hp": 265,
-          "atk": 35
+          "hp": 920,
+          "atk": 76,
+          "def": 34
         },
         {
           "name": "Mật thám Hắc Ảnh",
           "sprite": "hac_anh",
-          "hp": 210,
-          "atk": 30
+          "hp": 680,
+          "atk": 64,
+          "def": 28
         }
       ]
     },
@@ -768,14 +776,16 @@ export const CHAPTER_1_EPISODES = [
         {
           "name": "Đệ tử Ngũ Viện",
           "sprite": "ngu_vien",
-          "hp": 230,
-          "atk": 28
+          "hp": 1050,
+          "atk": 78,
+          "def": 44
         },
         {
           "name": "Đệ tử Ngũ Viện",
           "sprite": "ngu_vien",
-          "hp": 230,
-          "atk": 28
+          "hp": 1050,
+          "atk": 78,
+          "def": 44
         }
       ]
     },
@@ -866,20 +876,23 @@ export const CHAPTER_1_EPISODES = [
         {
           "name": "Hộ vệ Vạn Lợi",
           "sprite": "van_loi",
-          "hp": 230,
-          "atk": 30
+          "hp": 740,
+          "atk": 64,
+          "def": 36
         },
         {
           "name": "Hà Lập (Boss)",
           "sprite": "ha_lap",
-          "hp": 380,
-          "atk": 42
+          "hp": 1480,
+          "atk": 92,
+          "def": 52
         },
         {
           "name": "Hộ vệ Vạn Lợi",
           "sprite": "van_loi",
-          "hp": 230,
-          "atk": 30
+          "hp": 740,
+          "atk": 64,
+          "def": 36
         }
       ]
     },
