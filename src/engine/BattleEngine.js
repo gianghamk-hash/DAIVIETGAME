@@ -116,6 +116,7 @@ export class BattleEngine {
 
     // 6-pose (3x2) HD fighter sheets
     this.sheets = {};
+    this.chibiCache = {};
     for (const k of FIGHTER_KEYS) {
       const im = new Image();
       im.src = `./assets/images/fighters/${k}.webp`;
@@ -155,7 +156,18 @@ export class BattleEngine {
     });
   }
 
-  start(pack, heroLevel, formation, epId, onVictory) {
+  _getChibiImg(key) {
+    const k = key || 'kha_van';
+    if (!this.chibiCache[k]) {
+      const im = new Image();
+      im.decoding = 'async';
+      im.src = `./assets/images/chibi/${k}.webp`;
+      this.chibiCache[k] = im;
+    }
+    return this.chibiCache[k];
+  }
+
+  start(pack, heroLevel, formation, epId, onVictory, squadExtra = null) {
     this.onVictory = onVictory;
     this.canvas.width = 960;
     this.canvas.height = 600;
@@ -193,24 +205,31 @@ export class BattleEngine {
     const heroIsFront = hc.x >= 2;
     const kvIsFront = kc.x >= 2;
 
-    // Exact wuxia-autobattler Hero (Ch 1 Untrained MMA) & Kha Vân base stats
+    const prog = squadExtra?.prog || null;
+    const heroHp = Math.round((1450 * hpScale + (prog?.bonusHp || 0)) * (prog?.hpPct || 1));
+    const heroAtk = Math.round((92 * atkScale + (prog?.bonusAtk || 0)) * (prog?.atkPct || 1) * (heroIsFront ? 1.0 : 1.1));
+    const heroDef = Math.round((55 * defScale + (prog?.bonusDef || 0)) * (prog?.defPct || 1));
+
+    // Exact wuxia-autobattler Hero + Kha Vân + up to 4 recruited companions (up to 6 allies!)
     const allies = [
       makeUnit({
         id: 'hero',
         side: 'ally',
         name: 'Trần Phong',
         sprite: 'tran_phong',
-        element: 'Hỏa',
+        element: prog?.school?.element || 'Hỏa',
         gx: Math.max(0, Math.min(3, hc.x)),
         gy: Math.max(0, Math.min(3, hc.y)),
-        hp: Math.round(1450 * hpScale),
+        hp: heroHp,
         mp: 25,
-        ultCost: 50, // Authentic wuxia-autobattler v9.9.0 Hero 50% MP MMA Skill!
-        atk: Math.round(92 * atkScale * (heroIsFront ? 1.0 : 1.1)),
-        def: Math.round(55 * defScale),
+        ultCost: 50,
+        ultMul: prog?.ultMult || 1,
+        ultName: prog?.school?.ultName || 'LIÊN HOÀN MMA',
+        atk: heroAtk,
+        def: heroDef,
         defMul: heroIsFront ? 0.88 : 1.0,
-        critRate: 0.15,
-        dodgeRate: 0.08,
+        critRate: Math.min(0.65, 0.15 + (prog?.bonusCrit || 0)),
+        dodgeRate: Math.min(0.45, 0.08 + (prog?.bonusDodge || 0)),
         blockRate: 0.08,
         attackSpeed: 0.94,
         moveSpeed: 1.75,
@@ -240,6 +259,50 @@ export class BattleEngine {
         isBoss: false,
       }, 1),
     ];
+
+    // Spawn up to 4 additional recruited companions (total up to 6 allies on 4x4 grid!)
+    const extraMembers = (squadExtra?.members || []).slice(0, 4);
+    const usedCells = new Set([`${hc.x},${hc.y}`, `${kc.x},${kc.y}`]);
+    const fallbackCells = [
+      { x: 2, y: 0 }, { x: 2, y: 3 }, { x: 0, y: 1 }, { x: 0, y: 2 },
+      { x: 1, y: 0 }, { x: 1, y: 3 }, { x: 3, y: 0 }, { x: 3, y: 3 },
+    ];
+    extraMembers.forEach((m, idx) => {
+      let cell = m.cell && !usedCells.has(`${m.cell.x},${m.cell.y}`)
+        ? m.cell
+        : fallbackCells.find((c) => !usedCells.has(`${c.x},${c.y}`)) || { x: 0, y: idx % 4 };
+      usedCells.add(`${cell.x},${cell.y}`);
+      const isFront = cell.x >= 2;
+      const isHealer = m.role === 'Healer' || m.role === 'Support' || m.sect === 'NgaMi';
+      const isRanged = isHealer || ['RangedDPS', 'BurstMage', 'Poisoner', 'Debuffer', 'DuongMon'].includes(m.role) || m.sect === 'DuongMon';
+      const elemMap = { ThieuLam: 'Thổ', VoDang: 'Kim', CaiBang: 'Hỏa', NgaMi: 'Thủy', DuongMon: 'Mộc' };
+      allies.push(makeUnit({
+        id: `ally_${m.id}`,
+        side: 'ally',
+        name: m.name,
+        sprite: 'kha_van',
+        chibi: m.chibi || 'kha_van',
+        isCompanion: true,
+        isHealer,
+        element: elemMap[m.sect] || 'Kim',
+        gx: Math.max(0, Math.min(3, cell.x)),
+        gy: Math.max(0, Math.min(3, cell.y)),
+        hp: Math.round((1120 + (isFront ? 160 : 0)) * hpScale),
+        mp: 30,
+        ultCost: 100,
+        ultName: m.ultName || 'Tuyệt Kỹ Đồng Hành',
+        atk: Math.round((78 + (isRanged ? 6 : 0)) * atkScale),
+        def: Math.round((44 + (isFront ? 10 : 0)) * defScale),
+        defMul: isFront ? 0.88 : 1.0,
+        critRate: 0.14,
+        dodgeRate: 0.10,
+        blockRate: isFront ? 0.10 : 0.05,
+        attackSpeed: 0.96,
+        moveSpeed: 1.65,
+        range: isRanged ? 2 : 1,
+        isBoss: false,
+      }, idx + 2));
+    });
 
     const enemyCells = pack.enemies.length === 2
       ? [{ x: 4, y: 1 }, { x: 5, y: 2 }]
@@ -544,6 +607,29 @@ export class BattleEngine {
       });
       this.state.ultBanner = { name: 'KIẾM ẢNH NGŨ VIỆN', actor: u.name, color: '#7bf0d4', life: 1.05, duration: 1.05 };
       this.ui.logEl.textContent = 'Kha Vân quét Kiếm Ảnh Ngũ Viện toàn sân và dựng Hộ Thuẫn!';
+    } else if (u.side === 'ally' && u.isCompanion) {
+      // Recruited Companion Sect Ultimate
+      if (u.isHealer) {
+        const injured = this.state.units.filter((a) => a.side === 'ally' && a.hp > 0).sort((a, b) => (a.hp / a.maxHp) - (b.hp / b.maxHp));
+        const healAmt = Math.round(u.atk * 2.2);
+        injured.slice(0, 2).forEach((a) => {
+          a.hp = Math.min(a.maxHp, a.hp + healAmt);
+          this.state.floats.push({ x: a.vx, y: a.vy - 45, text: `+${healAmt}`, color: '#7bf0d4', life: 0.9, vy: -38 });
+        });
+        this.spawnSkillFx('kha_van_ult', u, injured.slice(0, 1), 0);
+        this.ui.logEl.textContent = `${u.name} vận công hồi phục ${healAmt} Sinh lực cho đồng đội!`;
+      } else {
+        const target = this.pickTarget(u);
+        if (target) {
+          this.addMeleeLunge(u, target, true);
+          this.spawnSkillFx('kha_van_ult', u, [target], 1);
+          const hit = this.computeHit(u, target, 1.85);
+          this.applyDamage(u, target, hit.amount, {
+            color: '#f4d37a', tag: 'TUYỆT KỸ!', crit: hit.crit, blocked: hit.blocked, missed: hit.missed, isUlt: true,
+          });
+          this.ui.logEl.textContent = `${u.name} tung ${u.ultName || 'Tuyệt Kỹ'}!`;
+        }
+      }
     } else {
       // Enemy / Boss Ultimate
       const targets = u.isBoss ? foes : [this.pickTarget(u)].filter(Boolean);
@@ -848,7 +934,20 @@ export class BattleEngine {
       ctx.ellipse(ux, u.vy + 26, 36, 11, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // 6-pose (3x2) HD Fighter Sprite Sheet with exact FighterMotion transform
+      // Companion Chibi Sprite OR 6-pose (3x2) HD Fighter Sprite Sheet with exact FighterMotion transform
+      if (u.isCompanion && u.chibi) {
+        const cim = this._getChibiImg(u.chibi);
+        if (cim && cim.complete && cim.naturalWidth > 0) {
+          const size = 104;
+          ctx.save();
+          ctx.translate(ux, uy);
+          ctx.rotate(m.rotation * dir);
+          ctx.scale(dir * m.scaleX, m.scaleY);
+          if (u.hitFlash > 0) ctx.filter = 'brightness(2.05)';
+          ctx.drawImage(cim, -size / 2, -size * 0.78, size, size);
+          ctx.restore();
+        }
+      } else {
       const sheet = this.sheets[u.sprite];
       if (sheet && sheet.complete && sheet.naturalWidth > 0) {
         const sw = sheet.naturalWidth / 3;
@@ -864,6 +963,7 @@ export class BattleEngine {
         if (u.hitFlash > 0) ctx.filter = 'brightness(2.05)';
         ctx.drawImage(sheet, sx, sy, sw, sh, -size / 2, -size * 0.72, size, size);
         ctx.restore();
+      }
       }
 
       // Shield VFX ring
