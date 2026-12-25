@@ -1,9 +1,1 @@
-{
-  "name": "Đại Việt Kỳ Hiệp Truyện — Top-Down RPG",
-  "short_name": "Đại Việt RPG",
-  "start_url": "./index.html",
-  "display": "standalone",
-  "orientation": "portrait",
-  "background_color": "#14100c",
-  "theme_color": "#1a140f"
-}
+{"name":"Đại Việt Kỳ Hiệp Truyện","short_name":"Đại Việt","start_url":"./","display":"standalone","orientation":"portrait","background_color":"#f4eedc","theme_color":"#1d5d3b","icons":[{"src":"assets/images/game-mark.svg","sizes":"any","type":"image/svg+xml","purpose":"any"}]}

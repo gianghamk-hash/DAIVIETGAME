@@ -1,0 +1,1744 @@
+@charset "UTF-8";
+/*
+ * Đại Việt Kỳ Hiệp Truyện — Hệ thống Giao diện Giấy Lụa & Ngọc Bích Toàn Diện
+ * Đồng bộ 100% mọi màn hình chức năng: Màn hình chính, Doanh trại/Phủ, Đội hình & Bày trận,
+ * Chiêu hiền, Hồ sơ/Kỹ năng/Trang bị, Quán trọ/Chợ/Minigame, Bí cảnh, Hội thoại/Cẩm nang,
+ * Chuẩn bị trận/Chiến đấu, Kỳ phổ, Lưu/Tải game, Cài đặt và Kết cục.
+ */
+
+:root {
+  color-scheme: light;
+  --pv-bg: #f4eedc;
+  --pv-bg-soft: #faf6ea;
+  --pv-card: #fffdf7;
+  --pv-card-tint: #f6efe0;
+  --pv-card-hover: #efe6d0;
+  --pv-jade: #1d5d3b;
+  --pv-jade-deep: #14432a;
+  --pv-jade-soft: #2c7a50;
+  --pv-jade-light: #e4f0e7;
+  --pv-crimson: #a82820;
+  --pv-crimson-hover: #8e1e17;
+  --pv-crimson-light: #faeae8;
+  --pv-gold: #b88d44;
+  --pv-gold-soft: #e6d5ab;
+  --pv-gold-bg: #fdf5e1;
+  --pv-border: #d5c59f;
+  --pv-border-strong: #bca574;
+  --pv-ink: #241e18;
+  --pv-ink-soft: #43392e;
+  --pv-ink-muted: #6b5e4c;
+  --pv-shadow: 0 3px 12px rgba(52, 41, 22, 0.08);
+  --pv-shadow-lg: 0 10px 28px rgba(42, 33, 18, 0.14);
+
+  /* Override all legacy CSS custom properties */
+  --jade: var(--pv-jade);
+  --gold: var(--pv-gold);
+  --gold-dark: #8c6629;
+  --paper: var(--pv-ink);
+  --text: var(--pv-ink);
+  --muted: var(--pv-ink-muted);
+  --ink: #fffdf7;
+  --panel: var(--pv-card);
+  --line: var(--pv-border);
+  font-family: "Be Vietnam Pro", "Segoe UI", system-ui, -apple-system, sans-serif;
+  color: var(--pv-ink);
+  background: var(--pv-bg);
+}
+
+body {
+  background: var(--pv-bg) !important;
+  color: var(--pv-ink) !important;
+  padding-bottom: 76px;
+}
+
+body::before {
+  background:
+    linear-gradient(180deg, rgba(244, 238, 220, 0.88), rgba(244, 238, 220, 0.95)),
+    url("./assets/images/parchment-hero-bg.webp") center/cover no-repeat !important;
+  opacity: 0.45 !important;
+}
+
+h1, h2, h3, h4, .brand-seal, .dialogue-emblem, .classic-title {
+  font-family: "Noto Serif", "Cambria", "Times New Roman", system-ui, -apple-system, sans-serif;
+  color: var(--pv-ink) !important;
+}
+
+p, li, td, th, dt, dd, label, summary, span {
+  color: inherit;
+}
+
+/* ==========================================================================
+   1. TOP HEADER BAR & JADE NAVIGATION BAR
+   ========================================================================== */
+.app-header {
+  background: linear-gradient(180deg, #fcf9f0, #f2e9d3) !important;
+  border-bottom: 1px solid var(--pv-border) !important;
+  box-shadow: 0 2px 8px rgba(52, 41, 22, 0.06) !important;
+  color: var(--pv-ink) !important;
+  padding: 8px 16px !important;
+}
+
+.brand {
+  color: var(--pv-jade-deep) !important;
+  gap: 10px;
+}
+
+.brand-seal {
+  background: linear-gradient(145deg, var(--pv-crimson), #7f1a14) !important;
+  color: #fff8ea !important;
+  border: 2px solid #dfbe78 !important;
+  box-shadow: 0 2px 6px rgba(168, 40, 32, 0.28) !important;
+}
+
+.brand-sub {
+  color: var(--pv-jade-deep) !important;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+}
+
+.hero-hud {
+  color: var(--pv-ink) !important;
+  background: var(--pv-card) !important;
+  border: 1px solid var(--pv-border) !important;
+  border-radius: 999px !important;
+  padding: 4px 14px !important;
+  font-weight: 600;
+}
+
+.currency {
+  background: var(--pv-gold-bg) !important;
+  color: #7c5412 !important;
+  border: 1px solid #d9b86c !important;
+  border-radius: 999px !important;
+  padding: 5px 12px !important;
+  font-weight: 700 !important;
+}
+
+.icon-button {
+  background: var(--pv-card) !important;
+  color: var(--pv-jade-deep) !important;
+  border: 1px solid var(--pv-border) !important;
+  border-radius: 10px !important;
+}
+
+.icon-button:hover {
+  background: var(--pv-jade-light) !important;
+  border-color: var(--pv-jade) !important;
+}
+
+.main-nav {
+  background: linear-gradient(180deg, var(--pv-jade), var(--pv-jade-deep)) !important;
+  border-top: 2px solid #d7ba78 !important;
+  border-bottom: 2px solid #103522 !important;
+  box-shadow: 0 4px 14px rgba(21, 69, 44, 0.22) !important;
+  padding: 6px 12px 0 !important;
+  gap: 6px !important;
+}
+
+.main-nav button {
+  background: transparent !important;
+  color: #eef5ee !important;
+  border: 1px solid transparent !important;
+  border-bottom: none !important;
+  border-radius: 10px 10px 0 0 !important;
+  font-weight: 600 !important;
+}
+
+.main-nav button:hover {
+  background: rgba(255, 253, 245, 0.15) !important;
+  color: #ffffff !important;
+}
+
+.main-nav button[aria-current="page"] {
+  background: var(--pv-bg) !important;
+  color: var(--pv-jade-deep) !important;
+  border-color: var(--pv-gold-soft) !important;
+  font-weight: 800 !important;
+  box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.08) !important;
+}
+
+@media (min-width: 769px) {
+  .main-nav {
+    position: sticky !important;
+    top: var(--ui-header-height, 60px) !important;
+    bottom: auto !important;
+    z-index: 30 !important;
+    max-width: 1200px !important;
+    margin: 0 auto 14px !important;
+    border-radius: 12px 12px 0 0 !important;
+  }
+}
+
+#app-main {
+  max-width: 1200px !important;
+  margin: 0 auto !important;
+  padding: 12px 16px 36px !important;
+}
+
+#app-message,
+#boot-status,
+#save-notice {
+  background: var(--pv-gold-bg) !important;
+  color: var(--pv-ink) !important;
+  border: 1px solid var(--pv-gold) !important;
+  border-radius: 10px !important;
+}
+
+/* ==========================================================================
+   2. UNIVERSAL CARDS, PANELS, BUTTONS, INPUTS & TABS
+   ========================================================================== */
+.panel,
+.save-panel,
+.activity-card,
+.codex-panel,
+.quest-feature,
+.story-logic,
+.team-effects,
+.journey-guide,
+.build-guide,
+.synergy-lab,
+.ending-panel,
+.battle-result-panel,
+.battle-brief,
+.dossier7,
+.combat-dossier7,
+.counter-guide7,
+.tactics-options,
+.gacha-panel,
+.formation-panel {
+  background: var(--pv-card) !important;
+  color: var(--pv-ink) !important;
+  border: 1px solid var(--pv-border) !important;
+  border-radius: 14px !important;
+  box-shadow: var(--pv-shadow) !important;
+}
+
+.story-logic summary,
+.team-effects summary,
+.codex-panel > summary,
+.hero-tree-drawer > summary,
+.hero-learned-drawer > summary,
+details > summary {
+  color: var(--pv-jade-deep) !important;
+  font-weight: 700 !important;
+}
+
+.team-effects p,
+.journey-guide strong {
+  color: var(--pv-jade-deep) !important;
+}
+
+.eyebrow,
+.tiny-label,
+.edition-label,
+.gacha-eyebrow {
+  color: var(--pv-crimson) !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.08em !important;
+}
+
+.hint,
+.story-time,
+.attribute-help,
+.heading-note,
+.gacha-subtitle,
+.hero-stat-source,
+.hero-top-stat-source,
+.classic-location,
+.classic-role,
+.classic-step {
+  color: var(--pv-ink-muted) !important;
+}
+
+button {
+  background: var(--pv-card-tint) !important;
+  color: var(--pv-ink) !important;
+  border: 1px solid var(--pv-border-strong) !important;
+  border-radius: 10px !important;
+  font-weight: 600 !important;
+  transition: background 0.14s ease, border-color 0.14s ease, transform 0.1s ease;
+}
+
+button:hover:not(:disabled) {
+  background: var(--pv-jade-light) !important;
+  border-color: var(--pv-jade) !important;
+  color: var(--pv-jade-deep) !important;
+}
+
+button:disabled {
+  opacity: 0.52;
+  cursor: not-allowed;
+}
+
+button.primary,
+#btn-main-quest,
+#btn-new-game,
+#btn-story-next,
+.gacha-draw-button,
+.cta-crimson {
+  background: linear-gradient(180deg, #bf3429, var(--pv-crimson)) !important;
+  color: #fffdf7 !important;
+  border: 1px solid #7d1913 !important;
+  box-shadow: 0 4px 12px rgba(168, 40, 32, 0.25) !important;
+  font-weight: 800 !important;
+}
+
+button.primary:hover:not(:disabled),
+#btn-main-quest:hover:not(:disabled),
+#btn-new-game:hover:not(:disabled),
+.gacha-draw-button:hover:not(:disabled) {
+  background: linear-gradient(180deg, #cf3c30, var(--pv-crimson-hover)) !important;
+  color: #ffffff !important;
+}
+
+/* Jade-green secondary action buttons (Ký / Nâng cấp / Luyện võ / Lưu) */
+#btn-practice,
+#btn-save,
+#btn-progress-sect,
+#btn-progress-train,
+.shop-items button {
+  background: var(--pv-jade-light) !important;
+  color: var(--pv-jade-deep) !important;
+  border: 1px solid #8ab89c !important;
+}
+
+#btn-practice:hover:not(:disabled),
+#btn-save:hover:not(:disabled),
+.shop-items button:hover:not(:disabled) {
+  background: var(--pv-jade) !important;
+  color: #fffdf7 !important;
+  border-color: var(--pv-jade-deep) !important;
+}
+
+input,
+select,
+textarea {
+  background: #ffffff !important;
+  color: var(--pv-ink) !important;
+  border: 1px solid var(--pv-border-strong) !important;
+  border-radius: 10px !important;
+}
+
+.filter-chips button,
+.profile-tabs button,
+.build-tabs button,
+.roster-tabs button,
+.casebook-tabs button,
+.bond-modes button {
+  background: var(--pv-card-tint) !important;
+  color: var(--pv-ink) !important;
+  border: 1px solid var(--pv-border) !important;
+  border-radius: 999px !important;
+}
+
+.filter-chips button[aria-pressed="true"],
+.profile-tabs button[aria-selected="true"],
+.build-tabs button[aria-pressed="true"],
+.roster-tabs button[aria-pressed="true"],
+.casebook-tabs button[aria-pressed="true"],
+.bond-modes button[aria-pressed="true"] {
+  background: var(--pv-crimson) !important;
+  color: #fffdf7 !important;
+  border-color: #7d1913 !important;
+}
+
+/* ==========================================================================
+   3. TITLE SCREEN & CAMP / PHỦ VÕ ĐƯỜNG HUB
+   ========================================================================== */
+.title-view {
+  background:
+    linear-gradient(90deg, rgba(248, 243, 228, 0.96) 0%, rgba(248, 243, 228, 0.84) 46%, rgba(248, 243, 228, 0.12) 100%),
+    url("./assets/images/parchment-hero-bg.webp") right center/cover no-repeat !important;
+  border: 1px solid var(--pv-border) !important;
+  border-radius: 18px !important;
+  box-shadow: var(--pv-shadow-lg) !important;
+  padding: 28px !important;
+}
+
+.title-copy h1,
+.title-copy h1 span {
+  color: var(--pv-jade-deep) !important;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.9) !important;
+}
+
+.title-form,
+.hero-origin-preview {
+  background: rgba(255, 253, 247, 0.95) !important;
+  color: var(--pv-ink) !important;
+  border-color: var(--pv-border) !important;
+}
+
+.camp-scene {
+  background:
+    linear-gradient(180deg, rgba(250, 246, 234, 0.22) 0%, rgba(244, 238, 220, 0.86) 76%, rgba(244, 238, 220, 0.98) 100%),
+    url("./assets/images/parchment-hero-bg.webp") center/cover no-repeat !important;
+  border: 1px solid var(--pv-border-strong) !important;
+  border-radius: 18px !important;
+  box-shadow: var(--pv-shadow-lg) !important;
+  color: var(--pv-ink) !important;
+}
+
+.scene-location {
+  background: rgba(255, 253, 247, 0.95) !important;
+  color: var(--pv-jade-deep) !important;
+  border: 1px solid var(--pv-border-strong) !important;
+  font-weight: 800 !important;
+}
+
+#chapter-progress {
+  background: var(--pv-jade) !important;
+  color: #fffdf7 !important;
+  border-radius: 999px !important;
+  padding: 4px 12px !important;
+  font-weight: 700 !important;
+}
+
+.scene-copy {
+  background: rgba(255, 253, 247, 0.9);
+  border: 1px solid var(--pv-border);
+  border-radius: 14px;
+  padding: 16px 20px !important;
+  box-shadow: var(--pv-shadow);
+}
+
+.scene-copy h1 {
+  color: var(--pv-jade-deep) !important;
+  text-shadow: none !important;
+}
+
+.quest-feature {
+  background: rgba(255, 253, 247, 0.97) !important;
+  border: 2px solid var(--pv-gold) !important;
+}
+
+.quest-copy h2 {
+  color: var(--pv-jade-deep) !important;
+}
+
+/* ==========================================================================
+   4. ĐỘI HÌNH, BÀY TRẬN & CHIÊU HIỀN (#view-roster)
+   ========================================================================== */
+.card-grid > *,
+.roster-card,
+.recruit-card,
+.codex-grid > *,
+.gear-card,
+.skill-node,
+.affinity-milestone-card,
+.bag-item,
+.attribute-row,
+.brief-enemy {
+  background: var(--pv-card) !important;
+  color: var(--pv-ink) !important;
+  border: 1px solid var(--pv-border) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 2px 6px rgba(52, 41, 22, 0.06) !important;
+}
+
+.roster-card:hover,
+.recruit-card:hover,
+.gear-card:hover {
+  border-color: var(--pv-jade) !important;
+  background: var(--pv-bg-soft) !important;
+}
+
+.formation-grid {
+  background: var(--pv-bg-soft) !important;
+  border: 1px solid var(--pv-border) !important;
+  border-radius: 12px !important;
+  padding: 10px !important;
+}
+
+.formation-cell {
+  background: var(--pv-card) !important;
+  color: var(--pv-ink) !important;
+  border: 1px dashed var(--pv-border-strong) !important;
+  border-radius: 10px !important;
+}
+
+.formation-cell.occupied,
+.formation-cell[aria-selected="true"] {
+  background: var(--pv-jade-light) !important;
+  border: 2px solid var(--pv-jade) !important;
+  color: var(--pv-jade-deep) !important;
+}
+
+.gacha-hero,
+.gacha-showcase {
+  background: linear-gradient(135deg, var(--pv-gold-bg), var(--pv-card)) !important;
+  border: 1px solid var(--pv-gold-soft) !important;
+  border-radius: 12px !important;
+  color: var(--pv-ink) !important;
+}
+
+.role-tag,
+.tier-badge,
+.badge,
+.gear-grade {
+  background: var(--pv-crimson) !important;
+  color: #fffdf7 !important;
+  border-radius: 6px !important;
+  font-weight: 700 !important;
+  padding: 2px 8px;
+}
+
+/* ==========================================================================
+   5. HỒ SƠ NHÂN VẬT, VÕ CÔNG, THUỘC TÍNH & TRANG BỊ (#view-profile)
+   ========================================================================== */
+@media (min-width: 960px) {
+  #view-profile {
+    display: grid;
+    grid-template-columns: 360px 1fr;
+    gap: 18px;
+    align-items: start;
+  }
+  #view-profile[hidden] {
+    display: none !important;
+  }
+  #profile-hero {
+    position: sticky;
+    top: 120px;
+  }
+}
+
+.profile-hero,
+.hero-readout-card,
+.hero-skill-tile,
+.hero-top-stat,
+.hero-stat-row {
+  background: var(--pv-card) !important;
+  color: var(--pv-ink) !important;
+  border: 1px solid var(--pv-border) !important;
+  border-radius: 12px !important;
+}
+
+.hero-top-stat {
+  background: var(--pv-bg-soft) !important;
+  text-align: center;
+}
+
+.hero-top-stat-value {
+  color: var(--pv-jade-deep) !important;
+  font-weight: 800 !important;
+}
+
+.hero-skill-icon,
+.hero-skill-monogram {
+  background: linear-gradient(145deg, var(--pv-jade), var(--pv-jade-deep)) !important;
+  color: #fff8e6 !important;
+  border: 1px solid var(--pv-gold) !important;
+}
+
+.hero-skill-title,
+.hero-skill-section-heading,
+.hero-top-stat-name {
+  color: var(--pv-ink) !important;
+}
+
+.hero-readout-description,
+.hero-skill-meta {
+  color: var(--pv-ink-soft) !important;
+}
+
+.gear-art {
+  background: radial-gradient(ellipse at center, #fdf7e6, #e5d6b1) !important;
+  box-shadow: inset 0 0 10px rgba(85, 62, 22, 0.16) !important;
+}
+
+.gear-card[data-gear-rarity="exceptional"] {
+  background: linear-gradient(135deg, #fdf3d4, #fffdf7) !important;
+  border: 2px solid var(--pv-gold) !important;
+}
+
+.skill-node[data-branch="attack"] { border-top: 3px solid var(--pv-crimson) !important; }
+.skill-node[data-branch="balanced"] { border-top: 3px solid var(--pv-jade) !important; }
+.skill-node[data-branch="guard"] { border-top: 3px solid #2b679b !important; }
+
+/* ==========================================================================
+   6. HỘI THOẠI, CẨM NANG ÁN & KÝ ỨC ĐỒNG HÀNH (#view-dialogue)
+   ========================================================================== */
+.dialogue-view .panel,
+#dialogue-root,
+.classic-dialogue,
+.companion-memory-stage {
+  background: var(--pv-card) !important;
+  color: var(--pv-ink) !important;
+  border: 1px solid var(--pv-border-strong) !important;
+  box-shadow: var(--pv-shadow-lg) !important;
+}
+
+.dialogue-scenery {
+  border-radius: 14px;
+  border: 1px solid var(--pv-border-strong);
+  overflow: hidden;
+}
+
+.dialogue-emblem {
+  background: rgba(255, 253, 247, 0.92) !important;
+  color: var(--pv-jade-deep) !important;
+  border: 1px solid var(--pv-gold) !important;
+  padding: 4px 14px;
+  border-radius: 999px;
+}
+
+.classic-recap,
+.classic-goal,
+.classic-note,
+.classic-line,
+.dialogue-line,
+.dialogue-bubble,
+.case-entry,
+.case-person,
+.case-relation,
+.enrollment-choice {
+  background: var(--pv-bg-soft) !important;
+  color: var(--pv-ink) !important;
+  border: 1px solid var(--pv-border) !important;
+  border-radius: 12px !important;
+}
+
+.classic-speaker,
+.dialogue-speaker {
+  color: var(--pv-jade-deep) !important;
+  font-weight: 800 !important;
+}
+
+.classic-text {
+  color: var(--pv-ink) !important;
+  line-height: 1.72 !important;
+}
+
+.dialogue-choices button,
+.enrollment-choice:hover {
+  background: var(--pv-jade-light) !important;
+  border-color: var(--pv-jade) !important;
+  color: var(--pv-jade-deep) !important;
+}
+
+/* ==========================================================================
+   7. QUÁN TRỌ, CHỢ, MINIGAME & BÍ CẢNH (#view-tavern, #view-dungeons)
+   ========================================================================== */
+.activity-icon {
+  background: var(--pv-jade-light) !important;
+  color: var(--pv-jade-deep) !important;
+  border: 1px solid #9dc4ab !important;
+}
+
+.shop-items .item-purpose {
+  color: var(--pv-ink-soft) !important;
+}
+
+.shop-items button:hover .item-purpose {
+  color: #eef7f0 !important;
+}
+
+.bau-die,
+.bau-face-grid > *,
+.fishing-rates,
+.fishing-result {
+  background: var(--pv-bg-soft) !important;
+  color: var(--pv-ink) !important;
+  border: 1px solid var(--pv-border) !important;
+  border-radius: 10px !important;
+}
+
+/* ==========================================================================
+   8. CHIẾN ĐẤU, CHUẨN BỊ TRẬN & KẾT QUẢ (#view-battle)
+   ========================================================================== */
+.battle-toolbar {
+  background: var(--pv-card) !important;
+  border: 1px solid var(--pv-border) !important;
+  border-radius: 12px !important;
+  padding: 8px 12px !important;
+}
+
+.battle-toolbar button[aria-pressed="true"] {
+  background: var(--pv-jade) !important;
+  color: #fffdf7 !important;
+  border-color: var(--pv-jade-deep) !important;
+}
+
+.battle-arena {
+  border: 2px solid var(--pv-border-strong) !important;
+  border-radius: 14px !important;
+  box-shadow: var(--pv-shadow-lg) !important;
+  overflow: hidden;
+}
+
+.battle-unit-card,
+.mission-status,
+.battle-warnings {
+  background: var(--pv-card) !important;
+  color: var(--pv-ink) !important;
+  border: 1px solid var(--pv-border) !important;
+  border-radius: 10px !important;
+}
+
+.battle-warnings {
+  background: var(--pv-crimson-light) !important;
+  border-color: #d99b96 !important;
+  color: #7c1c15 !important;
+}
+
+#battle-log,
+#save-slots {
+  background: var(--pv-bg-soft) !important;
+  border: 1px solid var(--pv-border) !important;
+  border-radius: 10px !important;
+  padding: 12px 16px !important;
+  color: var(--pv-ink) !important;
+}
+
+#save-slots li {
+  background: var(--pv-card) !important;
+  border: 1px solid var(--pv-border) !important;
+  border-radius: 10px !important;
+  color: var(--pv-ink) !important;
+}
+
+/* ==========================================================================
+   9. DIALOG MODALS, FOOTER & STICKY QUICK-ACTION BAR
+   ========================================================================== */
+dialog.bottom-sheet,
+.case-person-modal {
+  background: var(--pv-card) !important;
+  color: var(--pv-ink) !important;
+  border: 1px solid var(--pv-border-strong) !important;
+  box-shadow: var(--pv-shadow-lg) !important;
+}
+
+.sheet-heading {
+  border-bottom: 1px solid var(--pv-border) !important;
+}
+
+.app-footer {
+  background: #ede4cd !important;
+  color: var(--pv-ink-muted) !important;
+  border-top: 1px solid var(--pv-border) !important;
+}
+
+.quick-action-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 40;
+  background: linear-gradient(180deg, #faf5e6, #efe5cb);
+  border-top: 2px solid var(--pv-border-strong);
+  box-shadow: 0 -4px 16px rgba(42, 33, 18, 0.12);
+  padding: 8px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.quick-action-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--pv-ink);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.quick-action-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--pv-jade);
+  flex-shrink: 0;
+}
+
+.quick-action-buttons {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.quick-action-bar .btn-launch {
+  background: linear-gradient(180deg, #c2352a, var(--pv-crimson)) !important;
+  color: #fffdf7 !important;
+  border: 1px solid #7d1913 !important;
+  padding: 8px 18px !important;
+  min-height: 40px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.04em;
+  box-shadow: 0 3px 10px rgba(168, 40, 32, 0.3) !important;
+}
+
+@media (max-width: 768px) {
+  .quick-action-bar {
+    display: none;
+  }
+  .main-nav {
+    border-radius: 0 !important;
+    padding: 4px 6px !important;
+  }
+  .main-nav button[aria-current="page"] {
+    border-radius: 10px !important;
+  }
+}
+
+/* ==========================================================================
+   10. COMPLETE DARK-MODE CLEANUP & SYSTEM-WIDE POLISH (ALL SCREENS & MODALS)
+   ========================================================================== */
+
+/* Title screen facts, sect picker & hero origin */
+.title-facts,
+.sect-option,
+.party-member,
+.codex-card,
+.inspect-companion,
+.model-preview-panel7,
+.story-cast-card,
+.ending-dialogue-line,
+.hero-set-group,
+.world-card,
+.dungeon-tile,
+.dungeon-gamble-banner,
+.bau-outcome,
+.bau-net,
+.save-notice {
+  background: var(--pv-card) !important;
+  color: var(--pv-ink) !important;
+  border: 1px solid var(--pv-border) !important;
+  border-radius: 12px !important;
+  box-shadow: var(--pv-shadow) !important;
+}
+
+.sect-option:hover,
+.sect-option[aria-pressed="true"],
+.party-member:hover,
+.codex-card:hover {
+  background: var(--pv-jade-light) !important;
+  border-color: var(--pv-jade) !important;
+}
+
+.portrait,
+.classic-line .classic-portrait {
+  border: 2px solid var(--pv-gold) !important;
+  background-color: var(--pv-bg-soft) !important;
+  box-shadow: 0 2px 8px rgba(42, 33, 18, 0.14) !important;
+}
+
+.roster-card .card-portrait::after {
+  background: linear-gradient(180deg, transparent 58%, rgba(244, 238, 220, 0.88) 100%) !important;
+}
+
+.card-badge,
+.companion-storyboard-label {
+  background: var(--pv-jade-deep) !important;
+  color: #fffdf7 !important;
+  border: 1px solid var(--pv-gold) !important;
+}
+
+.companion-storyboard-scene[data-story-beat="skill"] .companion-storyboard-label {
+  background: var(--pv-crimson) !important;
+  color: #fffdf7 !important;
+}
+
+/* Meters: XP & Affinity */
+.xp-meter,
+.affinity-meter {
+  background: #e6dcc3 !important;
+  border: 1px solid var(--pv-border) !important;
+  border-radius: 999px !important;
+  overflow: hidden;
+}
+
+.xp-meter > *,
+.affinity-meter > * {
+  background: linear-gradient(90deg, var(--pv-jade), var(--pv-jade-soft)) !important;
+}
+
+/* Role tags & status messages */
+.unit-role-tag,
+.unit-role-tag[data-role="frontline"] {
+  background: var(--pv-jade-light) !important;
+  color: var(--pv-jade-deep) !important;
+  border: 1px solid #8ab89c !important;
+  font-weight: 700 !important;
+}
+
+.unit-role-tag[data-role="dps"],
+.unit-role-tag[data-role="burst"],
+.unit-role-tag[data-role="assassin"] {
+  background: var(--pv-crimson-light) !important;
+  color: var(--pv-crimson) !important;
+  border-color: #dfa39e !important;
+}
+
+.weakness,
+.damage-down,
+#progress-message[data-error="true"],
+#save-message[data-error="true"] {
+  background: var(--pv-crimson-light) !important;
+  color: #841c15 !important;
+  border: 1px solid #dfa39e !important;
+  border-radius: 8px !important;
+}
+
+/* Equipment Vault & Gacha Center */
+.gear-panel,
+.vault-header,
+.vault-gear,
+.gacha-result,
+.gacha-pity,
+.gacha-wallet {
+  background: var(--pv-card) !important;
+  color: var(--pv-ink) !important;
+  border: 1px solid var(--pv-border) !important;
+  border-radius: 12px !important;
+}
+
+.gacha-hero-copy h2,
+.vault-gear-info strong,
+.hero-top-stat-heading,
+#ending-story p,
+.scene-top {
+  color: var(--pv-ink) !important;
+}
+
+.vault-kicker {
+  color: var(--pv-crimson) !important;
+  font-weight: 800 !important;
+}
+
+.vault-counter,
+.vault-gear-owned,
+.gacha-vault-link {
+  background: var(--pv-jade-light) !important;
+  color: var(--pv-jade-deep) !important;
+  border: 1px solid #8ab89c !important;
+  border-radius: 999px !important;
+  font-weight: 700 !important;
+}
+
+.vault-filters select,
+.vault-filters input[type="search"],
+.bau-stake-row input,
+.world-card textarea {
+  background: #ffffff !important;
+  color: var(--pv-ink) !important;
+  border: 1px solid var(--pv-border-strong) !important;
+}
+
+.roster-card[data-tier="1"], .gacha-result[data-tier="1"] { border-top: 3px solid #9c927d !important; }
+.roster-card[data-tier="2"], .gacha-result[data-tier="2"] { border-top: 3px solid #2e8b57 !important; }
+.roster-card[data-tier="3"], .gacha-result[data-tier="3"] { border-top: 3px solid #2b6cb0 !important; }
+.roster-card[data-tier="4"], .gacha-result[data-tier="4"] { border-top: 3px solid #805ad5 !important; }
+.roster-card[data-tier="5"], .gacha-result[data-tier="5"] { border-top: 3px solid #c6922c !important; }
+.roster-card[data-tier="6"], .gacha-result[data-tier="6"] {
+  border: 2px solid #c6922c !important;
+  background: linear-gradient(145deg, #fff9e5, #fffdf7) !important;
+}
+
+/* Tavern, World & Dungeon Image Cards */
+.world-tabs {
+  background: var(--pv-bg-soft) !important;
+  border: 1px solid var(--pv-border) !important;
+  border-radius: 12px !important;
+  padding: 6px !important;
+}
+
+.tavern-image-card,
+#world-tabs .world-image-card {
+  background-color: var(--pv-card) !important;
+  color: #fffdf7 !important;
+  border: 1.5px solid var(--pv-border-strong) !important;
+  border-radius: 14px !important;
+  overflow: hidden;
+  box-shadow: var(--pv-shadow) !important;
+}
+
+.tavern-image-card:hover,
+#world-tabs .world-image-card:hover {
+  border-color: var(--pv-jade) !important;
+  transform: translateY(-2px);
+}
+
+.tavern-image-caption,
+#world-tabs .world-image-caption {
+  background: linear-gradient(180deg, rgba(16, 26, 20, 0.02) 0%, rgba(16, 26, 20, 0.22) 45%, rgba(16, 26, 20, 0.88) 100%) !important;
+  color: #fffdf7 !important;
+  border-top: none !important;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75) !important;
+}
+
+.tavern-image-caption strong,
+#world-tabs .world-image-caption strong {
+  color: #fffdf7 !important;
+  font-weight: 800 !important;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85) !important;
+}
+
+.tavern-image-caption small,
+.tavern-image-caption span,
+#world-tabs .world-image-caption small,
+#world-tabs .world-image-caption span {
+  color: #f3e4bc !important;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85) !important;
+}
+
+.dungeon-path [data-status="done"] {
+  background: var(--pv-jade-light) !important;
+  color: var(--pv-jade-deep) !important;
+  border-color: var(--pv-jade) !important;
+}
+
+/* Pre-battle Dialog & Ready Map */
+#prebattle-dialog {
+  background: var(--pv-bg) !important;
+  color: var(--pv-ink) !important;
+  border: 2px solid var(--pv-border-strong) !important;
+  border-radius: 16px !important;
+  box-shadow: var(--pv-shadow-lg) !important;
+}
+
+.prebattle-card,
+.ready-map,
+.ready-reserves,
+.ready-selected-unit,
+.ready-reserve-unit {
+  background: var(--pv-card) !important;
+  color: var(--pv-ink) !important;
+  border: 1px solid var(--pv-border) !important;
+  border-radius: 12px !important;
+}
+
+.ready-reserve-hint {
+  color: var(--pv-ink-muted) !important;
+}
+
+.ready-toolbar [data-exit-ready] {
+  background: var(--pv-card-tint) !important;
+  color: var(--pv-ink) !important;
+  border: 1px solid var(--pv-border-strong) !important;
+}
+
+/* Battle HUD, Boss Phase, Ultimate Banner, Speeds & Advice */
+#ultimate-banner {
+  background: linear-gradient(90deg, rgba(168, 40, 32, 0.95), rgba(184, 141, 68, 0.95)) !important;
+  color: #fffdf7 !important;
+  border: 2px solid #f2d58a !important;
+  box-shadow: 0 6px 20px rgba(168, 40, 32, 0.35) !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+#boss-phase-hud {
+  background: linear-gradient(135deg, #fff4ef, #fde5dc) !important;
+  color: #7d1913 !important;
+  border: 2px solid var(--pv-crimson) !important;
+  border-radius: 12px !important;
+  font-weight: 800 !important;
+}
+
+#battle-advice,
+#orientation-tip {
+  background: var(--pv-gold-bg) !important;
+  color: var(--pv-ink) !important;
+  border: 1px solid var(--pv-gold) !important;
+  border-radius: 10px !important;
+}
+
+.battle-unit-card > .unit-intent {
+  background: var(--pv-bg-soft) !important;
+  color: var(--pv-jade-deep) !important;
+  border: 1px solid var(--pv-border) !important;
+  border-radius: 6px !important;
+  font-weight: 700 !important;
+}
+
+.speeds button {
+  background: var(--pv-card-tint) !important;
+  color: var(--pv-ink) !important;
+  border: 1px solid var(--pv-border-strong) !important;
+}
+
+.speeds button[aria-pressed="true"] {
+  background: var(--pv-jade) !important;
+  color: #fffdf7 !important;
+  border-color: var(--pv-jade-deep) !important;
+}
+
+/* Classic Dialogue Scene, Portrait Action & Page Tools */
+.classic-scene {
+  background-color: var(--pv-card) !important;
+  color: var(--pv-ink) !important;
+  border: 1px solid var(--pv-border-strong) !important;
+  border-radius: 14px !important;
+}
+#dialogue-advance.classic-line {
+  background: var(--pv-card) !important;
+  color: var(--pv-ink) !important;
+  border: 1px solid var(--pv-border-strong) !important;
+  border-radius: 14px !important;
+}
+
+button.portrait-action > .action-symbol {
+  background: var(--pv-jade) !important;
+  color: #fffdf7 !important;
+}
+
+.page-tools button {
+  background: var(--pv-card) !important;
+  color: var(--pv-jade-deep) !important;
+  border: 1px solid var(--pv-border-strong) !important;
+}
+
+.currency .game-icon {
+  color: #9a6c1a !important;
+}
+
+.model-preview-panel7 > summary,
+.combat-dossier7 > summary {
+  color: var(--pv-jade-deep) !important;
+  background: var(--pv-bg-soft) !important;
+  border-radius: 10px !important;
+  padding: 8px 12px !important;
+}
+
+/* Bond Combo (Hợp Kích Liên Chiêu) highlights in Formation / Prebattle UI */
+.team-effects .bond-combo-active {
+  background: linear-gradient(90deg, rgba(212, 154, 42, 0.16), rgba(168, 40, 32, 0.08));
+  border-left: 3px solid #a82820;
+  border-radius: 6px;
+  padding: 6px 10px;
+  color: #5a1812;
+  font-weight: 600;
+}
+.team-effects .bond-combo-hint {
+  background: rgba(29, 93, 59, 0.07);
+  border-left: 3px dashed #1d5d3b;
+  border-radius: 6px;
+  padding: 5px 10px;
+  color: #214e36;
+  font-size: 0.9em;
+  margin-top: 4px;
+}
+
+/* Equipment Overhaul: 4-Slot Enhancement, Stat Diff, Synthesis & Companion Relic */
+.gear-loadout-box {
+  background: linear-gradient(180deg, #fcf9f0, #f5edd9);
+  border: 1.5px solid rgba(184, 141, 68, 0.45);
+  border-radius: 12px;
+  padding: 14px;
+  margin: 12px 0;
+}
+.gear-section-title {
+  margin: 0 0 10px;
+  font-size: 1rem;
+  color: #1d5d3b;
+}
+.gear-slots-grid, .gear-comp-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 10px;
+}
+.gear-slot-card, .gear-comp-card {
+  background: #fffdf7;
+  border: 1px solid rgba(145, 114, 62, 0.32);
+  border-left: 3px solid var(--gear-color, #b88d44);
+  border-radius: 10px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.gear-slot-head {
+  font-weight: 700;
+  font-size: 0.86rem;
+  color: #1d5d3b;
+}
+.gear-slot-body {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.gear-slot-body img {
+  width: 46px;
+  height: 46px;
+  border-radius: 8px;
+  object-fit: cover;
+}
+.gear-slot-stats, .gear-comp-stat {
+  font-size: 0.78rem;
+  color: #4f4332;
+  margin: 2px 0 0;
+}
+.gear-enhance-btn, .gear-synth-btn {
+  background: linear-gradient(135deg, #b8892d, #986d1c) !important;
+  color: #fffdf7 !important;
+  border-color: #825b14 !important;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.gear-max-tag {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #a82820;
+}
+.gear-active-sets {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.gear-passive-4 {
+  background: linear-gradient(90deg, rgba(168, 40, 32, 0.1), rgba(184, 141, 68, 0.14));
+  border-left: 3px solid #a82820;
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: #5c1912;
+  margin: 0;
+}
+.gear-set-active {
+  font-size: 0.82rem;
+  color: #1d5d3b;
+  margin: 0;
+}
+.gear-quick-bar, .gear-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.gear-filter-bar select, .gear-comp-select {
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(145, 114, 62, 0.35);
+  background: #fffdf8;
+  color: #2c2419;
+  font-size: 0.84rem;
+}
+.gear-diff {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 4px 0;
+}
+.diff-up {
+  background: #e3f4ea;
+  color: #15623a;
+  font-weight: 700;
+  font-size: 0.75rem;
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+.diff-down {
+  background: #fbe6e4;
+  color: #a82820;
+  font-weight: 700;
+  font-size: 0.75rem;
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+.diff-same {
+  background: #efe7d5;
+  color: #6b5e4c;
+  font-size: 0.75rem;
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+.gear-companions-box {
+  background: #fbf8ef;
+  border: 1px solid rgba(145, 114, 62, 0.35);
+  border-radius: 12px;
+  padding: 10px 14px;
+  margin: 10px 0;
+}
+
+/* Dungeon Overhaul: Blessings Picker, Boss/Set Badges & Sweep */
+.dungeon-meta-tags, .dungeon-blessing-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 6px 0;
+}
+.dungeon-tag-set {
+  background: #e4f0e8;
+  color: #1d5d3b;
+  font-size: 0.76rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+.dungeon-tag-boss {
+  background: #fbe6e4;
+  color: #a82820;
+  font-size: 0.76rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+.dungeon-tag-ore, .dungeon-blessing-pill {
+  background: #f8ecd0;
+  color: #7c5814;
+  font-size: 0.76rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(184, 141, 68, 0.45);
+}
+.dungeon-blessing-picker {
+  background: linear-gradient(180deg, #fffdf5, #f6ebd1);
+  border: 1.5px solid #b8892d;
+  border-radius: 12px;
+  padding: 12px;
+  margin: 10px 0;
+}
+.dungeon-blessing-picker h3 {
+  margin: 0 0 8px;
+  font-size: 0.94rem;
+  color: #a82820;
+}
+.dungeon-blessing-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 8px;
+}
+.dungeon-blessing-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: left;
+  padding: 10px !important;
+  background: #fffdf8 !important;
+  border: 1px solid rgba(184, 141, 68, 0.55) !important;
+  border-radius: 10px !important;
+  color: #2c2419 !important;
+}
+.dungeon-blessing-card strong { color: #1d5d3b; font-size: 0.86rem; }
+.dungeon-blessing-card span { font-size: 0.77rem; color: #544736; line-height: 1.35; }
+.dungeon-sweep-btn {
+  background: linear-gradient(135deg, #1d5d3b, #14442b) !important;
+  color: #fffaf0 !important;
+  font-weight: 600;
+}
+
+/* Post-Battle MVP & Damage/Healing/Tanking Meter */
+.battle-summary-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 8px;
+}
+.battle-mvp-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  background: linear-gradient(90deg, #fff7e0, #f8e8be);
+  border: 1.5px solid #b8892d;
+  border-radius: 12px;
+  padding: 10px 14px;
+  box-shadow: 0 2px 8px rgba(145, 114, 62, 0.14);
+}
+.battle-mvp-crown, .battle-mvp-pill {
+  background: #a82820;
+  color: #fff8e8;
+  font-size: 0.74rem;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 999px;
+  letter-spacing: 0.3px;
+}
+.battle-mvp-name {
+  font-size: 1rem;
+  color: #2c2419;
+}
+.battle-mvp-metrics {
+  font-size: 0.82rem;
+  color: #5b4930;
+  font-weight: 600;
+  margin-left: auto;
+}
+.battle-meter-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+  gap: 12px;
+}
+.battle-meter-group {
+  background: #fbf8ef;
+  border: 1px solid rgba(145, 114, 62, 0.3);
+  border-radius: 12px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.battle-meter-title {
+  margin: 0;
+  font-size: 0.88rem;
+  color: #1d5d3b;
+  border-bottom: 1px solid rgba(145, 114, 62, 0.22);
+  padding-bottom: 4px;
+}
+.battle-meter-group.team-enemy .battle-meter-title {
+  color: #a82820;
+}
+.battle-meter-row {
+  background: #fffdf7;
+  border: 1px solid rgba(145, 114, 62, 0.2);
+  border-radius: 8px;
+  padding: 7px 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.battle-meter-row.is-mvp {
+  border-color: #b8892d;
+  background: linear-gradient(90deg, #fffdf4, #fcf4de);
+}
+.battle-meter-row.is-fallen {
+  opacity: 0.78;
+}
+.battle-meter-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+.battle-meter-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.84rem;
+  color: #2c2419;
+}
+.battle-fallen-pill {
+  background: #e6dfd0;
+  color: #6b5e4c;
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 999px;
+}
+.battle-meter-sub {
+  font-size: 0.74rem;
+  color: #6b5e4c;
+  font-weight: 600;
+}
+.battle-meter-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.meter-line {
+  display: grid;
+  grid-template-columns: 32px 1fr 56px;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.75rem;
+}
+.meter-label {
+  font-weight: 700;
+  color: #5a4c39;
+}
+.meter-track {
+  height: 8px;
+  background: rgba(145, 114, 62, 0.16);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.meter-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.25s ease-out;
+}
+.meter-fill.bar-dmg { background: linear-gradient(90deg, #c93b2b, #a82820); }
+.meter-fill.bar-heal { background: linear-gradient(90deg, #2ca378, #1d5d3b); }
+.meter-fill.bar-tank { background: linear-gradient(90deg, #dfb04b, #b8892d); }
+.meter-val {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  color: #2c2419;
+}
+.battle-raw-table {
+  font-size: 0.82rem;
+  color: #4f4332;
+}
+
+/* Dynamic dialogue facial expression frame & compact emotion pill */
+.classic-line .classic-portrait {
+  position: relative;
+  overflow: hidden;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.classic-line .classic-portrait[data-emotion="happy"] {
+  border-color: #2f8f5b !important;
+  box-shadow: 0 2px 10px rgba(47, 143, 91, 0.26) !important;
+}
+.classic-line .classic-portrait[data-emotion="angry"] {
+  border-color: #b83227 !important;
+  box-shadow: 0 2px 10px rgba(184, 50, 39, 0.3) !important;
+}
+.classic-line .classic-portrait[data-emotion="suspicious"] {
+  border-color: #b57a1e !important;
+  box-shadow: 0 2px 10px rgba(181, 122, 30, 0.26) !important;
+}
+.classic-line .classic-portrait[data-emotion="shocked"] {
+  border-color: #6b4ea8 !important;
+  box-shadow: 0 2px 10px rgba(107, 78, 168, 0.28) !important;
+}
+.classic-line .classic-portrait[data-emotion="devastated"] {
+  border-color: #4a6b82 !important;
+  box-shadow: 0 2px 10px rgba(74, 107, 130, 0.28) !important;
+}
+.classic-line .classic-portrait[data-emotion="determined"] {
+  border-color: var(--pv-gold) !important;
+}
+.classic-portrait .portrait-emotion-badge {
+  position: absolute;
+  left: 50%;
+  bottom: 3px;
+  transform: translateX(-50%);
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 0.62rem;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  color: #fdf9ef;
+  background: rgba(24, 19, 14, 0.78);
+  border: 1px solid rgba(255, 240, 200, 0.32);
+  pointer-events: none;
+}
+.classic-portrait[data-emotion="happy"] .portrait-emotion-badge { background: rgba(29, 93, 59, 0.88); }
+.classic-portrait[data-emotion="angry"] .portrait-emotion-badge { background: rgba(154, 34, 24, 0.9); }
+.classic-portrait[data-emotion="suspicious"] .portrait-emotion-badge { background: rgba(145, 92, 16, 0.9); }
+.classic-portrait[data-emotion="shocked"] .portrait-emotion-badge { background: rgba(84, 56, 138, 0.9); }
+.classic-portrait[data-emotion="devastated"] .portrait-emotion-badge { background: rgba(54, 78, 96, 0.9); }
+
+/* === Side Activities Upgrade Pack UI === */
+.side-activity-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.side-hero-banner {
+  position: relative;
+  border-radius: 12px;
+  overflow: hidden;
+  aspect-ratio: 16 / 6;
+  min-height: 118px;
+  border: 1px solid rgba(182, 146, 82, 0.45);
+  box-shadow: 0 4px 14px rgba(34, 24, 12, 0.16);
+}
+.side-hero-banner img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.side-hero-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 12px 14px;
+  background: linear-gradient(180deg, rgba(14, 18, 16, 0.08) 18%, rgba(16, 13, 9, 0.84) 100%);
+  color: #fdf8eb;
+}
+.side-hero-overlay strong {
+  font-size: 1.05rem;
+  line-height: 1.25;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.65);
+}
+.side-hero-overlay small {
+  font-size: 0.78rem;
+  color: rgba(252, 243, 222, 0.9);
+  margin-top: 2px;
+}
+.side-rule-banner {
+  background: rgba(182, 132, 48, 0.12);
+  border: 1px solid rgba(182, 132, 48, 0.42);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+.side-rule-banner strong {
+  display: block;
+  color: #7a4b0b;
+  margin-bottom: 2px;
+}
+.side-step-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.side-pill {
+  font-size: 0.76rem;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(120, 100, 70, 0.12);
+  color: #5b4c37;
+}
+.side-pill.done {
+  background: rgba(34, 118, 72, 0.16);
+  color: #1c5f3b;
+}
+.side-pill.active {
+  background: rgba(184, 52, 34, 0.16);
+  color: #8f2214;
+  border: 1px solid rgba(184, 52, 34, 0.35);
+}
+.side-event-box,
+.side-merchant-box {
+  background: rgba(255, 250, 238, 0.86);
+  border: 1px solid rgba(170, 140, 86, 0.38);
+  border-radius: 10px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.side-choice-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.side-choice-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  gap: 3px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  border: 1px solid rgba(155, 124, 72, 0.42);
+  background: #fbf6e8;
+}
+.side-choice-card strong { color: #2b2114; font-size: 0.9rem; }
+.side-choice-card span { color: #5b4d39; font-size: 0.78rem; font-weight: 400; }
+.side-milestone-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(122px, 1fr));
+  gap: 8px;
+}
+.side-milestone-card {
+  background: #faf5e7;
+  border: 1px solid rgba(164, 134, 80, 0.35);
+  border-radius: 9px;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: center;
+  text-align: center;
+}
+.side-milestone-card.ready {
+  border-color: #c2851c;
+  background: #fff7e0;
+}
+.side-milestone-card.claimed {
+  opacity: 0.76;
+}
+.side-card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+}
+.side-feature-card {
+  background: #fbf6e9;
+  border: 1px solid rgba(164, 134, 80, 0.36);
+  border-radius: 10px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.side-feature-card.is-active {
+  border-color: #257a4c;
+  box-shadow: 0 0 0 1px rgba(37, 122, 76, 0.22);
+}
+.side-feature-card.is-done {
+  opacity: 0.72;
+}
+.side-feature-card h3 {
+  margin: 0;
+  font-size: 0.94rem;
+}
+.side-kicker {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #7c5216;
+}
+.side-reward-line {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #1f5c3a;
+  margin: 0;
+}
+.side-tag-done {
+  display: inline-block;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #1f5c3a;
+}
+.side-btn-grid,
+.side-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.side-inline-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.side-select {
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(155, 124, 72, 0.48);
+  background: #fffdf7;
+  color: #2b2114;
+  font-size: 0.84rem;
+}
+.side-diff-row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 4px 0;
+}
+.side-diff-row button {
+  flex: 1 1 auto;
+  font-size: 0.78rem;
+  padding: 5px 8px;
+}
+
+.story-status-banner {
+  margin: 8px 0;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(176, 86, 42, 0.45);
+  background: linear-gradient(135deg, rgba(255, 244, 224, 0.96), rgba(246, 229, 200, 0.92));
+  color: #6b2b12;
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.story-bible-meta {
+  margin: 8px 0;
+  padding: 8px 10px;
+  border-left: 3px solid #9b6b2f;
+  background: rgba(249, 241, 224, 0.72);
+  border-radius: 0 8px 8px 0;
+  font-size: 0.83rem;
+}
+.story-bible-meta p {
+  margin: 4px 0;
+}

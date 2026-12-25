@@ -1,0 +1,133 @@
+/* Portrait dialogue inspired by classic tactical RPGs. */
+.has-classic-dialogue > .dialogue-scenery { display: none; }
+#dialogue-root.classic-dialogue {
+  max-width: 900px; margin-inline: auto; padding: 20px;
+  border: 1px solid #496c68; border-radius: 8px; background: #0a1c20;
+}
+#dialogue-root .classic-title { font-size: .85rem; color: #cabf9e; line-height: 1.7; margin: 0 0 16px; }
+.classic-scene {
+  height: clamp(180px, 30vh, 300px); position: relative;
+  background: linear-gradient(0deg, #07171de6, transparent 60%), url('./assets/images/jianghu-village.webp') center 50% / cover;
+  border: 1px solid #415d57; border-bottom: 0;
+}
+.classic-location { position: absolute; left: 16px; bottom: 18px; color: #f2ddb1; font: italic 1.2rem Georgia, serif; text-shadow: 0 2px 8px #000; }
+.classic-scene.modern-scene { height: 92px; }
+.hero-origin-preview { display:flex; align-items:center; gap:16px; margin:16px 0; }
+.hero-origin-preview > .portrait { flex:none; width:82px; height:110px; border-radius:8px; }
+.hero-origin-preview p { line-height:1.7; margin:0; }
+.start-fields:has(#start-sect-field[hidden]) { grid-template-columns:1fr; }
+.dialogue-choices .enrollment-choice { display:flex; align-items:center; gap:10px; text-align:left; font-size:14px; }
+.dialogue-choices .enrollment-copy { flex:1; min-width:0; line-height:1.6; }
+.dialogue-choices .enrollment-portrait { display:inline-block; width:54px; height:70px; flex:none; }
+.gear-results,.gear-inventory { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr)); gap:12px; margin:12px 0; }
+.gear-results { max-height:560px; overflow:auto; padding-right:6px; scrollbar-gutter:stable; overscroll-behavior:contain; }
+.gear-results:focus-visible { outline:2px solid #e7bd62; outline-offset:3px; }
+.gear-card { min-width:0; padding:14px; border:2px solid var(--gear-color,#9aa); border-radius:8px; background:#102b30; overflow-wrap:anywhere; }
+.gear-card h3 { margin:0 0 8px; font-size:1rem; }
+.gear-grade { display:block; color:var(--gear-color); font-weight:700; margin-top:6px; }
+.gear-card p { font-size:.85rem; line-height:1.7; }
+.gear-card button { width:100%; }
+.gear-set { color:#c9d9ad; }
+#chapter-boss-panel > button { display:block; width:100%; margin:8px 0; text-align:left; white-space:normal; }
+#dialogue-advance.classic-line {
+  display: grid; grid-template-columns: 86px minmax(0, 1fr); gap: 14px;
+  position: relative; width: 100%; min-height: 154px; padding: 14px;
+  border: 2px solid #79b9b8; border-radius: 3px;
+  background: linear-gradient(105deg, #16373c, #081d26 40%);
+  color: #edf5eb; box-shadow: inset 0 0 0 3px #213f48, 0 3px 0 #040f14;
+  text-align: left; cursor: pointer; white-space: normal;
+}
+#dialogue-advance:hover { border-color: #a4ddcf; transform: none; }
+.classic-line .classic-portrait {
+  display: block; width: 86px; height: 96px; min-width: 0; flex-shrink: 0;
+  border: 2px solid #7bb2af; border-radius: 2px;
+  background-color: #253f42; background-image: url('./assets/images/sect-portraits.webp');
+  background-size: 500% 100%; background-position: var(--portrait-x, 25%) center;
+  box-shadow: inset 0 0 0 2px #132c34;
+}
+.classic-line .portrait-symbol { background-image: none; display: grid; place-items: center; color: #a0c6b9; }
+.portrait-symbol svg { width: 40px; height: 40px; }
+.classic-copy { display: block; min-width: 0; padding: 0 12px 14px 0; }
+.classic-speaker {
+  display: block; margin: -3px 0 12px; padding: 0 0 6px;
+  border-bottom: 1px solid #629e9c80; color: #b6e1d2; font-size: .86rem; font-weight: 600;
+}
+.classic-text { display: block; font-size: 1rem; line-height: 1.8; font-weight: 400; overflow-wrap: anywhere; }
+.classic-indicator { position: absolute; right: 14px; bottom: 8px; color: #8cd6c8; font-size: 1.1rem; }
+.classic-controls { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 14px; }
+.classic-controls button { min-height: 44px; min-width: 82px; font-size: .8rem; }
+.classic-step { color: #9abbb0; font-size: .75rem; font-variant-numeric: tabular-nums; }
+.classic-role { display: block; color: #a5c5b7; font-size: .72rem; line-height: 1.5; margin: -6px 0 10px; font-weight: 400; }
+.classic-goal { color: #dfd6b6; padding: 10px 12px; border-left: 2px solid #c4ac70; background: #163238; font-size: .82rem; line-height: 1.7; }
+.classic-recap { margin: 12px 0; font-size: .8rem; color: #becfc2; }
+.classic-recap summary { cursor: pointer; padding: 8px 0; min-height: 44px; }
+.classic-recap p { line-height: 1.8; }
+.story-cast-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 16px; }
+.story-cast-card { padding: 16px; border: 1px solid #4d7168; border-radius: 12px; background: #0c252b; }
+.story-cast-card .story-cast-portrait { display: block; width: 100%; height: 180px; border-radius: 8px; margin-bottom: 14px; background-position: center 18%; }
+.story-cast-card p { font-size: .82rem; line-height: 1.8; }
+.ending-dialogue-line { display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: 14px; padding: 14px; margin: 18px 0; background: #0e2d33; border: 1px solid #658e83; border-radius: 8px; }
+.ending-dialogue-line .classic-portrait { width: 62px; height: 76px; border: 1px solid #7bb2af; border-radius: 4px; }
+.ending-dialogue-line p { margin: 8px 0 0; }
+.classic-back { margin-top: 16px; min-height: 44px; font-size: .8rem; }
+.classic-note { margin: 20px 0 0; line-height: 1.8; }
+.classic-dialogue .dialogue-choices { margin-top: 20px; }
+@media (max-width: 420px) {
+  #dialogue-root.classic-dialogue { padding: 12px; }
+  .classic-scene { height: 180px; }
+  #dialogue-advance.classic-line { grid-template-columns: 62px minmax(0, 1fr); gap: 10px; padding: 12px; min-height: 174px; }
+  .classic-line .classic-portrait { width: 62px; height: 76px; }
+  .classic-text { font-size: .9rem; line-height: 1.8; }
+  .classic-speaker { font-size: .78rem; }
+  .classic-copy { padding-right: 0; }
+}
+.save-notice {
+  position: sticky; top: 0; z-index: 40; margin: 8px auto; padding: 12px 16px;
+  width: min(100% - 24px, 800px); border: 1px solid #dfae65; border-radius: 12px;
+  color: #fff1d6; background: #392c1a; box-shadow: 0 5px 25px #0007;
+}
+.save-notice p { margin: 0 0 8px; line-height: 1.6; overflow-wrap: anywhere; }
+.save-notice > div { display: flex; flex-wrap: wrap; gap: 8px; }
+.save-notice button { min-height: 44px; font-size: .8rem; }
+/* Reading tools and journey controls share the compact classic dialogue layout. */
+.reader-tools { display:flex; flex-wrap:wrap; align-items:start; gap:1rem; margin-top:1rem; }
+.reader-tools label { display:flex; align-items:center; gap:.5rem; }
+.reader-history { flex:1; min-width:12rem; }
+.reader-history ol { max-height:18rem; overflow:auto; padding-left:1.5rem; }
+.reader-history li { margin:.6rem 0; line-height:1.6; overflow-wrap:anywhere; }
+.loadout-row { display:flex; flex-wrap:wrap; gap:.5rem; margin:.65rem 0; }
+.loadout-row input { min-width:8rem; max-width:100%; flex:1; }
+.bond-card > .portrait { width:64px; height:80px; float:left; margin-right:1rem; }
+.bond-card > button { display:block; width:100%; text-align:left; margin:.5rem 0; }
+.bond-modes { display:flex; gap:.5rem; flex-wrap:wrap; }
+.battle-warnings { padding:.7rem; color:#ffe0a1; border:1px solid #d9b16b; background:#192b2e; line-height:1.6; }
+.battle-toolbar > .battle-warnings { flex:1 0 100%; width:100%; min-width:0; grid-column:1 / -1; order:2; }
+#battle-clock { white-space:nowrap; }
+@media (max-width:640px) { .battle-toolbar > .battle-warnings { grid-area:3 / 1 / 4 / -1; } }
+#battle-advice { padding:.6rem; background:#102b31; }
+#battle-advice li { margin:.5rem 0; line-height:1.5; }
+.battle-unit-card > [data-focus] { grid-column:1 / -1; width:100%; min-width:0; }
+.casebook-tabs { display:flex; gap:.5rem; flex-wrap:wrap; margin:1rem 0; }
+.casebook-tabs button { background:#14353a; }
+.casebook-tabs button[aria-pressed="true"] { border-color:#d6bc7a; background:#655d3866; color:#ffe3a3; }
+#world-tabs button { flex:0 0 auto; min-height:44px; }
+.casebook-tabs + input { width:100%; margin-bottom:1rem; }
+.case-entry,.case-person,.case-relation { margin-bottom:1rem; overflow-wrap:anywhere; }
+.case-person > .portrait,.case-relation > .portrait { width:60px; height:74px; vertical-align:middle; margin-right:.7rem; }
+.case-relation { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; }
+.case-relation p { flex-basis:100%; }
+.case-person-modal { width:min(620px,calc(100% - 24px)); max-height:85vh; overflow:auto; padding:1rem; color:#edf2de; background:#122d30; border:1px solid #b7a471; border-radius:8px; }
+.case-person-modal::backdrop { background:#041517cc; }
+.case-person-modal > .portrait { width:70px; height:86px; float:left; margin-right:1rem; }
+.case-person-modal article { clear:both; border-top:1px solid #49665c; padding:.7rem 0; }
+.battle-brief { margin:1rem 0; padding:.8rem; border:1px solid #568c84; border-radius:6px; }
+.brief-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr)); gap:.7rem; margin-top:.7rem; }
+.brief-enemy { padding:.65rem; background:#143035; border:1px solid #48645d; border-radius:6px; min-width:0; }
+.brief-enemy > .portrait { width:46px; height:56px; float:left; margin-right:.6rem; }
+.brief-enemy strong,.brief-enemy small { display:block; }
+.brief-enemy p { clear:both; font-size:.85rem; line-height:1.6; }
+.battle-unit-card > .unit-intent { grid-column:1 / -1; margin:.3rem 0; padding:.4rem; background:#102f32; color:#ffe1a4; font-size:.75rem; overflow-wrap:anywhere; }
+.mission-status { margin-bottom:1rem; border-color:#d9b16b; }
+.mission-status h2 { font-size:1rem; margin:0 0 .5rem; }
+.mission-status progress { width:100%; height:16px; accent-color:#c8b06b; }
+.mission-status p { line-height:1.6; }

@@ -1,0 +1,1061 @@
+@charset "UTF-8";
+/*
+ * Đại Việt Kỳ Hiệp Truyện — Hệ thống Bố cục Toàn Màn Hình Dọc (Tối ưu S26 Ultra / Mobile) & Màn Hình Ngang (Adaptive)
+ * - Mặc định: data-layout="portrait" phủ đầy 100% màn hình điện thoại, gọn gàng, hạn chế tối đa cuộn trang.
+ * - Khi chuyển ngang: data-layout="landscape" tái cấu trúc toàn bộ UI sang dạng đa cột, thanh điều hướng cột trái, sàn đấu 16:9.
+ */
+
+/* Hide legacy nagging orientation banner */
+#orientation-tip {
+  display: none !important;
+}
+
+/* Ensure all portraits & story scenes preserve background-image crisply */
+.portrait,
+.classic-portrait,
+.card-portrait,
+.hud-portrait,
+.camp-hero-art {
+  background-repeat: no-repeat !important;
+}
+.classic-scene {
+  background-size: cover !important;
+  background-position: center !important;
+  background-repeat: no-repeat !important;
+}
+
+/* Header 1-tap layout toggle button (clean, zero icon overlap) */
+.layout-toggle-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 4px !important;
+  min-width: 56px !important;
+  width: auto !important;
+  height: 36px !important;
+  padding: 0 8px !important;
+  font-size: 0.74rem !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.01em;
+  white-space: nowrap !important;
+  flex-shrink: 0 !important;
+  overflow: hidden;
+}
+.layout-toggle-btn .layout-toggle-icon {
+  display: inline-block;
+  width: 11px;
+  height: 15px;
+  border: 2px solid currentColor;
+  border-radius: 2.5px;
+  position: relative;
+  flex-shrink: 0;
+  transition: transform 0.2s ease;
+}
+.layout-toggle-btn .layout-toggle-icon::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 1.5px;
+  width: 3.5px;
+  height: 1.5px;
+  border-radius: 99px;
+  background: currentColor;
+  transform: translateX(-50%);
+}
+.layout-toggle-btn[data-layout="landscape"] .layout-toggle-icon {
+  transform: rotate(90deg);
+}
+
+/* Settings segmented layout picker */
+.layout-mode-picker {
+  margin: 10px 0;
+  padding: 10px;
+  border-radius: 12px;
+  border: 1px solid var(--pv-border, #d5c59f);
+  background: var(--pv-bg-soft, #faf6ea);
+}
+.layout-mode-picker > .layout-picker-title {
+  display: block;
+  font-weight: 800;
+  font-size: 0.84rem;
+  color: var(--pv-jade-deep, #14432a);
+  margin-bottom: 6px;
+}
+.layout-mode-buttons {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.layout-mode-buttons button {
+  min-height: 36px;
+  padding: 6px 4px !important;
+  font-size: 0.76rem !important;
+}
+.layout-mode-buttons button[aria-pressed="true"],
+.layout-mode-buttons button.is-active {
+  background: linear-gradient(180deg, var(--pv-jade, #1d5d3b), var(--pv-jade-deep, #14432a)) !important;
+  color: #fffdf7 !important;
+  border-color: var(--pv-jade-deep, #14432a) !important;
+  box-shadow: 0 3px 10px rgba(20, 67, 42, 0.22) !important;
+}
+#layout-mode-status {
+  margin: 6px 0 0;
+  font-size: 0.76rem;
+  color: var(--pv-ink-muted, #6b5e4c);
+}
+
+/* ==========================================================================
+   1. PORTRAIT MODE (DEFAULT — FULL-SCREEN MOBILE / S26 ULTRA, MINIMAL SCROLL)
+   ========================================================================== */
+html[data-layout="portrait"] body {
+  max-width: 540px;
+  width: 100%;
+  margin: 0 auto !important;
+  min-height: 100dvh;
+  padding-bottom: calc(60px + env(safe-area-inset-bottom, 0px)) !important;
+  box-shadow: 0 0 36px rgba(42, 33, 18, 0.14);
+  border-left: 1px solid rgba(188, 165, 116, 0.4);
+  border-right: 1px solid rgba(188, 165, 116, 0.4);
+  position: relative;
+  overflow-x: hidden;
+}
+
+/* Edge-to-edge 100% full screen on phones (including S26 Ultra & big phablets up to 600px) */
+@media (max-width: 600px) {
+  html[data-layout="portrait"] body {
+    max-width: 100% !important;
+    border-left: none !important;
+    border-right: none !important;
+    box-shadow: none !important;
+  }
+}
+
+/* Compact 1-row top header (~48px) */
+html[data-layout="portrait"] .app-header {
+  max-width: 100% !important;
+  width: 100% !important;
+  margin: 0 !important;
+  padding: 5px 8px !important;
+  gap: 6px !important;
+  min-height: 46px !important;
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 40 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  flex-wrap: nowrap !important;
+}
+
+html[data-layout="portrait"] .brand {
+  gap: 0 !important;
+  flex-shrink: 0 !important;
+}
+
+html[data-layout="portrait"] .brand-seal {
+  width: 34px !important;
+  height: 34px !important;
+  font-size: 0.62rem !important;
+  line-height: 1.05 !important;
+  padding: 2px !important;
+}
+
+html[data-layout="portrait"] .brand-sub {
+  display: none !important;
+}
+
+html[data-layout="portrait"] .hero-hud {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  padding: 3px 8px 3px 4px !important;
+  gap: 6px !important;
+  display: flex !important;
+  align-items: center !important;
+  height: 36px !important;
+  overflow: hidden !important;
+}
+
+html[data-layout="portrait"] .hero-hud .hud-portrait {
+  width: 28px !important;
+  height: 28px !important;
+  flex-shrink: 0 !important;
+  border-radius: 50% !important;
+}
+
+html[data-layout="portrait"] .hero-hud > div,
+html[data-layout="portrait"] .hero-hud span {
+  line-height: 1.15 !important;
+  font-size: 0.72rem !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+
+html[data-layout="portrait"] .hero-hud small,
+html[data-layout="portrait"] .hero-hud p {
+  margin: 0 !important;
+  padding: 0 !important;
+  line-height: 1.1 !important;
+  font-size: 0.65rem !important;
+}
+
+html[data-layout="portrait"] .header-actions {
+  display: flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  flex-shrink: 0 !important;
+}
+
+html[data-layout="portrait"] .currency {
+  padding: 4px 7px !important;
+  font-size: 0.72rem !important;
+  height: 34px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 3px !important;
+  white-space: nowrap !important;
+}
+
+html[data-layout="portrait"] .icon-button:not(.layout-toggle-btn) {
+  width: 34px !important;
+  height: 34px !important;
+  min-width: 34px !important;
+  padding: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+html[data-layout="portrait"] .layout-toggle-btn {
+  height: 34px !important;
+  min-width: 52px !important;
+  padding: 0 7px !important;
+  font-size: 0.7rem !important;
+}
+
+/* Full-bleed tight main container */
+html[data-layout="portrait"] #app-main {
+  max-width: 100% !important;
+  width: 100% !important;
+  margin: 0 !important;
+  padding: 6px 8px 14px !important;
+}
+
+/* Hide redundant floating quick-action bar in Portrait mode (saves 64px vertical height & avoids overlapping nav!) */
+html[data-layout="portrait"] .quick-action-bar {
+  display: none !important;
+}
+
+/* Compact Bottom 5-Tab Navigation Bar (~54px) */
+html[data-layout="portrait"] .main-nav {
+  position: fixed !important;
+  top: auto !important;
+  bottom: 0 !important;
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+  width: 100% !important;
+  max-width: 540px !important;
+  margin: 0 !important;
+  border-radius: 12px 12px 0 0 !important;
+  padding: 4px 4px calc(4px + env(safe-area-inset-bottom, 0px)) !important;
+  display: grid !important;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+  gap: 3px !important;
+  z-index: 50 !important;
+}
+
+@media (max-width: 600px) {
+  html[data-layout="portrait"] .main-nav {
+    max-width: 100% !important;
+    left: 0 !important;
+    transform: none !important;
+  }
+}
+
+html[data-layout="portrait"] .main-nav[hidden] {
+  display: none !important;
+}
+
+html[data-layout="portrait"] .main-nav button {
+  flex-direction: column !important;
+  gap: 1px !important;
+  padding: 4px 2px !important;
+  min-height: 46px !important;
+  font-size: 0.68rem !important;
+  border-radius: 8px !important;
+}
+
+html[data-layout="portrait"] .main-nav button .game-icon {
+  width: 18px !important;
+  height: 18px !important;
+}
+
+/* Compact Global Panels, Headings & Footer in Portrait */
+html[data-layout="portrait"] .panel,
+html[data-layout="portrait"] .save-panel,
+html[data-layout="portrait"] .activity-card,
+html[data-layout="portrait"] .quest-feature,
+html[data-layout="portrait"] .gacha-panel,
+html[data-layout="portrait"] .formation-panel {
+  padding: 10px !important;
+  margin-bottom: 8px !important;
+  border-radius: 12px !important;
+}
+
+html[data-layout="portrait"] .section-heading {
+  margin: 2px 0 6px !important;
+  padding: 0 2px !important;
+}
+
+html[data-layout="portrait"] .section-heading h1 {
+  font-size: 1.18rem !important;
+  margin: 2px 0 !important;
+  line-height: 1.2 !important;
+}
+
+html[data-layout="portrait"] .section-heading .eyebrow {
+  font-size: 0.66rem !important;
+  margin: 0 !important;
+}
+
+html[data-layout="portrait"] .app-footer {
+  display: none !important;
+}
+
+/* --- Portrait Viewport-Fitted Camp (1-screen fit, zero wasted space) --- */
+html[data-layout="portrait"] #view-camp .camp-scene {
+  min-height: calc(100dvh - 120px) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  padding: 10px !important;
+}
+
+html[data-layout="portrait"] #view-camp .scene-copy {
+  padding: 10px 12px !important;
+}
+
+html[data-layout="portrait"] #view-camp .scene-copy h1 {
+  font-size: 1.35rem !important;
+  margin: 4px 0 !important;
+}
+
+html[data-layout="portrait"] #view-camp .scene-copy p {
+  font-size: 0.82rem !important;
+  margin: 3px 0 !important;
+}
+
+html[data-layout="portrait"] #view-camp .camp-hero-art {
+  width: 136px !important;
+  height: 164px !important;
+  margin: 0 auto !important;
+}
+
+html[data-layout="portrait"] #view-camp .quest-feature {
+  margin: 0 !important;
+  padding: 10px 12px !important;
+}
+
+/* --- Portrait Viewport-Fitted Dialogue / Story (1-screen fit on S26 Ultra!) --- */
+html[data-layout="portrait"] #view-dialogue:not([hidden]) {
+  display: flex !important;
+  flex-direction: column !important;
+  min-height: calc(100dvh - 116px) !important;
+  gap: 6px !important;
+}
+
+html[data-layout="portrait"] #view-dialogue .dialogue-scenery {
+  display: none !important;
+}
+
+html[data-layout="portrait"] #view-dialogue #dialogue-root {
+  flex: 1 1 auto !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: space-between !important;
+  padding: 10px !important;
+  margin: 0 !important;
+  gap: 8px !important;
+}
+
+html[data-layout="portrait"] #view-dialogue .classic-scene {
+  min-height: 170px !important;
+  height: 26dvh !important;
+  max-height: 240px !important;
+  border-radius: 12px !important;
+  margin: 0 !important;
+}
+
+html[data-layout="portrait"] #view-dialogue .classic-line,
+html[data-layout="portrait"] #view-dialogue #dialogue-advance.classic-line {
+  padding: 10px !important;
+  gap: 10px !important;
+  margin: 0 !important;
+}
+
+html[data-layout="portrait"] #view-dialogue .classic-portrait {
+  width: 74px !important;
+  height: 92px !important;
+  flex-shrink: 0 !important;
+}
+
+html[data-layout="portrait"] #view-dialogue .classic-text {
+  font-size: 0.92rem !important;
+  line-height: 1.48 !important;
+}
+
+/* --- Portrait Viewport-Fitted Battle --- */
+html[data-layout="portrait"] #view-battle:not([hidden]) {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 6px !important;
+}
+
+html[data-layout="portrait"] #view-battle .battle-heading {
+  display: flex !important;
+  align-items: baseline !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  margin: 0 !important;
+}
+
+html[data-layout="portrait"] #view-battle .battle-toolbar {
+  padding: 4px !important;
+  gap: 4px !important;
+  margin: 0 !important;
+}
+
+html[data-layout="portrait"] #view-battle .battle-toolbar button {
+  padding: 5px 8px !important;
+  font-size: 0.74rem !important;
+  min-height: 32px !important;
+}
+
+html[data-layout="portrait"] #view-battle #game-canvas {
+  width: 100% !important;
+  max-height: 56dvh !important;
+  object-fit: contain;
+}
+
+html[data-layout="portrait"] #view-battle > .hint {
+  font-size: 0.7rem !important;
+  margin: 0 !important;
+  line-height: 1.25 !important;
+}
+
+html[data-layout="portrait"] #view-battle .battle-unit-list {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 5px !important;
+}
+
+/* --- Portrait Compact Companion & Recruit Cards (4 cards visible on S26 Ultra) --- */
+html[data-layout="portrait"] .filter-chips {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  overflow-x: auto !important;
+  gap: 5px !important;
+  padding-bottom: 4px !important;
+  margin-bottom: 6px !important;
+  -webkit-overflow-scrolling: touch;
+}
+
+html[data-layout="portrait"] .filter-chips button {
+  flex: 0 0 auto !important;
+  padding: 5px 10px !important;
+  font-size: 0.74rem !important;
+  min-height: 32px !important;
+  white-space: nowrap !important;
+}
+
+html[data-layout="portrait"] .card-grid,
+html[data-layout="portrait"] #skill-tree {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+}
+
+html[data-layout="portrait"] .card-grid .card-portrait,
+html[data-layout="portrait"] .roster-card .card-portrait {
+  height: 122px !important;
+  aspect-ratio: auto !important;
+  background-size: cover !important;
+  background-position: center 16% !important;
+}
+
+html[data-layout="portrait"] .roster-card,
+html[data-layout="portrait"] .card-grid > article {
+  padding: 8px !important;
+  gap: 4px !important;
+}
+
+html[data-layout="portrait"] .roster-card h3,
+html[data-layout="portrait"] .card-grid h3 {
+  font-size: 0.92rem !important;
+  margin: 2px 0 !important;
+}
+
+html[data-layout="portrait"] .roster-card p,
+html[data-layout="portrait"] .card-grid p {
+  font-size: 0.74rem !important;
+  line-height: 1.3 !important;
+  margin: 2px 0 !important;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+html[data-layout="portrait"] .card-grid button {
+  padding: 5px 8px !important;
+  font-size: 0.72rem !important;
+  min-height: 30px !important;
+}
+
+/* ==========================================================================
+   2. LANDSCAPE MODE (CHẾ ĐỘ MÀN HÌNH NGANG — ĐA CỘT & SÀN ĐẤU 16:9)
+   ========================================================================== */
+html[data-layout="landscape"] body {
+  max-width: none !important;
+  margin: 0 !important;
+  padding-bottom: 16px !important;
+  min-height: 100dvh;
+}
+
+/* Fixed Left Jade Navigation Rail */
+html[data-layout="landscape"] .main-nav {
+  position: fixed !important;
+  top: 0 !important;
+  left: 0 !important;
+  bottom: 0 !important;
+  right: auto !important;
+  transform: none !important;
+  width: 78px !important;
+  max-width: 78px !important;
+  margin: 0 !important;
+  padding: 10px 5px !important;
+  border-radius: 0 12px 12px 0 !important;
+  border-top: none !important;
+  border-bottom: none !important;
+  border-right: 2px solid #d7ba78 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  z-index: 55 !important;
+}
+
+html[data-layout="landscape"] .main-nav[hidden] {
+  display: none !important;
+}
+
+html[data-layout="landscape"] .main-nav button {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 3px !important;
+  width: 100% !important;
+  min-height: 52px !important;
+  padding: 6px 3px !important;
+  font-size: 0.7rem !important;
+  border-radius: 9px !important;
+  border: 1px solid transparent !important;
+  text-align: center !important;
+}
+
+html[data-layout="landscape"][data-nav-visible="true"] .app-header,
+html[data-layout="landscape"][data-nav-visible="true"] #app-main,
+html[data-layout="landscape"][data-nav-visible="true"] .app-footer {
+  margin-left: 78px !important;
+  width: calc(100% - 78px) !important;
+}
+
+html[data-layout="landscape"] .app-header {
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 40 !important;
+  padding: 5px 14px !important;
+  min-height: 46px !important;
+}
+
+html[data-layout="landscape"] #app-main {
+  max-width: 1380px !important;
+  padding: 8px 14px 28px !important;
+}
+
+html[data-layout="landscape"] .quick-action-bar {
+  display: none !important;
+}
+
+html[data-layout="landscape"] .app-footer {
+  display: none !important;
+}
+
+/* --- Title View: 2-Column Heroic Split --- */
+html[data-layout="landscape"] #view-title:not([hidden]) {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1.05fr) minmax(300px, 0.95fr) !important;
+  gap: 18px !important;
+  align-items: center !important;
+  min-height: calc(100dvh - 80px);
+}
+
+/* --- Camp View: 2-Column Diorama --- */
+html[data-layout="landscape"] #view-camp .camp-scene {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1.05fr) minmax(300px, 0.95fr) !important;
+  grid-template-rows: auto 1fr !important;
+  gap: 12px 16px !important;
+  align-items: center !important;
+  min-height: calc(100dvh - 82px);
+}
+
+html[data-layout="landscape"] #view-camp .scene-top {
+  grid-column: 1 / -1 !important;
+}
+
+html[data-layout="landscape"] #view-camp .scene-copy {
+  grid-column: 1 !important;
+}
+
+html[data-layout="landscape"] #view-camp .quest-feature {
+  grid-column: 2 !important;
+  margin: 0 !important;
+}
+
+/* --- Dialogue / Story View: 2-Column Visual Novel Layout --- */
+html[data-layout="landscape"] #view-dialogue:not([hidden]) {
+  display: grid !important;
+  grid-template-columns: minmax(260px, 0.9fr) minmax(0, 1.25fr) !important;
+  gap: 14px !important;
+  align-items: stretch !important;
+}
+
+html[data-layout="landscape"] #view-dialogue .dialogue-scenery {
+  min-height: min(440px, calc(100dvh - 86px)) !important;
+  height: 100% !important;
+  margin: 0 !important;
+  border-radius: 12px !important;
+}
+
+html[data-layout="landscape"] #view-dialogue #dialogue-root {
+  margin: 0 !important;
+  max-height: calc(100dvh - 86px);
+  overflow-y: auto;
+}
+
+/* --- Battle View: 2-Column Widescreen 16:9 Combat Cockpit --- */
+html[data-layout="landscape"] #view-battle:not([hidden]) {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1.65fr) minmax(240px, 0.85fr) !important;
+  grid-template-areas:
+    "heading toolbar"
+    "effects effects"
+    "phases phases"
+    "result result"
+    "arena units"
+    "hint units"
+    "inspect log" !important;
+  gap: 6px 12px !important;
+  align-items: start !important;
+}
+
+html[data-layout="landscape"] #view-battle .battle-heading {
+  grid-area: heading !important;
+  margin: 0 !important;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+html[data-layout="landscape"] #view-battle .battle-heading h1 {
+  font-size: 1.05rem !important;
+  margin: 0 !important;
+}
+
+html[data-layout="landscape"] #view-battle .battle-toolbar {
+  grid-area: toolbar !important;
+  margin: 0 !important;
+  justify-content: flex-end !important;
+  flex-wrap: wrap !important;
+  gap: 5px !important;
+}
+
+html[data-layout="landscape"] #view-battle #battle-team-effects {
+  grid-area: effects !important;
+}
+
+html[data-layout="landscape"] #view-battle #boss-phase-hud {
+  grid-area: phases !important;
+}
+
+html[data-layout="landscape"] #view-battle #battle-result-panel {
+  grid-area: result !important;
+}
+
+html[data-layout="landscape"] #view-battle .battle-arena {
+  grid-area: arena !important;
+  margin: 0 !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+html[data-layout="landscape"] #view-battle #game-canvas {
+  width: 100% !important;
+  max-height: calc(100dvh - 135px) !important;
+  object-fit: contain;
+}
+
+html[data-layout="landscape"] #view-battle > .hint {
+  grid-area: hint !important;
+  margin: 0 !important;
+  font-size: 0.72rem !important;
+}
+
+html[data-layout="landscape"] #view-battle #battle-unit-list {
+  grid-area: units !important;
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 5px !important;
+  max-height: calc(100dvh - 135px);
+  overflow-y: auto;
+  padding-right: 2px;
+  align-content: start;
+}
+
+html[data-layout="landscape"] #view-battle #unit-inspect {
+  grid-area: inspect !important;
+  margin: 0 !important;
+}
+
+html[data-layout="landscape"] #view-battle > details {
+  grid-area: log !important;
+  margin: 0 !important;
+}
+
+/* --- Roster, Profile, Dungeons, Tavern in Landscape --- */
+html[data-layout="landscape"] #view-roster .card-grid {
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)) !important;
+}
+
+html[data-layout="landscape"] #view-profile:not([hidden]) {
+  display: grid !important;
+  grid-template-columns: minmax(260px, 0.85fr) minmax(0, 1.35fr) !important;
+  gap: 14px !important;
+  align-items: start !important;
+}
+
+html[data-layout="landscape"] #view-profile #profile-hero {
+  position: sticky;
+  top: 56px;
+}
+
+html[data-layout="landscape"] #view-profile .gear-inventory,
+html[data-layout="landscape"] #view-profile #skill-tree {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+}
+
+html[data-layout="landscape"] #view-dungeons #dungeon-root,
+html[data-layout="landscape"] #view-dungeons .dungeon-list {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)) !important;
+  gap: 10px !important;
+}
+
+html[data-layout="landscape"] #view-tavern .shop-items {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+}
+
+/* --- Short Landscape Phones (e.g. S26 Ultra rotated sideways) --- */
+@media (max-height: 520px) {
+  html[data-layout="landscape"] .main-nav {
+    width: 64px !important;
+    max-width: 64px !important;
+    padding: 4px 3px !important;
+    gap: 3px !important;
+  }
+  html[data-layout="landscape"] .main-nav button {
+    min-height: 44px !important;
+    padding: 4px 2px !important;
+    font-size: 0.64rem !important;
+  }
+  html[data-layout="landscape"][data-nav-visible="true"] .app-header,
+  html[data-layout="landscape"][data-nav-visible="true"] #app-main {
+    margin-left: 64px !important;
+    width: calc(100% - 64px) !important;
+  }
+  html[data-layout="landscape"] .app-header {
+    min-height: 40px !important;
+    padding: 3px 8px !important;
+  }
+  html[data-layout="landscape"] #app-main {
+    padding: 6px 10px 18px !important;
+  }
+  html[data-layout="landscape"] #view-battle:not([hidden]) {
+    grid-template-columns: minmax(0, 1.5fr) minmax(210px, 0.85fr) !important;
+  }
+  html[data-layout="landscape"] #view-battle #game-canvas {
+    max-height: calc(100dvh - 104px) !important;
+  }
+  html[data-layout="landscape"] #view-battle #battle-unit-list {
+    grid-template-columns: 1fr !important;
+    max-height: calc(100dvh - 104px);
+  }
+}
+
+/* ==========================================================================
+   3. ULTRA-COMPACT POST-BATTLE SUMMARY (FITS IN 1 MOBILE SCREEN)
+   ========================================================================== */
+#battle-result-panel {
+  padding: 10px 12px !important;
+  gap: 6px !important;
+}
+#battle-result-panel .result-emblem {
+  display: none !important;
+}
+#battle-result-panel .eyebrow {
+  font-size: 0.66rem !important;
+  margin: 0 !important;
+}
+#battle-result-panel h2#battle-result {
+  font-size: 1.12rem !important;
+  margin: 2px 0 !important;
+}
+#battle-result-panel #battle-rewards {
+  font-size: 0.78rem !important;
+  margin: 0 0 4px !important;
+  line-height: 1.3 !important;
+}
+.battle-summary-wrap.compact-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 4px 0 6px;
+}
+.battle-mvp-banner.compact-mvp {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 6px !important;
+  padding: 6px 8px !important;
+  margin: 0 !important;
+  border-radius: 8px !important;
+  font-size: 0.76rem !important;
+}
+.battle-mvp-banner.compact-mvp .battle-mvp-crown {
+  padding: 2px 6px !important;
+  font-size: 0.68rem !important;
+}
+.battle-mvp-banner.compact-mvp .battle-mvp-name {
+  font-size: 0.84rem !important;
+}
+.battle-mvp-banner.compact-mvp .battle-mvp-metrics {
+  font-size: 0.72rem !important;
+  margin-left: auto;
+}
+.bsum-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+}
+.bsum-tab-btn {
+  min-height: 28px !important;
+  padding: 4px 6px !important;
+  font-size: 0.72rem !important;
+  border-radius: 8px !important;
+}
+.bsum-tab-btn.is-active {
+  background: var(--pv-jade, #1d5d3b) !important;
+  color: #fffdf7 !important;
+  border-color: var(--pv-jade-deep, #14432a) !important;
+}
+.battle-meter-columns.compact-cols {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+}
+.battle-meter-columns.compact-cols .battle-meter-group {
+  padding: 6px 8px !important;
+  border-radius: 8px !important;
+  background: var(--pv-bg-soft, #faf6ea);
+  border: 1px solid var(--pv-border, #d5c59f);
+}
+.battle-meter-columns.compact-cols .battle-meter-title {
+  font-size: 0.72rem !important;
+  margin: 0 0 4px !important;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--pv-jade-deep, #14432a) !important;
+}
+.battle-meter-columns.compact-cols .team-enemy .battle-meter-title {
+  color: var(--pv-crimson, #a82820) !important;
+}
+.bsum-unit-row {
+  margin-bottom: 4px;
+}
+.bsum-unit-row:last-child {
+  margin-bottom: 0;
+}
+.bsum-unit-row.is-fallen {
+  opacity: 0.62;
+}
+.bsum-unit-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px;
+  font-size: 0.7rem;
+  line-height: 1.2;
+  margin-bottom: 2px;
+}
+.bsum-unit-name {
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.bsum-unit-row.is-mvp .bsum-unit-name {
+  color: #9e6b12 !important;
+}
+.bsum-unit-val {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  flex-shrink: 0;
+  color: var(--pv-ink-soft, #43392e);
+}
+.battle-meter-columns.compact-cols .meter-track {
+  height: 5px !important;
+  border-radius: 99px !important;
+  background: rgba(184, 141, 68, 0.2) !important;
+  overflow: hidden;
+}
+.battle-meter-columns.compact-cols .meter-fill {
+  height: 100% !important;
+  border-radius: 99px !important;
+}
+.battle-meter-columns.compact-cols .bar-dmg { background: #c2352a !important; }
+.battle-meter-columns.compact-cols .bar-tank { background: #b88d44 !important; }
+.battle-meter-columns.compact-cols .bar-heal { background: #1d5d3b !important; }
+.battle-raw-table summary {
+  font-size: 0.74rem !important;
+  padding: 4px 0 !important;
+}
+
+/* 12-Pose (4x3) Model Preview Controls in Character Dossier */
+.model-controls7.grid-12 {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 5px !important;
+  padding: 0 8px !important;
+}
+.model-controls7.grid-12 button {
+  min-height: 34px !important;
+  padding: 4px 3px !important;
+  font-size: 0.72rem !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.model-controls7 button.is-active {
+  background: var(--pv-jade, #1d5d3b) !important;
+  color: #fffdf7 !important;
+  border-color: var(--pv-jade-deep, #14432a) !important;
+}
+@media (max-width: 420px) {
+  .model-controls7.grid-12 {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+}
+
+/* ==========================================================================
+   4. CLEAN SCIENTIFIC HERO STAT LEDGER (TÚI ĐỒ) & CRISP TAVERN ARTWORK
+   ========================================================================== */
+.tavern-image-card .tavern-image-art,
+.world-image-card .tavern-image-art {
+  opacity: 1 !important;
+  filter: none !important;
+}
+
+/* Compact Hero Banner in Profile / Túi đồ */
+#profile-hero.profile-hero {
+  padding: 10px 12px !important;
+  gap: 8px 10px !important;
+}
+#profile-hero.profile-hero > .portrait {
+  width: 68px !important;
+  height: 88px !important;
+  border-radius: 10px !important;
+}
+#profile-hero .profile-info h1 {
+  font-size: 1.18rem !important;
+  margin: 2px 0 !important;
+}
+#profile-hero .hero-top-stats {
+  margin-top: 4px !important;
+  padding-top: 8px !important;
+}
+#profile-hero .hero-top-stat-heading {
+  margin-bottom: 6px !important;
+}
+#profile-hero .hero-top-stat-heading strong {
+  font-size: 0.74rem !important;
+  color: var(--pv-jade-deep, #14432a) !important;
+}
+#profile-hero .hero-top-stat-heading span {
+  font-size: 0.66rem !important;
+}
+
+/* Scientific 2-column horizontal stat ledger (cuts height by >60%) */
+#profile-hero .hero-top-stat-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 4px 6px !important;
+}
+#profile-hero .hero-top-stat {
+  border-radius: 7px !important;
+  border: 1px solid var(--pv-border, #d5c59f) !important;
+  background: var(--pv-bg-soft, #faf6ea) !important;
+  margin: 0 !important;
+}
+#profile-hero .hero-top-stat > summary {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 6px !important;
+  padding: 5px 8px !important;
+  min-height: 28px !important;
+}
+#profile-hero .hero-top-stat-name {
+  font-size: 0.7rem !important;
+  font-weight: 600 !important;
+  color: var(--pv-ink-muted, #6b5e4c) !important;
+  line-height: 1.2 !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#profile-hero .hero-top-stat-value {
+  font-size: 0.78rem !important;
+  font-weight: 800 !important;
+  color: var(--pv-jade-deep, #14432a) !important;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+#profile-hero .hero-top-stat[open] {
+  grid-column: 1 / -1 !important;
+  border-color: var(--pv-jade, #1d5d3b) !important;
+  background: #fffdf7 !important;
+}
+#profile-hero .hero-top-stat-sources {
+  padding: 4px 8px 6px !important;
+}
+#profile-hero .hero-top-stat-source {
+  font-size: 0.7rem !important;
+  margin: 2px 0 !important;
+}
