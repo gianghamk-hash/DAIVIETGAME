@@ -1,89 +1,98 @@
 /**
- * DAIVIETGAME v0.5.0 — Full-Screen Vertical 2D Top-Down Overworld Engine
- * Supports compact per-episode scenes (9:16 Film Set, 9:16 Forge, plus tightly bounded Tây Bắc stages)
- * with smooth camera clamping, scene-specific ambient FX, and 16 hand-painted chibi sprites.
+ * DAIVIETGAME v2.4.0 — Full-Screen Vertical 2D Top-Down Overworld Engine
+ * Wave 3: Dedicated Side-Activity Chibi NPCs placed across all 5 main regions + Ch.6–7
+ * (Bầu Cua, Lò Rèn, Chú Tễu/Vòng Quay, Ngũ Đại Chưởng Môn/Tâm Pháp, Sổ Án & Đồ Giám,
+ *  Lão Ngư/Câu Cá, Mê Cung Mật Khố, Đài Boss Tuần) + Đại Bản Đồ Thế Giới Đại Việt.
  */
 import { SceneDirector, SCENES } from './SceneDirector.js';
 import { ALL_CHIBI_KEYS, heroCostumeForChapter, regionForChapter } from './EpisodeMapDirector.js';
 
 export const SCENE_FACILITIES = {
+  // Vùng 1 · Quán Rồng Lửa & Tây Bắc (Ch.1): Bầu Cua & Quán Trà, Lò Rèn, Vòng Quay Chú Tễu
   inn: [
-    { id: 'fac_tavern', name: 'Quán Trà Rồng Lửa', badge: 'QUÁN TRỌ', cta: 'Vào Quán Trà · Đồng đội', action: 'view:tavern', color: '#f59e0b', x: 300, y: 415 },
-    { id: 'fac_forge', name: 'Bàn Rèn Dã Chiến', badge: 'LÒ RÈN', cta: 'Mở Lò Rèn · Trang bị', action: 'view:equipment', color: '#fb923c', x: 760, y: 505 },
-    { id: 'fac_board', name: 'Bia Cáo Thị Bí Cảnh', badge: 'BÍ CẢNH', cta: 'Xem Bia Nhiệm Vụ · Bí cảnh', action: 'view:dungeons', color: '#38bdf8', x: 205, y: 745 },
+    { id: 'npc_baucua', sprite: 'quan_chu', name: 'Quán Chủ · Bầu Cua', badge: 'BẦU CUA', cta: 'Gặp Quán Chủ · Sới Bầu Cua & Quán Trà', action: 'view:baucua', color: '#f59e0b', x: 300, y: 415 },
+    { id: 'npc_forge', sprite: 'tho_bay', name: 'Thợ Bảy · Lò Rèn', badge: 'LÒ RÈN', cta: 'Gặp Thợ Bảy · Rèn & Trang Bị 6 Ô', action: 'view:equipment', color: '#fb923c', x: 760, y: 505 },
+    { id: 'npc_gacha', sprite: 'chu_teu', name: 'Chú Tễu · Vòng Quay', badge: 'VÒNG QUAY', cta: 'Gặp Chú Tễu · Vòng Quay Rối Nước', action: 'view:gacha', color: '#38bdf8', x: 205, y: 745 },
     { id: 'fac_portal', name: 'Cổng Ra Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 815, y: 745 },
   ],
   arena: [
-    { id: 'fac_board', name: 'Bia Cáo Thị Ngũ Viện', badge: 'BÍ CẢNH', cta: 'Xem Bia Nhiệm Vụ · Bí cảnh', action: 'view:dungeons', color: '#38bdf8', x: 1045, y: 410 },
-    { id: 'fac_tavern', name: 'Trà Quán Bên Sân', badge: 'QUÁN TRỌ', cta: 'Vào Quán Trà · Đồng đội', action: 'view:tavern', color: '#f59e0b', x: 1595, y: 415 },
+    { id: 'npc_sect', sprite: 'son_quan', name: 'Sơn Quân · Tâm Pháp', badge: 'TÂM PHÁP', cta: 'Gặp Chưởng Môn · Ngũ Đại Tâm Pháp', action: 'view:sect_master', color: '#34d399', x: 1045, y: 410 },
+    { id: 'npc_baucua', sprite: 'quan_chu', name: 'Quán Chủ · Bầu Cua', badge: 'BẦU CUA', cta: 'Gặp Quán Chủ · Sới Bầu Cua & Quán Trà', action: 'view:baucua', color: '#f59e0b', x: 1595, y: 415 },
     { id: 'fac_portal', name: 'Cổng Ra Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 1055, y: 785 },
   ],
   forge: [
-    { id: 'fac_forge', name: 'Lò Rèn Thợ Bảy', badge: 'TRANG BỊ', cta: 'Mở Lò Rèn · Trang bị', action: 'view:equipment', color: '#fb923c', x: 470, y: 600 },
+    { id: 'npc_forge', sprite: 'tho_bay', name: 'Thợ Bảy · Lò Rèn', badge: 'LÒ RÈN', cta: 'Gặp Thợ Bảy · Rèn & Trang Bị 6 Ô', action: 'view:equipment', color: '#fb923c', x: 470, y: 600 },
     { id: 'fac_portal', name: 'Cổng Ra Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 185, y: 1085 },
   ],
   bamboo: [
-    { id: 'fac_board', name: 'Bia Lịch Luyện', badge: 'BÍ CẢNH', cta: 'Xem Bia Nhiệm Vụ · Bí cảnh', action: 'view:dungeons', color: '#38bdf8', x: 1365, y: 175 },
+    { id: 'npc_maze', sprite: 'van_khach', name: 'Vân Khách · Mê Cung', badge: 'MÊ CUNG', cta: 'Gặp Vân Khách · Thám Hiểm Mê Cung', action: 'view:maze', color: '#38bdf8', x: 1365, y: 175 },
     { id: 'fac_portal', name: 'Cổng Ra Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 1750, y: 380 },
   ],
   east_pass: [
-    { id: 'fac_board', name: 'Bia Lối Núi Đông', badge: 'BÍ CẢNH', cta: 'Xem Bia Nhiệm Vụ · Bí cảnh', action: 'view:dungeons', color: '#38bdf8', x: 1275, y: 740 },
+    { id: 'npc_boss', sprite: 'thiet_giap_linh', name: 'Tướng Quân · Boss Tuần', badge: 'BOSS TUẦN', cta: 'Mở Đài Khiêu Chiến Boss Tuần', action: 'view:weekly_boss', color: '#f87171', x: 1275, y: 740 },
     { id: 'fac_portal', name: 'Cổng Ra Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 1775, y: 785 },
   ],
+  // Vùng 2 · Ngũ Đại Võ Viện & Thất Sơn (Ch.2–5): Ngũ Đại Chưởng Môn (Tâm Pháp), Thợ Bảy (Lò Rèn), Vũ Bình (Sổ Án & Đồ Giám)
   region2: [
-    { id: 'fac_tavern', name: 'Trà Đình Ngũ Viện', badge: 'QUÁN TRỌ', cta: 'Vào Quán Trà · Đồng đội', action: 'view:tavern', color: '#f59e0b', x: 205, y: 500 },
-    { id: 'fac_forge', name: 'Giá Binh Khí Võ Viện', badge: 'LÒ RÈN', cta: 'Mở Lò Rèn · Trang bị', action: 'view:equipment', color: '#fb923c', x: 565, y: 560 },
-    { id: 'fac_board', name: 'Bia Thử Thách Thất Sơn', badge: 'BÍ CẢNH', cta: 'Xem Bia Nhiệm Vụ · Bí cảnh', action: 'view:dungeons', color: '#38bdf8', x: 225, y: 980 },
+    { id: 'npc_sect', sprite: 'son_quan', name: 'Sơn Quân · Ngũ Viện', badge: 'TÂM PHÁP', cta: 'Gặp Chưởng Môn · Ngũ Đại Tâm Pháp', action: 'view:sect_master', color: '#34d399', x: 205, y: 500 },
+    { id: 'npc_forge', sprite: 'tho_bay', name: 'Thợ Bảy · Lò Rèn', badge: 'LÒ RÈN', cta: 'Gặp Thợ Bảy · Rèn & Trang Bị 6 Ô', action: 'view:equipment', color: '#fb923c', x: 565, y: 560 },
+    { id: 'npc_codex', sprite: 'vu_binh', name: 'Vũ Bình · Sổ Án', badge: 'SỔ ÁN', cta: 'Gặp Sứ Giả Vũ Bình · Sổ Án & Đồ Giám', action: 'view:codex', color: '#38bdf8', x: 225, y: 980 },
     { id: 'fac_portal', name: 'Cổng Ra Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 565, y: 1030 },
   ],
+  // Vùng 3 · Kinh Thành Thăng Long (Ch.6–9): Chú Tễu (Vòng Quay Gacha), Quán Chủ (Bầu Cua), Vũ Bình (Sổ Án)
   region3: [
-    { id: 'fac_tavern', name: 'Trà Lầu Thăng Long', badge: 'QUÁN TRỌ', cta: 'Vào Quán Trà · Đồng đội', action: 'view:tavern', color: '#f59e0b', x: 515, y: 635 },
-    { id: 'fac_forge', name: 'Hiệu Rèn Phố Cổ', badge: 'LÒ RÈN', cta: 'Mở Lò Rèn · Trang bị', action: 'view:equipment', color: '#fb923c', x: 225, y: 425 },
-    { id: 'fac_board', name: 'Bảng Cáo Thị Kinh Thành', badge: 'BÍ CẢNH', cta: 'Xem Bia Nhiệm Vụ · Bí cảnh', action: 'view:dungeons', color: '#38bdf8', x: 195, y: 845 },
-    { id: 'fac_portal', name: 'Bến Thuyền Dịch Chuyển', badge: 'ĐI NHANH', cta: 'Mở Cổng Dịch Chuyển', action: 'portal', color: '#a78bfa', x: 425, y: 920 },
+    { id: 'npc_gacha', sprite: 'chu_teu', name: 'Chú Tễu · Vòng Quay', badge: 'VÒNG QUAY', cta: 'Gặp Chú Tễu · Vòng Quay Rối Nước', action: 'view:gacha', color: '#fbbf24', x: 515, y: 635 },
+    { id: 'npc_baucua', sprite: 'quan_chu', name: 'Quán Chủ · Bầu Cua', badge: 'BẦU CUA', cta: 'Gặp Quán Chủ · Sới Bầu Cua & Quán Trà', action: 'view:baucua', color: '#f59e0b', x: 225, y: 425 },
+    { id: 'npc_codex', sprite: 'vu_binh', name: 'Sứ Giả · Sổ Án', badge: 'SỔ ÁN', cta: 'Gặp Sứ Giả · Sổ Án & Đồ Giám', action: 'view:codex', color: '#38bdf8', x: 195, y: 845 },
+    { id: 'fac_portal', name: 'Bến Thuyền Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 425, y: 920 },
   ],
+  // Vùng 4 · Sông Hồng & Đèo Hải Vân (Ch.10–14): Lão Ngư Bàu Rách (Câu Cá), Vân Khách (Mê Cung), Thợ Bảy (Lò Rèn)
   region4: [
-    { id: 'fac_tavern', name: 'Trạm Dừng Chân Đèo', badge: 'QUÁN TRỌ', cta: 'Vào Quán Trà · Đồng đội', action: 'view:tavern', color: '#f59e0b', x: 475, y: 525 },
-    { id: 'fac_forge', name: 'Kho Quân Nhu Vạn Lợi', badge: 'LÒ RÈN', cta: 'Mở Lò Rèn · Trang bị', action: 'view:equipment', color: '#fb923c', x: 235, y: 640 },
-    { id: 'fac_board', name: 'Bia Cảnh Báo Đèo Hải Vân', badge: 'BÍ CẢNH', cta: 'Xem Bia Nhiệm Vụ · Bí cảnh', action: 'view:dungeons', color: '#38bdf8', x: 245, y: 1065 },
-    { id: 'fac_portal', name: 'Bến Đá Dịch Chuyển', badge: 'ĐI NHANH', cta: 'Mở Cổng Dịch Chuyển', action: 'portal', color: '#a78bfa', x: 530, y: 950 },
+    { id: 'npc_fishing', sprite: 'bau_rach', name: 'Lão Ngư · Câu Cá', badge: 'CÂU CÁ', cta: 'Gặp Lão Ngư · Câu Cá Sông Hồng', action: 'view:fishing', color: '#38bdf8', x: 475, y: 525 },
+    { id: 'npc_maze', sprite: 'van_khach', name: 'Vân Khách · Mê Cung', badge: 'MÊ CUNG', cta: 'Gặp Vân Khách · Mê Cung Mật Khố', action: 'view:maze', color: '#c084fc', x: 235, y: 640 },
+    { id: 'npc_forge', sprite: 'tho_bay', name: 'Thợ Bảy · Quân Nhu', badge: 'LÒ RÈN', cta: 'Gặp Thợ Bảy · Rèn & Trang Bị 6 Ô', action: 'view:equipment', color: '#fb923c', x: 245, y: 1065 },
+    { id: 'fac_portal', name: 'Bến Đá Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 530, y: 950 },
   ],
+  // Vùng 5 · Biên Ải & Thiết Giáp Quân (Ch.15–19): Tướng Thiết Giáp (Boss Tuần), Liên Sư (Tâm Pháp), Thợ Bảy (Lò Rèn)
   region5: [
-    { id: 'fac_forge', name: 'Lò Rèn Quân Khí', badge: 'LÒ RÈN', cta: 'Mở Lò Rèn · Trang bị', action: 'view:equipment', color: '#fb923c', x: 265, y: 550 },
-    { id: 'fac_tavern', name: 'Trướng Nghỉ Binh Sĩ', badge: 'QUÁN TRỌ', cta: 'Vào Quán Trà · Đồng đội', action: 'view:tavern', color: '#f59e0b', x: 570, y: 500 },
-    { id: 'fac_board', name: 'Quân Lệnh Biên Ải', badge: 'BÍ CẢNH', cta: 'Xem Bia Nhiệm Vụ · Bí cảnh', action: 'view:dungeons', color: '#38bdf8', x: 205, y: 965 },
+    { id: 'npc_forge', sprite: 'tho_bay', name: 'Thợ Bảy · Quân Khí', badge: 'LÒ RÈN', cta: 'Gặp Thợ Bảy · Rèn & Trang Bị 6 Ô', action: 'view:equipment', color: '#fb923c', x: 265, y: 550 },
+    { id: 'npc_sect', sprite: 'lien_su', name: 'Liên Sư · Tâm Pháp', badge: 'TÂM PHÁP', cta: 'Gặp Chưởng Môn · Ngũ Đại Tâm Pháp', action: 'view:sect_master', color: '#34d399', x: 570, y: 500 },
+    { id: 'npc_boss', sprite: 'thiet_giap_linh', name: 'Tướng Quân · Boss Tuần', badge: 'BOSS TUẦN', cta: 'Mở Đài Khiêu Chiến Boss Tuần', action: 'view:weekly_boss', color: '#f87171', x: 205, y: 965 },
     { id: 'fac_portal', name: 'Cổng Ra Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 575, y: 1055 },
   ],
+  // Vùng 6 · Hẻm Núi Đỏ Chi Lăng (Ch.20–22)
   region6: [
-    { id: 'fac_forge', name: 'Xe Quân Khí Dã Chiến', badge: 'LÒ RÈN', cta: 'Mở Lò Rèn · Trang bị', action: 'view:equipment', color: '#fb923c', x: 235, y: 630 },
-    { id: 'fac_board', name: 'Bia Chiến Trường Chi Lăng', badge: 'BÍ CẢNH', cta: 'Xem Bia Nhiệm Vụ · Bí cảnh', action: 'view:dungeons', color: '#38bdf8', x: 515, y: 895 },
+    { id: 'npc_maze', sprite: 'dao_tinh', name: 'Đạo Tĩnh · Mê Cung', badge: 'MÊ CUNG', cta: 'Gặp Đạo Tĩnh · Thám Hiểm Mê Cung', action: 'view:maze', color: '#c084fc', x: 235, y: 630 },
+    { id: 'npc_boss', sprite: 'thiet_giap_linh', name: 'Tướng Quân · Boss Tuần', badge: 'BOSS TUẦN', cta: 'Mở Đài Khiêu Chiến Boss Tuần', action: 'view:weekly_boss', color: '#f87171', x: 515, y: 895 },
     { id: 'fac_portal', name: 'Cổng Ra Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 245, y: 1110 },
   ],
+  // Vùng 7 · Đỉnh Tây Bắc Trăng Máu (Ch.23–28)
   region7: [
-    { id: 'fac_tavern', name: 'Điểm Tụ Nghĩa Đỉnh Núi', badge: 'QUÁN TRỌ', cta: 'Vào Quán Trà · Đồng đội', action: 'view:tavern', color: '#f59e0b', x: 225, y: 495 },
-    { id: 'fac_forge', name: 'Đài Tôi Luyện Thần Binh', badge: 'LÒ RÈN', cta: 'Mở Lò Rèn · Trang bị', action: 'view:equipment', color: '#fb923c', x: 530, y: 495 },
-    { id: 'fac_board', name: 'Thạch Bi Huyết Nguyệt', badge: 'BÍ CẢNH', cta: 'Xem Bia Nhiệm Vụ · Bí cảnh', action: 'view:dungeons', color: '#38bdf8', x: 225, y: 890 },
+    { id: 'npc_codex', sprite: 'huyen_co_tu', name: 'Huyền Cơ · Sổ Án', badge: 'SỔ ÁN', cta: 'Gặp Huyền Cơ Tử · Sổ Án & Đồ Giám', action: 'view:codex', color: '#38bdf8', x: 225, y: 495 },
+    { id: 'npc_forge', sprite: 'tho_bay', name: 'Thợ Bảy · Thần Binh', badge: 'LÒ RÈN', cta: 'Gặp Thợ Bảy · Rèn & Trang Bị 6 Ô', action: 'view:equipment', color: '#fb923c', x: 530, y: 495 },
+    { id: 'npc_boss', sprite: 'thiet_giap_linh', name: 'Đài Boss Huyết Nguyệt', badge: 'BOSS TUẦN', cta: 'Mở Đài Khiêu Chiến Boss Tuần', action: 'view:weekly_boss', color: '#f87171', x: 225, y: 890 },
     { id: 'fac_portal', name: 'Cổng Ra Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 530, y: 890 },
   ],
+  // Đại Bản Đồ Thế Giới Đại Việt (7 Cổng Vùng kèm gợi ý NPC hoạt động phụ)
   world: [
-    { id: 'gate_r1', name: 'Quán Rồng Lửa · Tây Bắc', badge: 'VÙNG 1 · CH.1', cta: 'Vào Vùng 1 · Quán Rồng Lửa', action: 'enter:inn', regionId: 'inn', color: '#f59e0b', x: 238, y: 1632 },
-    { id: 'gate_r2', name: 'Ngũ Đại Võ Viện · Thất Sơn', badge: 'VÙNG 2 · CH.2–5', cta: 'Vào Vùng 2 · Ngũ Đại Võ Viện', action: 'enter:region2', regionId: 'region2', color: '#34d399', x: 778, y: 1594 },
-    { id: 'gate_r3', name: 'Kinh Thành Thăng Long', badge: 'VÙNG 3 · CH.6–9', cta: 'Vào Vùng 3 · Thăng Long', action: 'enter:region3', regionId: 'region3', color: '#fbbf24', x: 454, y: 1190 },
-    { id: 'gate_r4', name: 'Sông Hồng & Đèo Hải Vân', badge: 'VÙNG 4 · CH.10–14', cta: 'Vào Vùng 4 · Đèo Hải Vân', action: 'enter:region4', regionId: 'region4', color: '#38bdf8', x: 864, y: 1075 },
-    { id: 'gate_r5', name: 'Biên Ải · Thiết Giáp Quân', badge: 'VÙNG 5 · CH.15–19', cta: 'Vào Vùng 5 · Doanh Trại Biên Ải', action: 'enter:region5', regionId: 'region5', color: '#fb923c', x: 292, y: 710 },
-    { id: 'gate_r6', name: 'Hẻm Núi Đỏ Chi Lăng', badge: 'VÙNG 6 · CH.20–22', cta: 'Vào Vùng 6 · Hẻm Núi Đỏ', action: 'enter:region6', regionId: 'region6', color: '#f87171', x: 734, y: 538 },
-    { id: 'gate_r7', name: 'Đỉnh Tây Bắc Huyết Nguyệt', badge: 'VÙNG 7 · CH.23–28', cta: 'Vào Vùng 7 · Đỉnh Tây Bắc', action: 'enter:region7', regionId: 'region7', color: '#c084fc', x: 400, y: 250 },
+    { id: 'gate_r1', name: 'Quán Rồng Lửa · Bầu Cua · Vòng Quay', badge: 'VÙNG 1 · CH.1', cta: 'Vào Vùng 1 (Bầu Cua · Lò Rèn · Chú Tễu)', action: 'enter:inn', regionId: 'inn', color: '#f59e0b', x: 238, y: 1632 },
+    { id: 'gate_r2', name: 'Ngũ Đại Võ Viện · Tâm Pháp · Sổ Án', badge: 'VÙNG 2 · CH.2–5', cta: 'Vào Vùng 2 (Chưởng Môn · Lò Rèn · Sổ Án)', action: 'enter:region2', regionId: 'region2', color: '#34d399', x: 778, y: 1594 },
+    { id: 'gate_r3', name: 'Kinh Thành Thăng Long · Chú Tễu', badge: 'VÙNG 3 · CH.6–9', cta: 'Vào Vùng 3 (Vòng Quay · Bầu Cua · Sổ Án)', action: 'enter:region3', regionId: 'region3', color: '#fbbf24', x: 454, y: 1190 },
+    { id: 'gate_r4', name: 'Sông Hồng & Đèo · Câu Cá · Mê Cung', badge: 'VÙNG 4 · CH.10–14', cta: 'Vào Vùng 4 (Lão Ngư Câu Cá · Mê Cung)', action: 'enter:region4', regionId: 'region4', color: '#38bdf8', x: 864, y: 1075 },
+    { id: 'gate_r5', name: 'Biên Ải · Boss Tuần · Lò Rèn', badge: 'VÙNG 5 · CH.15–19', cta: 'Vào Vùng 5 (Boss Tuần · Tâm Pháp · Lò Rèn)', action: 'enter:region5', regionId: 'region5', color: '#fb923c', x: 292, y: 710 },
+    { id: 'gate_r6', name: 'Hẻm Núi Đỏ · Mê Cung · Boss Tuần', badge: 'VÙNG 6 · CH.20–22', cta: 'Vào Vùng 6 (Mê Cung · Boss Tuần)', action: 'enter:region6', regionId: 'region6', color: '#f87171', x: 734, y: 538 },
+    { id: 'gate_r7', name: 'Đỉnh Tây Bắc · Sổ Án · Boss Tuần', badge: 'VÙNG 7 · CH.23–28', cta: 'Vào Vùng 7 (Huyền Cơ · Thần Binh · Boss)', action: 'enter:region7', regionId: 'region7', color: '#c084fc', x: 400, y: 250 },
   ],
   dynamic: [
-    { id: 'fac_tavern', name: 'Quán Trà Dừng Chân', badge: 'QUÁN TRỌ', cta: 'Vào Quán Trà · Đồng đội', action: 'view:tavern', color: '#f59e0b', x: 225, y: 365 },
-    { id: 'fac_forge', name: 'Lò Rèn Dã Chiến', badge: 'LÒ RÈN', cta: 'Mở Lò Rèn · Trang bị', action: 'view:equipment', color: '#fb923c', x: 735, y: 365 },
-    { id: 'fac_board', name: 'Bia Nhiệm Vụ', badge: 'BÍ CẢNH', cta: 'Xem Bia Nhiệm Vụ · Bí cảnh', action: 'view:dungeons', color: '#38bdf8', x: 225, y: 755 },
+    { id: 'npc_baucua', sprite: 'quan_chu', name: 'Quán Chủ · Bầu Cua', badge: 'BẦU CUA', cta: 'Gặp Quán Chủ · Sới Bầu Cua & Quán Trà', action: 'view:baucua', color: '#f59e0b', x: 225, y: 365 },
+    { id: 'npc_forge', sprite: 'tho_bay', name: 'Thợ Bảy · Lò Rèn', badge: 'LÒ RÈN', cta: 'Gặp Thợ Bảy · Rèn & Trang Bị 6 Ô', action: 'view:equipment', color: '#fb923c', x: 735, y: 365 },
+    { id: 'npc_codex', sprite: 'vu_binh', name: 'Vũ Bình · Sổ Án', badge: 'SỔ ÁN', cta: 'Gặp Sứ Giả · Sổ Án & Đồ Giám', action: 'view:codex', color: '#38bdf8', x: 225, y: 755 },
     { id: 'fac_portal', name: 'Cổng Ra Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 735, y: 755 },
   ],
   free_roam: [
-    { id: 'fac_tavern', name: 'Quán Trà Rồng Lửa', badge: 'QUÁN TRỌ', cta: 'Vào Quán Trà · Đồng đội', action: 'view:tavern', color: '#f59e0b', x: 300, y: 415 },
-    { id: 'fac_forge', name: 'Bàn Rèn Dã Chiến', badge: 'LÒ RÈN', cta: 'Mở Lò Rèn · Trang bị', action: 'view:equipment', color: '#fb923c', x: 760, y: 505 },
-    { id: 'fac_board', name: 'Bia Cáo Thị Bí Cảnh', badge: 'BÍ CẢNH', cta: 'Xem Bia Nhiệm Vụ · Bí cảnh', action: 'view:dungeons', color: '#38bdf8', x: 205, y: 745 },
+    { id: 'npc_baucua', sprite: 'quan_chu', name: 'Quán Chủ · Bầu Cua', badge: 'BẦU CUA', cta: 'Gặp Quán Chủ · Sới Bầu Cua & Quán Trà', action: 'view:baucua', color: '#f59e0b', x: 300, y: 415 },
+    { id: 'npc_forge', sprite: 'tho_bay', name: 'Thợ Bảy · Lò Rèn', badge: 'LÒ RÈN', cta: 'Gặp Thợ Bảy · Rèn & Trang Bị 6 Ô', action: 'view:equipment', color: '#fb923c', x: 760, y: 505 },
+    { id: 'npc_gacha', sprite: 'chu_teu', name: 'Chú Tễu · Vòng Quay', badge: 'VÒNG QUAY', cta: 'Gặp Chú Tễu · Vòng Quay Rối Nước', action: 'view:gacha', color: '#38bdf8', x: 205, y: 745 },
     { id: 'fac_portal', name: 'Cổng Ra Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 815, y: 745 },
   ],
 };
@@ -124,7 +133,6 @@ export class OverworldEngine {
     this.playerTrail = [];
     this.freeTravelSceneId = null;
 
-    // Multi-scene map cache
     this._mapUrls = {
       ch1: './assets/images/maps/map_ch1.webp',
       filmset: './assets/images/maps/map_ch1_filmset.webp',
@@ -408,7 +416,7 @@ export class OverworldEngine {
     const b = this.getActiveScene().bounds;
     this.player.target = {
       x: Math.max(b.minX + 6, Math.min(b.maxX - 6, fac.x)),
-      y: Math.max(b.minY + 6, Math.min(b.maxY - 6, fac.y + 18)),
+      y: Math.max(b.minY + 6, Math.min(b.maxY - 6, fac.y + 24)),
       interactId: null,
       propId: null,
       facilityId: fac.id,
@@ -420,8 +428,11 @@ export class OverworldEngine {
     const sc = SCENES[sceneId];
     if (!sc) return false;
     this.director.scene = sc;
+    this.director.actors = [];
+    this.director.props = [];
+    this.director.triggerZone = null;
     this.director.sceneFade = 0.85;
-    this.director.sceneBanner = { text: sc.label, sub: 'Dịch chuyển nhanh · Giang Hồ Sống', t: 0, dur: 2.0 };
+    this.director.sceneBanner = { text: sc.label, sub: 'Tự do khám phá · Gặp NPC Hoạt Động Phụ', t: 0, dur: 2.0 };
     const b = sc.bounds;
     this.player.x = (b.minX + b.maxX) * 0.5;
     this.player.y = b.minY + (b.maxY - b.minY) * 0.62;
@@ -452,9 +463,9 @@ export class OverworldEngine {
     this.director.sceneFade = 0.72;
     this.director.sceneBanner = {
       text: 'Đại Bản Đồ Thế Giới Đại Việt',
-      sub: 'Tự do đi bộ hoặc chạm địa danh để vào từng vùng',
+      sub: 'Chọn vùng để gặp NPC Bầu Cua, Lò Rèn, Câu Cá, Mê Cung, Boss Tuần',
       t: 0,
-      dur: 2.3,
+      dur: 2.4,
     };
 
     this.player.x = gate ? gate.x : 454;
@@ -481,7 +492,7 @@ export class OverworldEngine {
     }
     for (const fac of this.getActiveFacilities()) {
       const d = Math.hypot(this.player.x - fac.x, this.player.y - fac.y);
-      if (d < Math.min(bestD, 96)) { bestD = d; best = { kind: 'facility', item: fac }; }
+      if (d < Math.min(bestD, 102)) { bestD = d; best = { kind: 'facility', item: fac }; }
     }
     return best;
   }
@@ -530,7 +541,7 @@ export class OverworldEngine {
       if (hitNpc) { this.walkToNpc(hitNpc.id); return; }
       const hitProp = this.director.props.find((p) => Math.hypot(w.x - p.x, w.y - p.y) < 54);
       if (hitProp) { this.walkToProp(hitProp); return; }
-      const hitFac = this.getActiveFacilities().find((f) => Math.hypot(w.x - f.x, w.y - (f.y - 12)) < 54);
+      const hitFac = this.getActiveFacilities().find((f) => Math.hypot(w.x - f.x, w.y - (f.sprite ? f.y - 28 : f.y - 12)) < 60);
       if (hitFac) { this.walkToFacility(hitFac); return; }
       const b = this.getActiveScene().bounds;
       this.player.target = {
@@ -582,7 +593,7 @@ export class OverworldEngine {
         const tx = this.player.target.x - this.player.x;
         const ty = this.player.target.y - this.player.y;
         const dist = Math.hypot(tx, ty);
-        if (dist < 12) {
+        if (dist < 14) {
           const { interactId, propId, facilityId } = this.player.target;
           this.player.target = null;
           if (interactId) {
@@ -616,7 +627,6 @@ export class OverworldEngine {
         this.player.walkPhase = 0;
       }
 
-      // Record breadcrumb trail & move companion followers smoothly behind Trần Phong
       const lastPt = this.playerTrail[0];
       if (!lastPt || Math.hypot(this.player.x - lastPt.x, this.player.y - lastPt.y) >= 6) {
         this.playerTrail.unshift({ x: this.player.x, y: this.player.y, facingX: this.player.facingX });
@@ -695,6 +705,7 @@ export class OverworldEngine {
       spriteKey, name, scale = 1, facingX = 1, walkPhase = 0,
       isPlayer = false, marker = null, now = 0,
       z = 0, alpha = 1, alert = null, knocked = false, isEnemy = false, speaking = false,
+      activityBadge = null, badgeColor = '#f59e0b',
     } = opts;
     if (alpha <= 0.02) return;
     const ctx = this.ctx;
@@ -736,21 +747,41 @@ export class OverworldEngine {
     if (name && alpha > 0.35) {
       ctx.save();
       ctx.globalAlpha = alpha;
-      ctx.font = '700 12px Inter, system-ui, sans-serif';
+      ctx.font = '700 11.5px Inter, system-ui, sans-serif';
       const tw = ctx.measureText(name).width;
       const ny = y - targetH - z - 8;
-      ctx.fillStyle = 'rgba(20, 14, 10, 0.84)';
+      ctx.fillStyle = 'rgba(20, 14, 10, 0.86)';
       ctx.beginPath();
       if (ctx.roundRect) ctx.roundRect(x - tw / 2 - 7, ny - 10, tw + 14, 19, 9);
       else ctx.rect(x - tw / 2 - 7, ny - 10, tw + 14, 19);
       ctx.fill();
-      ctx.strokeStyle = speaking ? '#7bf0d4' : isPlayer ? '#f4c96b' : (isEnemy || marker === 'battle' ? '#e65a4f' : 'rgba(244, 201, 107, 0.48)');
-      ctx.lineWidth = speaking ? 1.5 : 1;
+      ctx.strokeStyle = activityBadge ? badgeColor : (speaking ? '#7bf0d4' : isPlayer ? '#f4c96b' : (isEnemy || marker === 'battle' ? '#e65a4f' : 'rgba(244, 201, 107, 0.48)'));
+      ctx.lineWidth = speaking || activityBadge ? 1.4 : 1;
       ctx.stroke();
       ctx.fillStyle = speaking ? '#c2fff0' : isPlayer ? '#ffe59c' : (isEnemy || marker === 'battle' ? '#ffd0ca' : '#f8f0df');
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(name, x, ny);
+      ctx.restore();
+    }
+
+    if (activityBadge && alpha > 0.4) {
+      const floatY = y - targetH - z - 30 + Math.sin(now * 0.005 + x) * 2.6;
+      ctx.save();
+      ctx.font = '800 9.5px Inter, system-ui, sans-serif';
+      const bw = Math.max(52, ctx.measureText(activityBadge).width + 14);
+      ctx.fillStyle = 'rgba(18, 13, 9, 0.94)';
+      ctx.strokeStyle = badgeColor;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(x - bw / 2, floatY - 9.5, bw, 19, 8);
+      else ctx.rect(x - bw / 2, floatY - 9.5, bw, 19);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = badgeColor;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(activityBadge, x, floatY + 0.5);
       ctx.restore();
     }
 
@@ -811,7 +842,6 @@ export class OverworldEngine {
 
     if (sc.fx === 'bamboo_leaves') {
       ctx.save();
-      // Waterfall mist sparkles near upper-right bridge
       const wg = ctx.createRadialGradient(620, 255, 8, 620, 255, 95);
       wg.addColorStop(0, 'rgba(210, 250, 255, 0.34)');
       wg.addColorStop(1, 'rgba(180, 240, 255, 0)');
@@ -896,7 +926,6 @@ export class OverworldEngine {
 
     if (sc.fx === 'blood_mist') {
       ctx.save();
-      // Swirling crimson Huyết Vụ haze
       for (let i = 0; i < 5; i++) {
         const mx = ((now * 0.022 * (i % 2 === 0 ? 1 : -0.8) + i * 190) % (sc.worldW + 240)) - 120;
         const my = 240 + i * 235;
@@ -918,7 +947,6 @@ export class OverworldEngine {
     }
 
     if (sc.fx === 'world_clouds') {
-      // Gentle drifting cloud wisps over the Đại Việt World Map
       ctx.save();
       for (let i = 0; i < 6; i++) {
         const cx = ((now * (0.014 + i * 0.003) + i * 240) % (sc.worldW + 320)) - 160;
@@ -938,7 +966,6 @@ export class OverworldEngine {
     if (sc.fx === 'blood_moon') {
       const pulse = 0.85 + Math.sin(now * 0.004) * 0.15;
       ctx.save();
-      // Crimson Blood Moon radiance at top + pulsing altar runes in center
       const mg = ctx.createRadialGradient(378, 55, 20, 378, 55, 280 * pulse);
       mg.addColorStop(0, 'rgba(239, 68, 68, 0.34)');
       mg.addColorStop(0.55, 'rgba(153, 27, 27, 0.14)');
@@ -963,7 +990,6 @@ export class OverworldEngine {
       return;
     }
 
-    // Standard Tây Bắc (ch1) ambient FX filtered by current scene camBounds
     const cb = sc.camBounds;
     const inView = (x, y) => x >= cb.minX && x <= cb.maxX && y >= cb.minY && y <= cb.maxY;
 
@@ -1052,41 +1078,42 @@ export class OverworldEngine {
     for (const f of facs) {
       const pulse = 0.5 + 0.5 * Math.sin(now * 0.0045 + f.x);
       ctx.save();
-      // Ground glowing pad
-      ctx.fillStyle = 'rgba(18, 13, 8, 0.52)';
+      ctx.fillStyle = 'rgba(18, 13, 8, 0.48)';
       ctx.beginPath();
-      ctx.ellipse(f.x, f.y + 8, 30, 12, 0, 0, Math.PI * 2);
+      ctx.ellipse(f.x, f.y + 6, 28, 11, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.strokeStyle = f.color;
-      ctx.globalAlpha = 0.45 + pulse * 0.45;
+      ctx.globalAlpha = 0.42 + pulse * 0.42;
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.ellipse(f.x, f.y + 8, 28 + pulse * 5, 11 + pulse * 2.5, 0, 0, Math.PI * 2);
+      ctx.ellipse(f.x, f.y + 6, 26 + pulse * 5, 10 + pulse * 2.5, 0, 0, Math.PI * 2);
       ctx.stroke();
 
-      // Floating signpost badge
-      ctx.globalAlpha = 1;
-      const by = f.y - 18 - pulse * 3;
-      ctx.font = '700 10.5px system-ui, sans-serif';
-      const label = f.badge;
-      const tw = Math.max(54, ctx.measureText(label).width + 16);
-      ctx.fillStyle = 'rgba(20, 14, 9, 0.90)';
-      ctx.strokeStyle = f.color;
-      ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      ctx.roundRect(f.x - tw / 2, by - 11, tw, 22, 8);
-      ctx.fill();
-      ctx.stroke();
+      // Only draw floating signpost badge for non-NPC portals/gates; NPC facilities render their Chibi + badge in renderList
+      if (!f.sprite) {
+        ctx.globalAlpha = 1;
+        const by = f.y - 18 - pulse * 3;
+        ctx.font = '700 10.5px system-ui, sans-serif';
+        const label = f.badge;
+        const tw = Math.max(54, ctx.measureText(label).width + 16);
+        ctx.fillStyle = 'rgba(20, 14, 9, 0.90)';
+        ctx.strokeStyle = f.color;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(f.x - tw / 2, by - 11, tw, 22, 8);
+        else ctx.rect(f.x - tw / 2, by - 11, tw, 22);
+        ctx.fill();
+        ctx.stroke();
 
-      ctx.fillStyle = '#fff7e6';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(label, f.x, by + 0.5);
+        ctx.fillStyle = '#fff7e6';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, f.x, by + 0.5);
 
-      // Subtle full name under pad
-      ctx.font = '600 10px system-ui, sans-serif';
-      ctx.fillStyle = 'rgba(248, 239, 216, 0.92)';
-      ctx.fillText(f.name, f.x, f.y + 26);
+        ctx.font = '600 10px system-ui, sans-serif';
+        ctx.fillStyle = 'rgba(248, 239, 216, 0.92)';
+        ctx.fillText(f.name, f.x, f.y + 24);
+      }
       ctx.restore();
     }
   }
@@ -1138,7 +1165,23 @@ export class OverworldEngine {
       ? this.followers.filter((f) => !actorSprites.has(f.sprite))
       : [];
 
+    const sideNpcRenderItems = !this.director.isCutsceneActive()
+      ? this.getActiveFacilities().filter((f) => Boolean(f.sprite)).map((f) => ({
+        y: f.y,
+        draw: () => this.drawChibiActor(f.x, f.y, {
+          spriteKey: f.sprite,
+          name: f.name,
+          scale: 0.94,
+          facingX: f.x > this.player.x ? -1 : 1,
+          activityBadge: f.badge,
+          badgeColor: f.color,
+          now,
+        }),
+      }))
+      : [];
+
     const renderList = [
+      ...sideNpcRenderItems,
       ...visibleFollowers.map((f) => ({
         y: f.y,
         draw: () => this.drawChibiActor(f.x, f.y, {

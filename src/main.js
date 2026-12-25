@@ -5,23 +5,30 @@ import {
   SECT_SCHOOLS, SKILL_BRANCHES, computeHeroProgression,
   getChoicesForEpisode, getReactionForChoice, karmaTitle,
 } from './data/rpgSystems.js';
+import {
+  BAUCUA_FACES, rollBauCua, spinGacha,
+  FISH_TABLE, castFishingLine,
+  MAZE_MAX_FLOOR, resolveMazeStep,
+  WEEKLY_BOSSES, buildWeeklyBossPack,
+  ACHIEVEMENTS,
+} from './data/sideActivities.js';
 import { AudioEngine } from './engine/AudioEngine.js';
 import { OverworldEngine } from './engine/OverworldEngine.js';
 import { BattleEngine, HOME_COLS, GRID_ROWS } from './engine/BattleEngine.js';
 
-const APP_VERSION = '2.3.0';
+const APP_VERSION = '2.4.0';
 const SAVE_KEY = 'daivietgame_save_v1';
 const CINEMATIC_EP_IDS = new Set(['D01H01', 'D01H04', 'D01H06', 'D01H10', 'D01H12', 'D01H14', 'D01H17', 'D01H19']);
 
 const PORTAL_REGIONS = [
   { id: 'story', name: 'Quay về Hồi đang chơi', sub: 'Tự động đưa về đúng vùng cốt truyện hiện tại' },
-  { id: 'inn', name: 'Vùng 1 · Quán Rồng Lửa & Tây Bắc', sub: 'Chương 1 — Điểm khởi đầu xuyên không' },
-  { id: 'region2', name: 'Vùng 2 · Ngũ Đại Võ Viện & Thất Sơn', sub: 'Chương 2–5 — Đình luyện võ, thác nước, rừng trúc' },
-  { id: 'region3', name: 'Vùng 3 · Kinh Thành Thăng Long', sub: 'Chương 6–9 — Phố chợ, tiệm thuốc, bến Chương Dương' },
-  { id: 'region4', name: 'Vùng 4 · Sông Hồng & Đèo Hải Vân', sub: 'Chương 10–14 — Mật khố Vạn Lợi, đường đèo sương mù' },
-  { id: 'region5', name: 'Vùng 5 · Biên Ải & Thiết Giáp Quân', sub: 'Chương 15–19 — Thành lũy, lò rèn, lửa trại' },
-  { id: 'region6', name: 'Vùng 6 · Hẻm Núi Đỏ Chi Lăng', sub: 'Chương 20–22 — Chiến trường cổ, sương Huyết Vụ' },
-  { id: 'region7', name: 'Vùng 7 · Đỉnh Tây Bắc Trăng Máu', sub: 'Chương 23–28 — Đêm Huyết Nguyệt & Đại Việt Thanh Bình' },
+  { id: 'inn', name: 'Vùng 1 · Quán Rồng Lửa & Tây Bắc', sub: 'NPC: Quán Chủ (Bầu Cua), Thợ Bảy (Lò Rèn), Chú Tễu (Vòng Quay)' },
+  { id: 'region2', name: 'Vùng 2 · Ngũ Đại Võ Viện & Thất Sơn', sub: 'NPC: Sơn Quân (Tâm Pháp), Thợ Bảy (Lò Rèn), Vũ Bình (Sổ Án)' },
+  { id: 'region3', name: 'Vùng 3 · Kinh Thành Thăng Long', sub: 'NPC: Chú Tễu (Vòng Quay), Quán Chủ (Bầu Cua), Sứ Giả (Sổ Án)' },
+  { id: 'region4', name: 'Vùng 4 · Sông Hồng & Đèo Hải Vân', sub: 'NPC: Lão Ngư (Câu Cá), Vân Khách (Mê Cung), Thợ Bảy (Lò Rèn)' },
+  { id: 'region5', name: 'Vùng 5 · Biên Ải & Thiết Giáp Quân', sub: 'NPC: Tướng Quân (Boss Tuần), Liên Sư (Tâm Pháp), Thợ Bảy (Lò Rèn)' },
+  { id: 'region6', name: 'Vùng 6 · Hẻm Núi Đỏ Chi Lăng', sub: 'NPC: Đạo Tĩnh (Mê Cung), Đài Boss Tuần' },
+  { id: 'region7', name: 'Vùng 7 · Đỉnh Tây Bắc Trăng Máu', sub: 'NPC: Huyền Cơ (Sổ Án), Thợ Bảy (Thần Binh), Đài Boss Tuần' },
 ];
 
 const CHIBI_POOL_BY_SECT = {
@@ -74,11 +81,11 @@ function portraitForSpeaker(speaker) {
 }
 
 function portraitForEnemySprite(sprite) {
-  if (sprite === 'van_loi') return './assets/images/portraits/van_loi.webp';
+  if (sprite === 'van_loi' || sprite === 'thiet_ky' || sprite === 'thiet_giap_linh') return './assets/images/portraits/van_loi.webp';
   if (sprite === 'son_tac') return './assets/images/portraits/son_tac.webp';
-  if (sprite === 'hac_anh') return './assets/images/portraits/hac_anh.webp';
+  if (sprite === 'hac_anh' || sprite === 'huyet_sat_linh' || sprite === 'huyet_sat_ton_gia') return './assets/images/portraits/hac_anh.webp';
   if (sprite === 'ngu_vien') return './assets/images/portraits/ngu_vien.webp';
-  if (sprite === 'ha_lap') return './assets/images/portraits/ha_lap.webp';
+  if (sprite === 'ha_lap' || sprite === 'trinh_nghiem' || sprite === 'cao_le') return './assets/images/portraits/ha_lap.webp';
   return './assets/images/portraits/van_loi.webp';
 }
 
@@ -97,6 +104,17 @@ function normalizeFormation(raw) {
   return out;
 }
 
+function defaultSideStats() {
+  return {
+    fishCaught: [],
+    bauCuaWins: 0,
+    gachaSpins: 0,
+    mazeClears: 0,
+    bossKills: [],
+    claimedAch: [],
+  };
+}
+
 function defaultSave() {
   return {
     epIndex: 0,
@@ -107,7 +125,7 @@ function defaultSave() {
     karma: 0,
     decisions: {},
     recruited: ['kha_van'],
-    battleSquad: [], // up to 4 extra companion IDs (total up to 6 allies with Trần Phong + Kha Vân)
+    battleSquad: [],
     activeFollowers: ['kha_van'],
     equipped: {
       weapon: 'thieulam_weapon',
@@ -120,6 +138,7 @@ function defaultSave() {
     ownedGear: ['thieulam_weapon', 'starter_helmet', 'starter_boots', 'relic_zippo'],
     skills: { sect: 'CaiBang', atkLv: 0, hpLv: 0, critLv: 0, ultLv: 0 },
     formation: { hero: { x: 3, y: 1 }, kv: { x: 1, y: 2 } },
+    sideStats: defaultSideStats(),
   };
 }
 
@@ -145,6 +164,7 @@ function loadSave() {
         ownedGear: Array.isArray(p.ownedGear) && p.ownedGear.length ? p.ownedGear : def.ownedGear,
         skills: { ...def.skills, ...(p.skills || {}) },
         formation: normalizeFormation(p.formation),
+        sideStats: { ...defaultSideStats(), ...(p.sideStats || {}) },
       };
     }
   } catch {}
@@ -198,8 +218,16 @@ let activeDialogue = null;
 let pendingPrepEp = null;
 let selectedUnitKey = 'hero';
 let selectedJournalChapter = 1;
-let partySubTab = 'board'; // 'board' | 'skills' | 'roster'
+let partySubTab = 'board';
 let bagSlotFilter = 'weapon';
+
+// Transient UI state for Wave 3 regional NPC mini-games
+let bauCuaFace = 'bau';
+let bauCuaStake = 15;
+let lastBauCuaResult = null;
+let lastGachaResults = [];
+let lastFishCatch = null;
+let mazeState = { floor: 1, lastLog: 'Chọn một lối đi trong Mật Khố để tiến sâu vào tầng 5.' };
 
 function currentEpisode() {
   return ALL_EPISODES[save.epIndex] || null;
@@ -254,7 +282,7 @@ function syncHud() {
   } else {
     qtBadge.textContent = `HOÀN THÀNH ${ALL_EPISODES.length}/${ALL_EPISODES.length} HỒI`;
     qtTitle.textContent = 'Đại Việt Thanh Bình';
-    qtHint.textContent = 'Tự do dạo 7 vùng bản đồ hoặc mở Nhật Ký chơi lại từng hồi';
+    qtHint.textContent = 'Tự do dạo 7 vùng bản đồ, gặp NPC hoạt động phụ hoặc mở Nhật Ký';
   }
   const mapDockBtn = document.querySelector('.dock-btn[data-tab="map"]');
   if (mapDockBtn && overworld) {
@@ -277,6 +305,25 @@ function grantRewards(silver, xp, label) {
 }
 
 function completeEpisode(ep) {
+  if (ep.isWeeklyBoss) {
+    if (ep.bossId && !save.sideStats.bossKills.includes(ep.bossId)) {
+      save.sideStats.bossKills.push(ep.bossId);
+    }
+    grantRewards(ep.silver, ep.xp, `Hạ gục ${ep.title}`);
+    return;
+  }
+  if (ep.isMazeBattle) {
+    grantRewards(ep.silver, ep.xp, `Thắng trận Mê Cung Tầng ${ep.mazeFloor}`);
+    if (ep.mazeFloor >= MAZE_MAX_FLOOR) {
+      save.sideStats.mazeClears = (save.sideStats.mazeClears || 0) + 1;
+      mazeState = { floor: 1, lastLog: `Chúc mừng phá đảo trọn vẹn 5 tầng Mê Cung! (Tổng lần phá đảo: ${save.sideStats.mazeClears})` };
+    } else {
+      mazeState = { floor: ep.mazeFloor + 1, lastLog: `Đã dọn sạch phục kích tầng ${ep.mazeFloor}! Tiến lên tầng ${ep.mazeFloor + 1}.` };
+    }
+    writeSave(save);
+    openDrawer('maze');
+    return;
+  }
   if (ep.isDungeon) {
     grantRewards(ep.silver, ep.xp, `Hoàn thành ${ep.title}`);
     return;
@@ -336,7 +383,7 @@ function buildActiveSquadDescriptors() {
   return list;
 }
 
-// === 4x4 TACTICAL FORMATION BOARD (UP TO 6 UNITS!) ===
+// === 4x4 TACTICAL FORMATION BOARD (UP TO 6 UNITS) ===
 function renderFormationBoard(containerEl) {
   containerEl.replaceChildren();
   const squad = buildActiveSquadDescriptors();
@@ -403,7 +450,7 @@ const overworld = new OverworldEngine(el('world-canvas'), audio, {
     if (target && !activeDialogue && battleOverlay.hidden && prepOverlay.hidden && drawerBackdrop.hidden && !overworld.director.isCutsceneActive()) {
       interactCta.classList.add('show');
       if (target.kind === 'facility') {
-        interactCta.classList.remove('battle');
+        interactCta.classList.toggle('battle', target.item.action === 'view:weekly_boss' || target.item.action === 'view:maze');
         interactCta.textContent = target.item.cta || `Mở: ${target.item.name}`;
       } else if (target.kind === 'prop') {
         interactCta.classList.remove('battle');
@@ -429,7 +476,7 @@ const overworld = new OverworldEngine(el('world-canvas'), audio, {
     if (fac.action === 'portal') {
       overworld.openWorldMap();
       syncHud();
-      showToast('Đã ra Đại Bản Đồ Thế Giới — chạm địa danh để đi tới vùng khác');
+      showToast('Đã ra Đại Bản Đồ Thế Giới — chọn vùng để gặp NPC hoạt động phụ');
     } else if (fac.action.startsWith('enter:')) {
       const targetRegion = fac.action.slice(6);
       const ep = currentEpisode();
@@ -445,6 +492,13 @@ const overworld = new OverworldEngine(el('world-canvas'), audio, {
     } else if (fac.action === 'view:equipment') openDrawer('bag');
     else if (fac.action === 'view:tavern') openDrawer('tavern');
     else if (fac.action === 'view:dungeons') openDrawer('dungeons');
+    else if (fac.action === 'view:baucua') openDrawer('baucua');
+    else if (fac.action === 'view:gacha') openDrawer('gacha');
+    else if (fac.action === 'view:sect_master') { partySubTab = 'skills'; openDrawer('party'); }
+    else if (fac.action === 'view:codex') openDrawer('codex');
+    else if (fac.action === 'view:fishing') openDrawer('fishing');
+    else if (fac.action === 'view:maze') openDrawer('maze');
+    else if (fac.action === 'view:weekly_boss') openDrawer('weekly_boss');
     else openDrawer('bag');
   },
   onInteractNpc: (npc) => {
@@ -470,7 +524,7 @@ const overworld = new OverworldEngine(el('world-canvas'), audio, {
   },
 });
 
-// === BATTLE & PRE-BATTLE STAGING (UP TO 6 ALLIES!) ===
+// === BATTLE & PRE-BATTLE STAGING (UP TO 6 ALLIES) ===
 const battle = new BattleEngine(el('battle-canvas'), overworld.maps.ch1, audio, {
   logEl: el('battle-log'),
   roundEl: el('battle-round'),
@@ -541,7 +595,7 @@ function closeBattle(advanceStory) {
   activeBattleEp = null;
   if (advanceStory && won && ep) {
     overworld.paused = false;
-    if (ep.isDungeon) {
+    if (ep.isDungeon || ep.isWeeklyBoss || ep.isMazeBattle) {
       completeEpisode(ep);
       return;
     }
@@ -698,7 +752,7 @@ interactCta.addEventListener('click', () => {
   else overworld.cb.onInteractNpc?.(nearTarget.item);
 });
 
-// === 5-BUTTON DOCK & IN-GAME DRAWERS ===
+// === 5-BUTTON DOCK & REGIONAL NPC DRAWERS ===
 function setActiveDock(tab) {
   document.querySelectorAll('.dock-btn').forEach((b) => {
     b.classList.toggle('active', b.dataset.tab === tab);
@@ -766,7 +820,7 @@ function openDrawer(tab) {
       sectBox.className = 'card-row';
       sectBox.style.flexDirection = 'column';
       sectBox.style.alignItems = 'stretch';
-      sectBox.innerHTML = '<h3>Chọn Môn Phái Ngũ Đại Võ Viện</h3>';
+      sectBox.innerHTML = '<h3>Ngũ Đại Chưởng Môn · Chuyển Đổi Tâm Pháp</h3>';
       const sBtns = document.createElement('div');
       sBtns.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;';
       for (const sc of SECT_SCHOOLS) {
@@ -851,7 +905,7 @@ function openDrawer(tab) {
       if (save.recruited.length <= 1) {
         const empty = document.createElement('p');
         empty.className = 'prep-tip';
-        empty.textContent = 'Chưa có đồng hành mới. Ghé Quán Trà để chiêu mộ thêm võ hiệp vào đội hình 6 người!';
+        empty.textContent = 'Chưa có đồng hành mới. Ghé Quán Chủ hoặc Chú Tễu trên bản đồ để chiêu mộ thêm võ hiệp!';
         drawerBody.appendChild(empty);
       }
     }
@@ -905,7 +959,7 @@ function openDrawer(tab) {
     }
   } else if (tab === 'bag') {
     const prog = computeHeroProgression(save);
-    drawerTitle.textContent = 'Trang Bị 6 Ô & Lò Rèn';
+    drawerTitle.textContent = 'Thợ Bảy · Trang Bị 6 Ô & Lò Rèn';
 
     const sum = document.createElement('div');
     sum.className = 'card-row';
@@ -927,7 +981,6 @@ function openDrawer(tab) {
     sum.appendChild(forgeBtn);
     drawerBody.appendChild(sum);
 
-    // 6-slot equipped grid
     const grid = document.createElement('div');
     grid.className = 'equip-grid-6';
     for (const sl of EQUIP_SLOTS) {
@@ -945,7 +998,6 @@ function openDrawer(tab) {
     }
     drawerBody.appendChild(grid);
 
-    // Gear list for selected slot (buy or equip)
     const slotItems = ALL_GEAR.filter((g) => g.slot === bagSlotFilter).slice(0, 14);
     for (const item of slotItems) {
       const owned = save.ownedGear.includes(item.id);
@@ -972,6 +1024,294 @@ function openDrawer(tab) {
         openDrawer('bag');
       });
       row.appendChild(b);
+      drawerBody.appendChild(row);
+    }
+  } else if (tab === 'baucua') {
+    drawerTitle.textContent = 'Quán Chủ · Sới Bầu Cua Dân Gian';
+    const top = document.createElement('div');
+    top.className = 'card-row';
+    top.innerHTML = `<div><h3>Bạc hiện có: ${save.silver} Bạc · Thắng: ${save.sideStats.bauCuaWins} ván</h3><p>Chọn 1 linh vật, đặt mức cược và lắc 3 viên xúc xắc (trúng 1/2/3 mặt ăn x2/x3/x4).</p></div>`;
+    const tavBtn = document.createElement('button');
+    tavBtn.type = 'button';
+    tavBtn.className = 'jump-btn';
+    tavBtn.textContent = 'Quán Trà';
+    tavBtn.addEventListener('click', () => openDrawer('tavern'));
+    top.appendChild(tavBtn);
+    drawerBody.appendChild(top);
+
+    const grid = document.createElement('div');
+    grid.className = 'baucua-grid';
+    for (const f of BAUCUA_FACES) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `baucua-face${bauCuaFace === f.id ? ' active' : ''}`;
+      btn.style.borderColor = bauCuaFace === f.id ? f.color : 'rgba(213, 162, 70, 0.35)';
+      btn.innerHTML = `<strong style="color:${f.color}">${f.name}</strong><span>Hệ ${f.tag}</span>`;
+      btn.addEventListener('click', () => { bauCuaFace = f.id; openDrawer('baucua'); });
+      grid.appendChild(btn);
+    }
+    drawerBody.appendChild(grid);
+
+    const stakeRow = document.createElement('div');
+    stakeRow.className = 'subtab-bar';
+    for (const st of [10, 25, 50]) {
+      const sb = document.createElement('button');
+      sb.type = 'button';
+      sb.className = `subtab-btn${bauCuaStake === st ? ' active' : ''}`;
+      sb.textContent = `Cược ${st} Bạc`;
+      sb.addEventListener('click', () => { bauCuaStake = st; openDrawer('baucua'); });
+      stakeRow.appendChild(sb);
+    }
+    drawerBody.appendChild(stakeRow);
+
+    const rollBtn = document.createElement('button');
+    rollBtn.type = 'button';
+    rollBtn.className = 'dlg-btn primary';
+    rollBtn.style.width = '100%';
+    rollBtn.textContent = `Lắc Bầu Cua (${bauCuaStake} Bạc)`;
+    rollBtn.addEventListener('click', () => {
+      if (save.silver < bauCuaStake) { showToast(`Cần ${bauCuaStake} Bạc để đặt cược.`); return; }
+      save.silver -= bauCuaStake;
+      const res = rollBauCua(bauCuaFace, bauCuaStake);
+      if (res.payout > 0) {
+        save.silver += res.payout;
+        save.sideStats.bauCuaWins = (save.sideStats.bauCuaWins || 0) + 1;
+        showToast(`Trúng ${res.hits} mặt! Nhận +${res.payout} Bạc.`);
+      } else {
+        showToast('Chưa trúng ván này — thử lại vận may!');
+      }
+      lastBauCuaResult = res;
+      writeSave(save);
+      syncHud();
+      openDrawer('baucua');
+    });
+    drawerBody.appendChild(rollBtn);
+
+    if (lastBauCuaResult) {
+      const tray = document.createElement('div');
+      tray.className = 'dice-tray';
+      tray.innerHTML = lastBauCuaResult.dice.map((d) => `<span class="dice-pill" style="border-color:${d.color};color:${d.color}">${d.name}</span>`).join('');
+      const msg = document.createElement('p');
+      msg.className = 'prep-tip';
+      msg.innerHTML = lastBauCuaResult.hits > 0
+        ? `Kết quả: <strong>Trúng ${lastBauCuaResult.hits} mặt</strong> — Thu về <strong>+${lastBauCuaResult.payout} Bạc</strong>.`
+        : 'Kết quả: Không trùng linh vật đã đặt. Chúc bạn may mắn ván sau!';
+      drawerBody.append(tray, msg);
+    }
+  } else if (tab === 'gacha') {
+    const spins = save.sideStats.gachaSpins || 0;
+    const toPity = 10 - (spins % 10);
+    drawerTitle.textContent = 'Chú Tễu · Vòng Quay Rối Nước';
+
+    const head = document.createElement('div');
+    head.className = 'card-row';
+    head.innerHTML = `<div><h3>Bạc: ${save.silver} Bạc · Bảo hiểm còn ${toPity} lượt</h3><p>Quay nhận đồng hành hiếm trong 61 võ hiệp, trang bị 6 ô hoặc ngân lượng. Mỗi 10 lượt chắc chắn ra đồng hành mới!</p></div>`;
+    drawerBody.appendChild(head);
+
+    const actions = document.createElement('div');
+    actions.className = 'subtab-bar';
+    const b1 = document.createElement('button');
+    b1.type = 'button';
+    b1.className = 'dlg-btn primary';
+    b1.style.flex = '1';
+    b1.textContent = 'Quay 1 Lần (30 Bạc)';
+    b1.addEventListener('click', () => {
+      if (save.silver < 30) { showToast('Cần 30 Bạc để quay 1 lần.'); return; }
+      save.silver -= 30;
+      const out = spinGacha(save, 1);
+      save.sideStats.gachaSpins = out.totalSpins;
+      let bonusS = 0; let bonusX = 0;
+      out.results.forEach((r) => { bonusS += r.silver || 0; bonusX += r.xp || 0; });
+      if (bonusS || bonusX) grantRewards(bonusS, bonusX, null);
+      save.activeFollowers = ['kha_van', ...save.battleSquad].slice(0, 3);
+      lastGachaResults = out.results;
+      writeSave(save);
+      syncFollowers();
+      syncHud();
+      openDrawer('gacha');
+    });
+    const b5 = document.createElement('button');
+    b5.type = 'button';
+    b5.className = 'dlg-btn danger';
+    b5.style.flex = '1';
+    b5.textContent = 'Quay 5 Lần (135 Bạc)';
+    b5.addEventListener('click', () => {
+      if (save.silver < 135) { showToast('Cần 135 Bạc để quay 5 lần.'); return; }
+      save.silver -= 135;
+      const out = spinGacha(save, 5);
+      save.sideStats.gachaSpins = out.totalSpins;
+      let bonusS = 0; let bonusX = 0;
+      out.results.forEach((r) => { bonusS += r.silver || 0; bonusX += r.xp || 0; });
+      if (bonusS || bonusX) grantRewards(bonusS, bonusX, null);
+      save.activeFollowers = ['kha_van', ...save.battleSquad].slice(0, 3);
+      lastGachaResults = out.results;
+      writeSave(save);
+      syncFollowers();
+      syncHud();
+      openDrawer('gacha');
+    });
+    actions.append(b1, b5);
+    drawerBody.appendChild(actions);
+
+    for (const r of lastGachaResults) {
+      const row = document.createElement('div');
+      row.className = 'card-row';
+      if (r.rare) row.style.borderColor = '#fbbf24';
+      row.innerHTML = `<div><h3>${r.title}</h3><p>${r.sub}</p></div><span class="choice-tag">${r.rare ? 'HIẾM' : 'QUÀ'}</span>`;
+      drawerBody.appendChild(row);
+    }
+  } else if (tab === 'fishing') {
+    drawerTitle.textContent = 'Lão Ngư Bàu Rách · Câu Cá Sông Hồng';
+    const caught = save.sideStats.fishCaught || [];
+    const head = document.createElement('div');
+    head.className = 'card-row';
+    head.innerHTML = `<div><h3>Sổ Cá Sông Hồng: ${caught.length}/${FISH_TABLE.length} loài</h3><p>Thả cần bắt đặc sản Sông Hồng đổi Bạc & Kinh nghiệm. Mồi thơm tăng mạnh tỉ lệ câu Rùa Vàng & Cổ Vật.</p></div>`;
+    drawerBody.appendChild(head);
+
+    const bar = document.createElement('div');
+    bar.className = 'subtab-bar';
+    const bNorm = document.createElement('button');
+    bNorm.type = 'button';
+    bNorm.className = 'dlg-btn primary';
+    bNorm.style.flex = '1';
+    bNorm.textContent = 'Thả Cần (Mồi Thường · Miễn phí)';
+    bNorm.addEventListener('click', () => {
+      const fish = castFishingLine('normal');
+      if (!save.sideStats.fishCaught.includes(fish.id)) save.sideStats.fishCaught.push(fish.id);
+      lastFishCatch = fish;
+      grantRewards(fish.silver, fish.xp, `Câu được ${fish.name}`);
+      openDrawer('fishing');
+    });
+    const bPrem = document.createElement('button');
+    bPrem.type = 'button';
+    bPrem.className = 'dlg-btn danger';
+    bPrem.style.flex = '1';
+    bPrem.textContent = 'Mồi Thơm (15 Bạc)';
+    bPrem.addEventListener('click', () => {
+      if (save.silver < 15) { showToast('Cần 15 Bạc mua mồi thơm.'); return; }
+      save.silver -= 15;
+      const fish = castFishingLine('premium');
+      if (!save.sideStats.fishCaught.includes(fish.id)) save.sideStats.fishCaught.push(fish.id);
+      lastFishCatch = fish;
+      grantRewards(fish.silver, fish.xp, `Câu được ${fish.name} [${fish.rarity}]`);
+      openDrawer('fishing');
+    });
+    bar.append(bNorm, bPrem);
+    drawerBody.appendChild(bar);
+
+    if (lastFishCatch) {
+      const box = document.createElement('p');
+      box.className = 'prep-tip';
+      box.innerHTML = `Vừa kéo lên: <strong>${lastFishCatch.name}</strong> (${lastFishCatch.rarity}) — Bán được <strong>+${lastFishCatch.silver} Bạc</strong> & <strong>+${lastFishCatch.xp} Kinh nghiệm</strong>.`;
+      drawerBody.appendChild(box);
+    }
+
+    for (const f of FISH_TABLE) {
+      const has = caught.includes(f.id);
+      const row = document.createElement('div');
+      row.className = 'card-row';
+      row.innerHTML = `<div><h3>${has ? f.name : '??? (Chưa câu được)'}</h3><p>Độ hiếm: ${f.rarity} · Giá bán: ${f.silver} Bạc</p></div><span class="choice-tag">${has ? 'ĐÃ CÓ' : 'CHƯA'}</span>`;
+      drawerBody.appendChild(row);
+    }
+  } else if (tab === 'maze') {
+    drawerTitle.textContent = `Mê Cung Mật Khố · Tầng ${mazeState.floor}/${MAZE_MAX_FLOOR}`;
+    const info = document.createElement('div');
+    info.className = 'card-row';
+    info.innerHTML = `<div><h3>Tầng hiện tại: ${mazeState.floor}/${MAZE_MAX_FLOOR} · Phá đảo: ${save.sideStats.mazeClears || 0} lần</h3><p>${mazeState.lastLog}</p></div>`;
+    drawerBody.appendChild(info);
+
+    const paths = document.createElement('div');
+    paths.className = 'subtab-bar';
+    for (const dir of ['Lối Trái', 'Lối Giữa', 'Lối Phải']) {
+      const pb = document.createElement('button');
+      pb.type = 'button';
+      pb.className = 'dlg-btn primary';
+      pb.style.flex = '1';
+      pb.textContent = dir;
+      pb.addEventListener('click', () => {
+        const curFloor = mazeState.floor;
+        const ev = resolveMazeStep(curFloor, save.level);
+        if (ev.kind === 'ambush' || ev.kind === 'boss') {
+          closeDrawer();
+          openBattlePrep({
+            id: `MAZE_F${curFloor}`,
+            title: ev.title,
+            isMazeBattle: true,
+            mazeFloor: curFloor,
+            silver: ev.silver,
+            xp: ev.xp,
+            battlePack: { title: ev.title, enemies: ev.enemies },
+          });
+        } else {
+          grantRewards(ev.silver, ev.xp, ev.title);
+          mazeState = {
+            floor: Math.min(MAZE_MAX_FLOOR, curFloor + 1),
+            lastLog: `${dir}: ${ev.desc}`,
+          };
+          openDrawer('maze');
+        }
+      });
+      paths.appendChild(pb);
+    }
+    drawerBody.appendChild(paths);
+
+    const resetRow = document.createElement('button');
+    resetRow.type = 'button';
+    resetRow.className = 'dlg-btn subtle';
+    resetRow.style.width = '100%';
+    resetRow.textContent = 'Đặt lại về Tầng 1';
+    resetRow.addEventListener('click', () => {
+      mazeState = { floor: 1, lastLog: 'Đã quay lại cửa vào Mật Khố Tầng 1.' };
+      openDrawer('maze');
+    });
+    drawerBody.appendChild(resetRow);
+  } else if (tab === 'weekly_boss') {
+    drawerTitle.textContent = 'Đài Khiêu Chiến Boss Tuần';
+    const head = document.createElement('div');
+    head.className = 'card-row';
+    head.innerHTML = `<div><h3>Đã hạ gục: ${save.sideStats.bossKills.length}/${WEEKLY_BOSSES.length} Trùm Tuần</h3><p>Đấu đội hình 6 người trên bàn cờ 8×4 để nhận ngân lượng và kinh nghiệm lớn.</p></div>`;
+    drawerBody.appendChild(head);
+
+    for (const boss of WEEKLY_BOSSES) {
+      const slain = save.sideStats.bossKills.includes(boss.id);
+      const row = document.createElement('div');
+      row.className = 'card-row';
+      row.innerHTML = `<div><h3>${boss.name}${slain ? ' [Đã hạ]' : ''}</h3><p>${boss.tier} · Thưởng: +${boss.silver} Bạc, +${boss.xp} KN<br/>${boss.desc}</p></div>`;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'jump-btn cinematic';
+      btn.textContent = 'Khiêu chiến';
+      btn.addEventListener('click', () => {
+        closeDrawer();
+        openBattlePrep(buildWeeklyBossPack(boss, save.level));
+      });
+      row.appendChild(btn);
+      drawerBody.appendChild(row);
+    }
+  } else if (tab === 'codex') {
+    drawerTitle.textContent = 'Sổ Án & Đồ Giám Giang Hồ';
+    const stat = document.createElement('div');
+    stat.className = 'card-row';
+    stat.innerHTML = `<div><h3>Tổng Quan Hành Trình</h3><p>Chính truyện: <strong>${save.epIndex}/${ALL_EPISODES.length} hồi</strong> · Đồng hành: <strong>${save.recruited.length}/${COMPANIONS.length + 1}</strong><br/>Trang bị: <strong>${save.ownedGear.length}/${ALL_GEAR.length}</strong> · Sổ Cá: <strong>${save.sideStats.fishCaught.length}/${FISH_TABLE.length}</strong> · Đạo Nghiệp: <strong>${save.karma} (${karmaTitle(save.karma)})</strong></p></div>`;
+    drawerBody.appendChild(stat);
+
+    for (const ach of ACHIEVEMENTS) {
+      const done = ach.check(save);
+      const claimed = save.sideStats.claimedAch.includes(ach.id);
+      const row = document.createElement('div');
+      row.className = 'card-row';
+      row.innerHTML = `<div><h3>${ach.name}</h3><p>${ach.desc} · Thưởng: +${ach.silver} Bạc, +${ach.xp} KN</p></div>`;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `jump-btn${done && !claimed ? ' cinematic' : ''}`;
+      btn.textContent = claimed ? 'Đã nhận' : done ? 'Nhận thưởng' : 'Chưa đạt';
+      btn.disabled = !done || claimed;
+      btn.addEventListener('click', () => {
+        save.sideStats.claimedAch.push(ach.id);
+        grantRewards(ach.silver, ach.xp, `Thành tựu: ${ach.name}`);
+        openDrawer('codex');
+      });
+      row.appendChild(btn);
       drawerBody.appendChild(row);
     }
   } else if (tab === 'tavern') {
@@ -1016,42 +1356,7 @@ function openDrawer(tab) {
     restRow.appendChild(restBtn);
     drawerBody.appendChild(restRow);
   } else if (tab === 'dungeons') {
-    drawerTitle.textContent = 'Bia Nhiệm Vụ · Bí Cảnh Lịch Luyện';
-    const tiers = [
-      { name: 'Rừng Trúc Thất Sơn (Sơ cấp)', lv: Math.max(1, save.level), silver: 30, xp: 45, sprite: 'son_tac' },
-      { name: 'Mật Khố Vạn Lợi (Trung cấp)', lv: save.level + 2, silver: 60, xp: 90, sprite: 'van_loi' },
-      { name: 'Tử Địa Chi Lăng (Cao cấp)', lv: save.level + 4, silver: 105, xp: 150, sprite: 'hac_anh' },
-    ];
-    for (const t of tiers) {
-      const row = document.createElement('div');
-      row.className = 'card-row';
-      row.innerHTML = `<div><h3>${t.name}</h3><p>Thưởng: +${t.silver} Bạc · +${t.xp} Kinh nghiệm</p></div>`;
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'jump-btn cinematic';
-      btn.textContent = 'Khiêu chiến';
-      btn.addEventListener('click', () => {
-        closeDrawer();
-        const hp = Math.round(120 + t.lv * 28);
-        const atk = Math.round(18 + t.lv * 3.5);
-        openBattlePrep({
-          id: `DUNGEON_${t.lv}`,
-          title: t.name,
-          isDungeon: true,
-          silver: t.silver,
-          xp: t.xp,
-          battlePack: {
-            title: t.name,
-            enemies: [
-              { name: 'Thủ vệ Bí Cảnh', sprite: t.sprite, hp, atk, def: 24 + t.lv * 2, x: 2, y: 1 },
-              { name: 'Võ sĩ yểm trợ', sprite: t.sprite, hp: Math.round(hp * 0.78), atk: Math.round(atk * 0.85), def: 20 + t.lv, x: 1, y: 2 },
-            ],
-          },
-        });
-      });
-      row.appendChild(btn);
-      drawerBody.appendChild(row);
-    }
+    openDrawer('maze');
   } else if (tab === 'portal') {
     drawerTitle.textContent = 'Cổng Dịch Chuyển · 7 Vùng Giang Hồ';
     for (const r of PORTAL_REGIONS) {
@@ -1077,7 +1382,7 @@ function openDrawer(tab) {
     const branchTxt = ch23Dec === 'home' ? 'Nhánh Trở Về (Hiện Đại)' : ch23Dec === 'stay' ? 'Nhánh Ở Lại (Đại Việt)' : 'Chưa tới Chương 23';
     const info = document.createElement('div');
     info.className = 'card-row';
-    info.innerHTML = `<div><h3>DAIVIETGAME · v${APP_VERSION}</h3><p>Đạo Nghiệp: <strong>${save.karma} (${karmaTitle(save.karma)})</strong> · Ngã rẽ Ch.23: <strong>${branchTxt}</strong><br/>Đại Bản Đồ Đại Việt + 7 Vùng + 28 Chibi + 530 Hồi + Đội hình 6 người + Trang bị 6 ô + Tâm Pháp 5 phái.</p></div>`;
+    info.innerHTML = `<div><h3>DAIVIETGAME · v${APP_VERSION}</h3><p>Đạo Nghiệp: <strong>${save.karma} (${karmaTitle(save.karma)})</strong> · Ngã rẽ Ch.23: <strong>${branchTxt}</strong><br/>Đại Bản Đồ Thế Giới + 7 Vùng + NPC Hoạt Động Phụ (Bầu Cua, Lò Rèn, Vòng Quay, Tâm Pháp, Sổ Án, Câu Cá, Mê Cung, Boss Tuần).</p></div>`;
 
     const worldBtn = document.createElement('button');
     worldBtn.type = 'button';
