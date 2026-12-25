@@ -17,7 +17,7 @@ import { AudioEngine } from './engine/AudioEngine.js';
 import { OverworldEngine } from './engine/OverworldEngine.js';
 import { BattleEngine, HOME_COLS, GRID_ROWS } from './engine/BattleEngine.js';
 
-const APP_VERSION = '2.5.0';
+const APP_VERSION = '2.6.0';
 const SAVE_KEY = 'daivietgame_save_v1';
 const CINEMATIC_EP_IDS = new Set(['D01H01', 'D01H04', 'D01H06', 'D01H10', 'D01H12', 'D01H14', 'D01H17', 'D01H19']);
 
@@ -646,6 +646,7 @@ const overworld = new OverworldEngine(el('world-canvas'), audio, {
 const battle = new BattleEngine(el('battle-canvas'), overworld.maps.ch1, audio, {
   logEl: el('battle-log'),
   roundEl: el('battle-round'),
+  skillsEl: el('battle-skills'),
   btnHero: el('skill-hero'),
   btnKv: el('skill-kv'),
   heroSub: el('skill-hero-sub'),
@@ -702,7 +703,13 @@ function openBattle(ep) {
     cell: save.formation[u.key],
   }));
   const prog = computeHeroProgression(save);
-  battle.start(ep.battlePack, save.level, save.formation, ep.id, () => {}, { members, prog });
+  battle.start(ep.battlePack, save.level, save.formation, ep.id, () => {}, {
+    members,
+    prog,
+    regionId: ep.regionId || overworld.currentMapId || null,
+    isWeeklyBoss: Boolean(ep.isWeeklyBoss),
+    isMazeBattle: Boolean(ep.isMazeBattle),
+  });
 }
 
 function closeBattle(advanceStory) {
