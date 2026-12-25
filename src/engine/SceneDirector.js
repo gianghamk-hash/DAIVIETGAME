@@ -179,6 +179,17 @@ export const SCENES = {
     ],
     fx: 'blood_moon',
   },
+  world: {
+    id: 'world',
+    mapKey: 'world',
+    label: 'Đại Bản Đồ Thế Giới · Đại Việt',
+    worldW: 1080,
+    worldH: 1920,
+    bounds: { minX: 65, maxX: 1015, minY: 140, maxY: 1840 },
+    camBounds: { minX: 0, maxX: 1080, minY: 0, maxY: 1920 },
+    obstacles: [],
+    fx: 'world_clouds',
+  },
   dynamic: {
     id: 'dynamic',
     mapKey: 'dynamic',

@@ -4,7 +4,7 @@ import { AudioEngine } from './engine/AudioEngine.js';
 import { OverworldEngine } from './engine/OverworldEngine.js';
 import { BattleEngine, HOME_COLS, GRID_ROWS } from './engine/BattleEngine.js';
 
-const APP_VERSION = '2.1.0';
+const APP_VERSION = '2.2.0';
 const SAVE_KEY = 'daivietgame_save_v1';
 const CINEMATIC_EP_IDS = new Set(['D01H01', 'D01H04', 'D01H06', 'D01H10', 'D01H12', 'D01H14', 'D01H17', 'D01H19']);
 
@@ -222,6 +222,11 @@ function syncHud() {
     qtTitle.textContent = 'Đại Việt Thanh Bình';
     qtHint.textContent = 'Tự do dạo 7 vùng bản đồ hoặc mở Nhật Ký chơi lại từng hồi';
   }
+  const mapDockBtn = document.querySelector('.dock-btn[data-tab="map"]');
+  if (mapDockBtn && overworld) {
+    const onWorld = overworld.getActiveScene()?.id === 'world';
+    mapDockBtn.textContent = onWorld ? 'Vào Vùng' : 'Thế Giới';
+  }
 }
 
 function grantRewards(silver, xp, label) {
@@ -364,8 +369,23 @@ const overworld = new OverworldEngine(el('world-canvas'), audio, {
   },
   onInteractFacility: (fac) => {
     if (!fac) return;
-    if (fac.action === 'portal') openDrawer('portal');
-    else if (fac.action === 'view:equipment') openDrawer('bag');
+    if (fac.action === 'portal') {
+      overworld.openWorldMap();
+      syncHud();
+      showToast('Đã ra Đại Bản Đồ Thế Giới — chạm địa danh để đi tới vùng khác');
+    } else if (fac.action.startsWith('enter:')) {
+      const targetRegion = fac.action.slice(6);
+      const ep = currentEpisode();
+      const epChapter = Number(ep?.chapter) || 1;
+      const epRegion = epChapter <= 1 ? 'inn' : (epChapter <= 5 ? 'region2' : epChapter <= 9 ? 'region3' : epChapter <= 14 ? 'region4' : epChapter <= 19 ? 'region5' : epChapter <= 22 ? 'region6' : 'region7');
+      if (ep && targetRegion === epRegion) {
+        overworld.syncEpisode(ep, { reposition: true, snapCamera: true, forceBanner: true });
+      } else {
+        overworld.teleportToScene(targetRegion);
+      }
+      syncFollowers();
+      syncHud();
+    } else if (fac.action === 'view:equipment') openDrawer('bag');
     else if (fac.action === 'view:tavern') openDrawer('tavern');
     else if (fac.action === 'view:dungeons') openDrawer('dungeons');
     else openDrawer('bag');
@@ -584,7 +604,22 @@ function closeDrawer() {
 }
 
 function openDrawer(tab) {
-  if (tab === 'map') { closeDrawer(); return; }
+  if (tab === 'map') {
+    if (!drawerBackdrop.hidden) {
+      closeDrawer();
+      return;
+    }
+    const curScene = overworld.getActiveScene()?.id;
+    if (curScene === 'world') {
+      overworld.syncEpisode(currentEpisode(), { reposition: true, snapCamera: true, forceBanner: true });
+      syncFollowers();
+      syncHud();
+    } else {
+      overworld.openWorldMap(curScene);
+      syncHud();
+    }
+    return;
+  }
   if (['party', 'quests', 'bag', 'save'].includes(tab)) setActiveDock(tab);
   overworld.paused = true;
   drawerBackdrop.hidden = false;
