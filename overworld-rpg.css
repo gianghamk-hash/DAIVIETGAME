@@ -406,3 +406,89 @@ body[data-scene="camp"].dvg-overworld-on #view-camp > #journey-guide {
   border-color: #fde68a;
   box-shadow: 0 2px 10px rgba(216, 159, 60, 0.35);
 }
+
+/* ==========================================================================
+   v2.0.1 Hotfix — Beat game-bundle.css !important button & nav overrides
+   ========================================================================== */
+html[data-layout] body.dvg-dock5-on #main-nav,
+html[data-layout] body.dvg-dock5-on nav.main-nav,
+body.dvg-dock5-on #main-nav {
+  display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+/* Hide extra page-tools row on overworld camp so 2D map fills the vertical screen */
+body[data-scene="camp"].dvg-overworld-on .page-tools {
+  display: none !important;
+}
+
+/* Prevent game-bundle.css button { background: var(--pv-card-tint) !important } from bleaching HUD buttons */
+.dvg-overworld-root button.dvg-quest-pill {
+  background: linear-gradient(160deg, rgba(28, 21, 14, 0.92), rgba(16, 12, 8, 0.95)) !important;
+  border: 1px solid rgba(212, 168, 83, 0.62) !important;
+  color: #f8efd8 !important;
+  padding: 8px 12px !important;
+}
+
+.dvg-overworld-root button.dvg-chip-btn {
+  background: rgba(24, 18, 12, 0.92) !important;
+  border: 1px solid rgba(212, 168, 83, 0.55) !important;
+  color: #f6e7c5 !important;
+  padding: 6px 10px !important;
+  min-height: 34px !important;
+}
+
+.dvg-overworld-root button.dvg-interact-cta {
+  background: linear-gradient(135deg, #d89f3c, #a46716) !important;
+  border: 1px solid #fde68a !important;
+  color: #180e03 !important;
+}
+
+.dvg-overworld-root button.dvg-interact-cta.battle {
+  background: linear-gradient(135deg, #c7382c, #8c1e16) !important;
+  border: 1px solid #fca5a5 !important;
+  color: #fff8eb !important;
+}
+
+.dvg-overworld-root button.dvg-interact-cta.facility {
+  background: linear-gradient(135deg, #256f49, #15472d) !important;
+  border: 1px solid #86efac !important;
+  color: #f3fff7 !important;
+}
+
+.dvg-overworld-root button .game-icon,
+.dvg-dock-5 button .game-icon,
+.dvg-subtabs button .game-icon {
+  display: none !important;
+}
+
+.dvg-dock-5 button.dvg-dock-btn {
+  background: rgba(255, 248, 231, 0.06) !important;
+  border: 1px solid rgba(212, 168, 83, 0.22) !important;
+  color: #dfd0b4 !important;
+}
+
+.dvg-dock-5 button.dvg-dock-btn.active {
+  background: linear-gradient(160deg, #d89f3c, #a46716) !important;
+  border-color: #fde68a !important;
+  color: #180e03 !important;
+}
+
+.dvg-subtabs button.dvg-subtab-btn {
+  background: rgba(255, 248, 231, 0.08) !important;
+  border: 1px solid rgba(212, 168, 83, 0.32) !important;
+  color: #e4d5b7 !important;
+}
+
+.dvg-subtabs button.dvg-subtab-btn.active {
+  background: linear-gradient(135deg, #d49b38, #a96d18) !important;
+  border-color: #fde29b !important;
+  color: #1a1004 !important;
+}
+
+.dvg-portal-sheet button.dvg-portal-item {
+  background: rgba(34, 26, 18, 0.94) !important;
+  border: 1px solid rgba(212, 168, 83, 0.35) !important;
+  color: #f6e7c5 !important;
+}

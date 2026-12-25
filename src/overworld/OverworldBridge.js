@@ -450,7 +450,7 @@ export class OverworldBridge {
   _buildEpisodeFromApp() {
     const session = this.app.model?.session;
     if (!session) return null;
-    const quest = this.app.model.currentQuest?.();
+    const quest = this.app.model.mainQuest?.() || this.app.model.currentQuest?.();
     if (!quest) {
       return {
         id: 'FREE_ROAM',

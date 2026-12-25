@@ -84,7 +84,7 @@ const CHIBI_KEYS = ALL_CHIBI_KEYS;
 export class OverworldEngine {
   constructor(canvas, audio, callbacks) {
     this.canvas = canvas;
-    this.ctx = canvas.getContext('2d', { alpha: false, desynchronized: true }) || canvas.getContext('2d');
+    this.ctx = canvas.getContext('2d', { alpha: false }) || canvas.getContext('2d');
     this.audio = audio;
     this.cb = callbacks;
 
@@ -208,6 +208,12 @@ export class OverworldEngine {
     if (!this.maps[key]) {
       const im = new Image();
       im.decoding = 'async';
+      im.onerror = () => {
+        if (key !== 'ch1' && !im._fallbackTried) {
+          im._fallbackTried = true;
+          im.src = './assets/images/maps/map_ch1.webp';
+        }
+      };
       im.src = url;
       this.maps[key] = im;
     }
@@ -254,8 +260,9 @@ export class OverworldEngine {
 
   resize() {
     this.dpr = Math.min(window.devicePixelRatio || 1, 1.75);
-    this.viewW = window.innerWidth;
-    this.viewH = window.innerHeight;
+    const rect = this.canvas.getBoundingClientRect?.();
+    this.viewW = Math.max(240, Math.round(rect?.width || this.canvas.clientWidth || window.innerWidth));
+    this.viewH = Math.max(320, Math.round(rect?.height || this.canvas.clientHeight || Math.max(460, window.innerHeight - 114)));
     this.canvas.width = Math.round(this.viewW * this.dpr);
     this.canvas.height = Math.round(this.viewH * this.dpr);
     this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
@@ -1029,6 +1036,9 @@ export class OverworldEngine {
 
     if (activeImg && activeImg.complete && activeImg.naturalWidth > 0) {
       ctx.drawImage(activeImg, 0, 0, sc.worldW, sc.worldH);
+    } else {
+      ctx.fillStyle = '#261e16';
+      ctx.fillRect(0, 0, sc.worldW, sc.worldH);
     }
 
     this.director.renderProps(ctx, now);

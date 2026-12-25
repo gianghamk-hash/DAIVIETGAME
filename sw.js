@@ -1,9 +1,9 @@
-/* Đại Việt Kỳ Hiệp Truyện — DAIVIETGAME Service Worker PWA (v2.0.0)
+/* Đại Việt Kỳ Hiệp Truyện — DAIVIETGAME Service Worker PWA (v2.0.1)
  * Strategy:
  *  - SHELL_CACHE (Network-First): HTML / JS / CSS so GitHub Pages updates apply immediately when online.
  *  - MEDIA_CACHE (Cache-First, persistent across shell patches): WebP maps, 28 chibis, portraits, SVG & fonts.
  */
-const SHELL_CACHE = 'daivietgame-shell-v2.0.0';
+const SHELL_CACHE = 'daivietgame-shell-v2.0.1';
 const MEDIA_CACHE = 'daivietgame-media-v2';
 const ACTIVE_CACHES = new Set([SHELL_CACHE, MEDIA_CACHE]);
 
@@ -11,11 +11,11 @@ const CORE_SHELL = [
   './',
   './index.html',
   './manifest.webmanifest',
-  './game-bundle.css?v=2.0.0',
-  './layout-modes.css?v=2.0.0',
-  './s26-zero-scroll.css?v=2.0.0',
-  './overworld-rpg.css?v=2.0.0',
-  './src/main.js?v=2.0.0',
+  './game-bundle.css?v=2.0.1',
+  './layout-modes.css?v=2.0.1',
+  './s26-zero-scroll.css?v=2.0.1',
+  './overworld-rpg.css?v=2.0.1',
+  './src/main.js?v=2.0.1',
   './src/overworld/OverworldBridge.js',
   './src/overworld/OverworldEngine.js',
   './src/overworld/SceneDirector.js',
