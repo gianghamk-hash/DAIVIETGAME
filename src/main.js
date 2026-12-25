@@ -3,7 +3,9 @@ import { AudioEngine } from './engine/AudioEngine.js';
 import { OverworldEngine } from './engine/OverworldEngine.js';
 import { BattleEngine } from './engine/BattleEngine.js';
 
+const APP_VERSION = '0.2.0';
 const SAVE_KEY = 'daivietgame_save_v1';
+const CINEMATIC_EP_IDS = new Set(['D01H01', 'D01H04', 'D01H06', 'D01H10', 'D01H14', 'D01H17', 'D01H19']);
 
 function portraitForSpeaker(speaker) {
   const s = String(speaker || '').toLowerCase();
@@ -45,6 +47,7 @@ const save = loadSave();
 const audio = new AudioEngine();
 
 const el = (id) => document.getElementById(id);
+const appRoot = el('app');
 const hudLv = el('hud-lv');
 const hudZone = el('hud-zone');
 const hudSilver = el('hud-silver');
@@ -70,7 +73,7 @@ const drawerBackdrop = el('drawer-backdrop');
 const drawerTitle = el('drawer-title');
 const drawerBody = el('drawer-body');
 
-let nearNpc = null;
+let nearTarget = null; // { kind: 'npc' | 'prop', item }
 let bubbleTimer = null;
 let toastTimer = null;
 let activeDialogue = null; // { lines, idx, onFinish, finishLabel, isBattle }
@@ -83,7 +86,7 @@ function showToast(msg) {
   gameToast.textContent = msg;
   gameToast.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => gameToast.classList.remove('show'), 2400);
+  toastTimer = setTimeout(() => gameToast.classList.remove('show'), 2600);
 }
 
 function showBubble(speaker, text) {
@@ -98,14 +101,22 @@ function syncHud() {
   hudSilver.textContent = `${save.silver} Bạc`;
   const ep = currentEpisode();
   if (ep) {
-    const kindTxt = ep.kind === 'boss' ? 'BOSS' : ep.kind === 'battle' ? 'CHIẾN ĐẤU' : 'CỐT TRUYỆN';
+    const hasAmbush = Boolean(overworld?.director?.triggerZone && !overworld.director.triggerZone.fired);
+    // Keep spoiler-free label when an ambush hasn't fired yet
+    const kindTxt = hasAmbush
+      ? 'KHÁM PHÁ'
+      : ep.kind === 'boss'
+        ? 'BOSS'
+        : ep.kind === 'battle'
+          ? 'CHIẾN ĐẤU'
+          : 'CỐT TRUYỆN';
     qtBadge.textContent = `CHƯƠNG 1 · HỒI ${ep.episode}/20 (${kindTxt})`;
     qtTitle.textContent = ep.title;
-    qtHint.textContent = 'Chạm vào đây để tự dẫn đường tới mục tiêu';
+    qtHint.textContent = overworld ? overworld.getTrackerHint() : 'Chạm để tự dẫn đường tới mục tiêu';
   } else {
     qtBadge.textContent = 'CHƯƠNG 1 · HOÀN THÀNH 20/20 HỒI';
     qtTitle.textContent = 'Đã khép lại Sấm Chớp Tây Bắc';
-    qtHint.textContent = 'Bạn có thể tự do dạo bản đồ hoặc vào Nhật Ký xem lại';
+    qtHint.textContent = 'Tự do dạo bản đồ hoặc mở Nhật Ký chơi lại từng hồi';
   }
 }
 
@@ -119,39 +130,93 @@ function completeEpisode(ep) {
   }
   save.epIndex = Math.min(CHAPTER_1_EPISODES.length, save.epIndex + 1);
   writeSave(save);
+  overworld.syncEpisode(currentEpisode(), { reposition: true });
   syncHud();
   showToast(`Hoàn thành Hồi ${ep.episode}: +${ep.silver} Bạc, +${ep.xp} Kinh nghiệm`);
+}
+
+function jumpToEpisode(index) {
+  save.epIndex = Math.max(0, Math.min(CHAPTER_1_EPISODES.length - 1, index));
+  writeSave(save);
+  const ep = currentEpisode();
+  // Position Trần Phong at a natural vantage point so walking into ambush zones feels great
+  if (ep.id === 'D01H04') { overworld.player.x = 465; overworld.player.y = 490; }
+  else if (ep.id === 'D01H06') { overworld.player.x = 395; overworld.player.y = 485; }
+  else if (ep.id === 'D01H10') { overworld.player.x = 470; overworld.player.y = 480; }
+  else if (ep.id === 'D01H14') { overworld.player.x = 445; overworld.player.y = 458; }
+  else if (ep.id === 'D01H17') { overworld.player.x = 1310; overworld.player.y = 335; }
+  else if (ep.id === 'D01H19') { overworld.player.x = 1420; overworld.player.y = 565; }
+  overworld.syncEpisode(ep, { reposition: ep.id === 'D01H01' || ep.id === 'D01H14', snapCamera: true });
+  syncHud();
+  showToast(`Đang mở Hồi ${ep.episode}: ${ep.title}`);
+}
+
+function triggerEpisodeNow() {
+  const ep = currentEpisode();
+  if (ep && !activeDialogue && battleOverlay.hidden) {
+    syncHud();
+    startEpisode(ep);
+  }
 }
 
 // === OVERWORLD ===
 const overworld = new OverworldEngine(el('world-canvas'), audio, {
   getEpisode: currentEpisode,
   onZoneChange: (z) => { hudZone.textContent = z; },
-  onNearChange: (npc) => {
-    nearNpc = npc;
+  onCutsceneChange: (active) => {
+    appRoot.classList.toggle('cutscene-mode', active);
+    if (active) interactCta.classList.remove('show');
+  },
+  onTriggerEpisode: () => {
+    triggerEpisodeNow();
+  },
+  onNearChange: (target) => {
+    nearTarget = target;
     const ep = currentEpisode();
-    if (npc && !activeDialogue && battleOverlay.hidden && drawerBackdrop.hidden) {
-      const isTarget = ep && npc.id === ep.targetNpc;
-      const isBattle = isTarget && (ep.kind === 'battle' || ep.kind === 'boss');
+    if (target && !activeDialogue && battleOverlay.hidden && drawerBackdrop.hidden && !overworld.director.isCutsceneActive()) {
       interactCta.classList.add('show');
-      interactCta.classList.toggle('battle', isBattle);
-      interactCta.textContent = isBattle
-        ? `Khiêu chiến: ${npc.name}`
-        : isTarget
-          ? `Hồi ${ep.episode}: Gặp ${npc.name}`
-          : `Trò chuyện: ${npc.name}`;
+      if (target.kind === 'prop') {
+        interactCta.classList.remove('battle');
+        interactCta.textContent = `Kiểm tra: ${target.item.name}`;
+      } else {
+        const npc = target.item;
+        const isTarget = ep && npc.id === ep.targetNpc && !overworld.director.triggerZone;
+        const isBattle = isTarget && (ep.kind === 'battle' || ep.kind === 'boss');
+        interactCta.classList.toggle('battle', isBattle);
+        interactCta.textContent = isBattle
+          ? `Khiêu chiến: ${npc.name}`
+          : isTarget
+            ? `Hồi ${ep.episode}: Gặp ${npc.name}`
+            : `Trò chuyện: ${npc.name}`;
+      }
     } else {
       interactCta.classList.remove('show');
     }
   },
   onInteractNpc: (npc) => {
     const ep = currentEpisode();
+    const tz = overworld.director.triggerZone;
+    if (tz && !tz.fired && tz.autoTargetNpc === npc.id) {
+      tz.fired = true;
+      overworld.director.startCutscene(tz.cutscene, overworld.player, audio, () => triggerEpisodeNow());
+      return;
+    }
     if (ep && npc.id === ep.targetNpc) {
       startEpisode(ep);
     } else {
       audio.chime();
-      showBubble(npc.name, npc.ambient);
+      showBubble(npc.name, npc.ambient || '...');
     }
+  },
+  onInteractProp: (prop) => {
+    const tz = overworld.director.triggerZone;
+    if (prop.target && tz && !tz.fired) {
+      tz.fired = true;
+      overworld.director.startCutscene(tz.cutscene, overworld.player, audio, () => triggerEpisodeNow());
+      return;
+    }
+    audio.chime();
+    showBubble(prop.name, prop.hint || 'Không có gì bất thường.');
   },
 });
 
@@ -184,11 +249,15 @@ function closeBattle(advanceStory) {
   battleOverlay.hidden = true;
   activeBattleEp = null;
   if (advanceStory && won && ep) {
-    if (ep.aftermath && ep.aftermath.length) {
-      openDialogue(ep.aftermath, () => completeEpisode(ep), 'Hoàn thành hồi');
-      return;
-    }
-    completeEpisode(ep);
+    overworld.paused = false;
+    overworld.playPostBattle(ep.id, () => {
+      if (ep.aftermath && ep.aftermath.length) {
+        openDialogue(ep.aftermath, () => completeEpisode(ep), 'Hoàn thành hồi');
+      } else {
+        completeEpisode(ep);
+      }
+    });
+    return;
   }
   overworld.paused = false;
 }
@@ -276,14 +345,16 @@ el('btn-sound').addEventListener('click', (e) => {
 });
 el('quest-tracker').addEventListener('click', () => {
   const ep = currentEpisode();
-  if (ep) overworld.walkToNpc(ep.targetNpc);
+  if (ep) overworld.walkToObjective(ep);
   else openDrawer('quests');
 });
 interactCta.addEventListener('click', () => {
-  if (!nearNpc) return;
-  const ep = currentEpisode();
-  if (ep && nearNpc.id === ep.targetNpc) startEpisode(ep);
-  else showBubble(nearNpc.name, nearNpc.ambient);
+  if (!nearTarget) return;
+  if (nearTarget.kind === 'prop') {
+    overworld.cb.onInteractProp?.(nearTarget.item);
+  } else {
+    overworld.cb.onInteractNpc?.(nearTarget.item);
+  }
 });
 
 // === 5-BUTTON DOCK & IN-GAME DRAWERS ===
@@ -327,11 +398,12 @@ function openDrawer(tab) {
       </div>
     `;
   } else if (tab === 'quests') {
-    drawerTitle.textContent = 'Nhật Ký Chương 1 (20 Hồi)';
+    drawerTitle.textContent = 'Nhật Ký Chương 1 (Chạm để chơi thử từng hồi)';
     for (let i = 0; i < CHAPTER_1_EPISODES.length; i++) {
       const ep = CHAPTER_1_EPISODES[i];
       const done = i < save.epIndex;
       const now = i === save.epIndex;
+      const isCine = CINEMATIC_EP_IDS.has(ep.id);
       const row = document.createElement('div');
       row.className = 'card-row';
       row.innerHTML = `
@@ -339,15 +411,16 @@ function openDrawer(tab) {
           <h3>Hồi ${ep.episode} · ${ep.title}</h3>
           <p>${ep.objective || ep.location}</p>
         </div>
-        <span class="${done ? 'badge-done' : now ? 'badge-now' : ''}">${done ? 'Đã xong' : now ? 'Đang làm' : 'Chưa mở'}</span>
       `;
-      if (now) {
-        row.style.cursor = 'pointer';
-        row.addEventListener('click', () => {
-          closeDrawer();
-          overworld.walkToNpc(ep.targetNpc);
-        });
-      }
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `jump-btn${isCine ? ' cinematic' : ''}`;
+      btn.textContent = now ? 'Đang mở' : isCine ? 'Diễn cảnh' : (done ? 'Chơi lại' : 'Thử ngay');
+      btn.addEventListener('click', () => {
+        closeDrawer();
+        jumpToEpisode(i);
+      });
+      row.appendChild(btn);
       drawerBody.appendChild(row);
     }
   } else if (tab === 'bag') {
@@ -371,17 +444,17 @@ function openDrawer(tab) {
     drawerTitle.textContent = 'Hệ Thống & Bản Lưu';
     const info = document.createElement('div');
     info.className = 'card-row';
-    info.innerHTML = `<div><h3>DAIVIETGAME · v0.1.0</h3><p>Tiến độ tự động lưu vào trình duyệt (hiện tại: Hồi ${Math.min(20, save.epIndex + 1)}/20).</p></div>`;
+    info.innerHTML = `<div><h3>DAIVIETGAME · v${APP_VERSION} (SceneDirector)</h3><p>Tiến độ tự động lưu vào trình duyệt (hiện tại: Hồi ${Math.min(20, save.epIndex + 1)}/20). Hỗ trợ diễn cảnh bất ngờ, phục kích ẩn và ánh sáng ngày/đêm.</p></div>`;
     const resetBtn = document.createElement('button');
     resetBtn.type = 'button';
     resetBtn.className = 'dlg-btn danger';
-    resetBtn.textContent = 'Chơi lại từ Hồi 1';
+    resetBtn.textContent = 'Chơi lại từ Hồi 1 (Diễn cảnh Sấm Sét)';
     resetBtn.addEventListener('click', () => {
       save.epIndex = 0; save.level = 1; save.xp = 0; save.silver = 30;
       writeSave(save);
-      syncHud();
       closeDrawer();
-      showToast('Đã đặt lại hành trình về Chương 1 · Hồi 1');
+      overworld.syncEpisode(currentEpisode(), { reposition: true, snapCamera: true });
+      syncHud();
     });
     drawerBody.append(info, resetBtn);
   }
@@ -396,15 +469,23 @@ drawerBackdrop.addEventListener('click', (e) => {
   if (e.target === drawerBackdrop) closeDrawer();
 });
 
-// === SERVICE WORKER ===
+// === SERVICE WORKER WITH AUTO-RELOAD ===
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+  let swReloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (swReloaded) return;
+    swReloaded = true;
+    location.reload();
+  });
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=0.1.0').catch(() => {});
+    navigator.serviceWorker.register(`./sw.js?v=${APP_VERSION}`).catch(() => {});
   });
 }
 
-// === MAIN LOOP ===
+// === INIT SCENE & MAIN LOOP ===
+overworld.syncEpisode(currentEpisode(), { reposition: save.epIndex === 0, snapCamera: true });
 syncHud();
+
 let lastT = performance.now();
 function loop(now) {
   const dt = Math.min(0.05, (now - lastT) / 1000);

@@ -598,3 +598,33 @@ html, body, #app {
   border: 1px solid var(--gold);
   white-space: nowrap;
 }
+
+/* === v0.2.0 SCENE DIRECTOR CUTSCENE MODE & EPISODE JUMP === */
+.hud-top, .quest-tracker, .hud-bottom {
+  transition: opacity 0.28s ease, transform 0.28s ease;
+}
+#app.cutscene-mode .hud-top,
+#app.cutscene-mode .quest-tracker,
+#app.cutscene-mode .hud-bottom {
+  opacity: 0;
+  pointer-events: none;
+}
+.jump-btn {
+  margin-left: auto;
+  flex: 0 0 auto;
+  background: rgba(213, 162, 70, 0.2);
+  color: #ffe299;
+  border: 1px solid rgba(213, 162, 70, 0.55);
+  border-radius: 999px;
+  padding: 5px 10px;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.jump-btn:active { transform: scale(0.94); }
+.jump-btn.cinematic {
+  background: rgba(168, 44, 36, 0.32);
+  color: #ffd5cf;
+  border-color: rgba(230, 90, 79, 0.65);
+}
