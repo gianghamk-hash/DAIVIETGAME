@@ -4,6 +4,8 @@ import {
   EQUIP_SLOTS, ALL_GEAR, GEAR_BY_ID, gearPrice,
   SECT_SCHOOLS, SKILL_BRANCHES, computeHeroProgression,
   getChoicesForEpisode, getReactionForChoice, karmaTitle,
+  computeSquadSynergies, getCompanionStars, getCompanionShards, upgradeCompanionStar,
+  STAR_SHARD_COST, STAR_SILVER_COST, MAX_COMPANION_STARS, companionStarMultiplier,
 } from './data/rpgSystems.js';
 import {
   REGION_UNLOCK_CHAPTER, REGION_NAMES, isRegionUnlockedByChapter, rollBonusGearDrop,
@@ -17,7 +19,7 @@ import { AudioEngine } from './engine/AudioEngine.js';
 import { OverworldEngine } from './engine/OverworldEngine.js';
 import { BattleEngine, HOME_COLS, GRID_ROWS } from './engine/BattleEngine.js';
 
-const APP_VERSION = '2.7.0';
+const APP_VERSION = '2.8.0';
 const SAVE_KEY = 'daivietgame_save_v1';
 const CINEMATIC_EP_IDS = new Set(['D01H01', 'D01H04', 'D01H06', 'D01H10', 'D01H12', 'D01H14', 'D01H17', 'D01H19', 'D06H18', 'D10H19', 'D15H19', 'D20H19', 'D23H14', 'D28H08']);
 
@@ -140,6 +142,8 @@ function defaultSave() {
     decisions: {},
     recruited: ['kha_van'],
     battleSquad: [],
+    compStars: {},
+    compShards: {},
     activeFollowers: ['kha_van'],
     equipped: {
       weapon: 'thieulam_weapon',
@@ -383,7 +387,15 @@ function completeEpisode(ep) {
       save.sideStats.bossKills.push(ep.bossId);
     }
     const drop = rollBonusGearDrop(save, 0.65);
-    grantRewards(ep.silver, ep.xp, drop ? `Hạ Boss Tuần & rơi [${drop.name}]` : `Hạ gục ${ep.title}`);
+    let shardNote = '';
+    const recComps = save.recruited.filter((id) => id !== 'kha_van');
+    if (recComps.length) {
+      const pickId = recComps[Math.floor(Math.random() * recComps.length)];
+      save.compShards[pickId] = (save.compShards[pickId] || 0) + 10;
+      const cname = COMPANIONS.find((c) => c.id === pickId)?.name || 'Đồng hành';
+      shardNote = ` & +10 Mảnh ${cname}`;
+    }
+    grantRewards(ep.silver, ep.xp, (drop ? `Hạ Boss Tuần & rơi [${drop.name}]` : `Hạ gục ${ep.title}`) + shardNote);
     return;
   }
   if (ep.isMazeBattle) {
@@ -657,12 +669,27 @@ const battle = new BattleEngine(el('battle-canvas'), overworld.maps.ch1, audio, 
 
 let activeBattleEp = null;
 
+function renderSynergyBox(container) {
+  const squad = buildActiveSquadDescriptors();
+  const syn = computeSquadSynergies(save, squad.slice(2));
+  const box = document.createElement('div');
+  box.className = 'synergy-box';
+  if (syn.active.length) {
+    box.innerHTML = `<div class="synergy-head">Kích Duyên &amp; Trận Pháp (${syn.active.length} đang bật)</div>` +
+      syn.active.map((s) => `<div class="synergy-pill"><strong>[${s.kind}] ${s.name}:</strong> ${s.desc}</div>`).join('');
+  } else {
+    box.innerHTML = '<div class="synergy-head">Kích Duyên &amp; Trận Pháp (Chưa kích hoạt)</div><div class="synergy-pill muted">Xếp đủ 2+ đồng môn hoặc cặp phái (Thiếu Lâm+Võ Đang, Cái Bang+Đường Môn, Võ Đang+Nga Mi...) để kích hoạt buff toàn đội.</div>';
+  }
+  container.appendChild(box);
+}
+
 function openBattlePrep(ep) {
   pendingPrepEp = ep;
   selectedUnitKey = 'hero';
   overworld.paused = true;
   prepTitle.textContent = ep.battlePack.title;
   renderFormationBoard(prepGrid);
+  renderSynergyBox(prepGrid);
   prepEnemies.replaceChildren();
   for (const e of ep.battlePack.enemies) {
     const row = document.createElement('div');
@@ -700,12 +727,15 @@ function openBattle(ep) {
     sect: u.sect,
     role: u.role,
     ultName: u.ultName,
+    stars: getCompanionStars(save, u.compId),
     cell: save.formation[u.key],
   }));
   const prog = computeHeroProgression(save);
+  const synergies = computeSquadSynergies(save, members);
   battle.start(ep.battlePack, save.level, save.formation, ep.id, () => {}, {
     members,
     prog,
+    synergies,
     regionId: ep.regionId || overworld.currentMapId || null,
     isWeeklyBoss: Boolean(ep.isWeeklyBoss),
     isMazeBattle: Boolean(ep.isMazeBattle),
@@ -964,6 +994,7 @@ function openDrawer(tab) {
       const wrap = document.createElement('div');
       wrap.className = 'formation-4x4-wrap';
       renderFormationBoard(wrap);
+      renderSynergyBox(wrap);
       drawerBody.append(tip, wrap);
     } else if (partySubTab === 'skills') {
       const prog = computeHeroProgression(save);
@@ -1033,9 +1064,34 @@ function openDrawer(tab) {
         const comp = COMPANIONS.find((c) => c.id === cid);
         if (!comp) continue;
         const inSquad = save.battleSquad.includes(cid);
+        const stars = getCompanionStars(save, cid);
+        const shards = getCompanionShards(save, cid);
+        const needShards = STAR_SHARD_COST[stars] || 0;
+        const needSilver = STAR_SILVER_COST[stars] || 0;
+        const pctBonus = Math.round((companionStarMultiplier(stars).statMul - 1) * 100);
+        const canUp = stars < MAX_COMPANION_STARS && shards >= needShards && (save.silver || 0) >= needSilver;
+
         const row = document.createElement('div');
         row.className = 'card-row';
-        row.innerHTML = `<div><h3>${comp.name}</h3><p>${comp.sect || 'Giang Hồ'} · ${comp.role || 'Đồng hành'}</p></div>`;
+        row.innerHTML = `<div><h3>${comp.name} · ${stars} Sao${pctBonus ? ` (+${pctBonus}%)` : ''}</h3><p>${comp.sect || 'Giang Hồ'} · ${comp.role || 'Đồng hành'} · Mảnh: ${stars >= MAX_COMPANION_STARS ? 'Tối đa' : `${shards}/${needShards}`}</p></div>`;
+        const btnWrap = document.createElement('div');
+        btnWrap.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;';
+
+        const upBtn = document.createElement('button');
+        upBtn.type = 'button';
+        upBtn.className = `jump-btn${canUp ? ' cinematic' : ''}`;
+        upBtn.textContent = stars >= MAX_COMPANION_STARS ? 'Max 5 Sao' : `Đột Phá (${needSilver}B)`;
+        upBtn.disabled = !canUp;
+        upBtn.addEventListener('click', () => {
+          const res = upgradeCompanionStar(save, cid);
+          showToast(res.msg);
+          if (res.ok) {
+            writeSave(save);
+            syncHud();
+            openDrawer('party');
+          }
+        });
+
         const b = document.createElement('button');
         b.type = 'button';
         b.className = `jump-btn${inSquad ? ' cinematic' : ''}`;
@@ -1055,7 +1111,8 @@ function openDrawer(tab) {
           syncFollowers();
           openDrawer('party');
         });
-        row.appendChild(b);
+        btnWrap.append(upBtn, b);
+        row.appendChild(btnWrap);
         drawerBody.appendChild(row);
       }
       if (save.recruited.length <= 1) {

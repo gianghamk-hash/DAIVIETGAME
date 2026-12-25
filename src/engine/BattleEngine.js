@@ -9,6 +9,7 @@ import { paintSkillEffect, preloadSkillArt7 } from './SkillEffects.js';
 import { HERO_SKILLS } from '../data/HeroSkillsData.js';
 import { COMPANIONS } from '../data/CompanionsData.js';
 import { getSkillVisual } from '../data/SkillVisualsData.js';
+import { companionStarMultiplier } from '../data/rpgSystems.js';
 
 export const GRID_COLS = 8;
 export const GRID_ROWS = 4;
@@ -262,6 +263,8 @@ export class BattleEngine {
     const kvIsFront = kc.x >= 2;
 
     const prog = squadExtra?.prog || null;
+    const synergies = squadExtra?.synergies || { active: [], bonuses: {} };
+    const sb = synergies.bonuses || {};
     const sectId = prog?.school?.id || 'CaiBang';
     const heroKit = HERO_SKILLS[sectId] || HERO_SKILLS.CaiBang;
     const heroBasicVis = getSkillVisual({ ownerId: sectId, skillId: heroKit.autoAttack.id }) || SKILL_PROFILES.tran_phong_basic;
@@ -378,16 +381,18 @@ export class BattleEngine {
         element: elemMap[sect] || 'Kim',
         gx: Math.max(0, Math.min(3, cell.x)),
         gy: Math.max(0, Math.min(3, cell.y)),
-        hp: Math.round((baseHp + (isFront ? 140 : 0)) * hpScale),
+        stars: m.stars || 1,
+        hp: Math.round((baseHp + (isFront ? 140 : 0)) * hpScale * companionStarMultiplier(m.stars || 1).statMul),
         mp: 30,
         ultCost: ultSkill?.energyCost || 100,
+        ultMul: companionStarMultiplier(m.stars || 1).ultMul,
         ultName: ultSkill?.name || m.ultName || 'Tuyệt Kỹ Đồng Hành',
         basicSkill,
         ultSkill,
         basicVisual,
         ultVisual,
-        atk: Math.round((baseAtk * 0.88 + (isRanged ? 5 : 0)) * atkScale),
-        def: Math.round((baseDef + (isFront ? 8 : 0)) * defScale),
+        atk: Math.round((baseAtk * 0.88 + (isRanged ? 5 : 0)) * atkScale * companionStarMultiplier(m.stars || 1).statMul),
+        def: Math.round((baseDef + (isFront ? 8 : 0)) * defScale * companionStarMultiplier(m.stars || 1).statMul),
         defMul: isFront ? 0.88 : 1.0,
         critRate: base.critRate ?? 0.14,
         dodgeRate: base.dodgeRate ?? 0.10,
@@ -438,9 +443,26 @@ export class BattleEngine {
     const stage = resolveBattleStage(epId, squadExtra);
     this._getArenaImg(stage.arenaKey);
 
+    // Apply active Kích Duyên & Trận Pháp bonuses to all allies
+    for (const a of allies) {
+      if (sb.hpMul && sb.hpMul > 1) {
+        a.hp = Math.round(a.hp * sb.hpMul);
+        a.maxHp = a.hp;
+      }
+      if (sb.atkMul && sb.atkMul > 1) a.atk = Math.round(a.atk * sb.atkMul);
+      if (sb.defMul && sb.defMul > 1) a.def = Math.round(a.def * sb.defMul);
+      if (sb.critBonus) a.critRate = Math.min(0.8, (a.critRate || 0.1) + sb.critBonus);
+      if (sb.dodgeBonus) a.dodgeRate = Math.min(0.55, (a.dodgeRate || 0.08) + sb.dodgeBonus);
+      if (sb.speedMul && sb.speedMul > 1) a.attackSpeed = +(a.attackSpeed * sb.speedMul).toFixed(2);
+      if (sb.startShieldPct && sb.startShieldPct > 0) {
+        a.shield = Math.max(a.shield, Math.round(a.maxHp * sb.startShieldPct));
+      }
+    }
+
     this.state = {
       pack,
       stage,
+      synergies,
       epId,
       introT: 0.9,
       elapsed: 0,
@@ -457,7 +479,10 @@ export class BattleEngine {
     };
 
     this._buildSkillBar(allies);
-    this.ui.logEl.textContent = `${stage.label} — Bàn cờ 8×4 khai trận! Chạm địch để khóa mục tiêu.`;
+    const synNames = (synergies.active || []).map((s) => s.name).slice(0, 2).join(' · ');
+    this.ui.logEl.textContent = synNames
+      ? `${stage.label} — Kích hoạt: ${synNames}!`
+      : `${stage.label} — Bàn cờ 8×4 khai trận! Chạm địch để khóa mục tiêu.`;
     this.ui.roundEl.textContent = '00:00';
     this.syncButtons();
   }
@@ -562,7 +587,8 @@ export class BattleEngine {
 
   gainEnergy(u, amount) {
     if (!u || u.hp <= 0) return;
-    u.mp = Math.min(COMBAT_CFG.MAX_ENERGY, u.mp + amount);
+    const mul = u.side === 'ally' ? (this.state?.synergies?.bonuses?.energyGainMul || 1) : 1;
+    u.mp = Math.min(COMBAT_CFG.MAX_ENERGY, u.mp + amount * mul);
   }
 
   addMeleeLunge(actor, target, isUlt) {
@@ -616,7 +642,8 @@ export class BattleEngine {
     if (this.hasStatus(defender, 'internal_injury')) def *= 0.80;
 
     const armorFactor = 1000 / (1000 + def * COMBAT_CFG.ARMOR_CONSTANT);
-    const amount = atk *
+    const synDmg = attacker.side === 'ally' ? (this.state?.synergies?.bonuses?.dmgMul || 1) : 1;
+    const amount = atk * synDmg *
       dmgMultiplier *
       em *
       armorFactor *
@@ -864,7 +891,8 @@ export class BattleEngine {
           break;
         }
         case 'heal': {
-          const healAmt = Math.round(u.atk * (ef.multiplier || 1.4) * powerMul);
+          const healMul = u.side === 'ally' ? (this.state?.synergies?.bonuses?.healMul || 1) : 1;
+          const healAmt = Math.round(u.atk * (ef.multiplier || 1.4) * powerMul * healMul);
           dest.hp = Math.min(dest.maxHp, dest.hp + healAmt);
           this.state.floats.push({ x: dest.vx, y: dest.vy - 56, text: `+${healAmt}`, color: '#6ee7b7', scale: 1.05, t: 0 });
           notes.push(`Hồi +${healAmt}`);
@@ -877,7 +905,8 @@ export class BattleEngine {
           break;
         }
         case 'shield': {
-          const sh = Math.round(dest.maxHp * (ef.maxHpRatio || 0.16) * powerMul);
+          const shMul = u.side === 'ally' ? (this.state?.synergies?.bonuses?.healMul || 1) : 1;
+          const sh = Math.round(dest.maxHp * (ef.maxHpRatio || 0.16) * powerMul * shMul);
           dest.shield = Math.max(dest.shield, sh);
           this.state.floats.push({ x: dest.vx, y: dest.vy - 56, text: `KHIÊN +${sh}`, color: '#7bf0d4', scale: 0.98, t: 0 });
           notes.push('Hộ thuẫn');
@@ -990,7 +1019,7 @@ export class BattleEngine {
       this.state.ultBanner = { name: 'KIẾM ẢNH NGŨ VIỆN', actor: u.name, color: '#7bf0d4', life: 1.05, duration: 1.05 };
       this.ui.logEl.textContent = 'Kha Vân quét Kiếm Ảnh Ngũ Viện toàn sân và dựng Hộ Thuẫn!';
     } else if (u.side === 'ally' && u.isCompanion && u.ultSkill) {
-      this.executeCanonicalSkill(u, u.ultSkill, u.ultVisual, 1.0);
+      this.executeCanonicalSkill(u, u.ultSkill, u.ultVisual, u.ultMul || 1.0);
     } else {
       // Enemy / Boss Ultimate
       const targets = u.isBoss ? foes : [this.pickTarget(u)].filter(Boolean);
@@ -1178,7 +1207,14 @@ export class BattleEngine {
 
           const basicMul = u.basicSkill?.dmgMultiplier || 1.0;
           const hit = this.computeHit(u, target, basicMul);
-          if (!hit.missed) this.gainEnergy(u, u.basicSkill?.energyGain || COMBAT_CFG.ENERGY_PER_HIT);
+          if (!hit.missed) {
+            this.gainEnergy(u, u.basicSkill?.energyGain || COMBAT_CFG.ENERGY_PER_HIT);
+            const abChance = u.side === 'ally' ? (st.synergies?.bonuses?.armorBreakChance || 0) : 0;
+            if (abChance > 0 && Math.random() < abChance) {
+              target.statusEffects.push({ type: 'physical_defense_down', remaining: 3.0 });
+              st.floats.push({ x: target.vx, y: target.vy - 86, text: 'PHÁ GIÁP!', color: '#fbbf24', scale: 0.9, t: 0 });
+            }
+          }
           const dealt = this.applyDamage(u, target, hit.amount, {
             color: u.side === 'ally' ? '#ffe082' : '#ff8a80',
             tag: hit.em > 1 ? 'Khắc hệ' : '',

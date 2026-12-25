@@ -76,11 +76,22 @@ export function spinGacha(save, count = 1) {
     const unrecruited = COMPANIONS.filter((c) => !save.recruited.includes(c.id));
     const unownedGear = ALL_GEAR.filter((g) => !save.ownedGear.includes(g.id));
 
-    if ((isPity || roll < 0.24) && unrecruited.length > 0) {
-      const pick = unrecruited[Math.floor(Math.random() * unrecruited.length)];
-      save.recruited.push(pick.id);
-      if (save.battleSquad.length < 4) save.battleSquad.push(pick.id);
-      results.push({ type: 'companion', title: pick.name, sub: `Đồng hành mới · ${pick.sect || 'Giang Hồ'}`, rare: true });
+    const recruitedComps = COMPANIONS.filter((c) => save.recruited.includes(c.id));
+    if (isPity || roll < 0.30) {
+      const pullDup = unrecruited.length === 0 || (recruitedComps.length > 0 && Math.random() < 0.38);
+      if (!pullDup && unrecruited.length > 0) {
+        const pick = unrecruited[Math.floor(Math.random() * unrecruited.length)];
+        save.recruited.push(pick.id);
+        save.compStars = save.compStars || {};
+        save.compStars[pick.id] = save.compStars[pick.id] || 1;
+        if (save.battleSquad.length < 4) save.battleSquad.push(pick.id);
+        results.push({ type: 'companion', title: pick.name, sub: `Đồng hành mới (1 Sao) · ${pick.sect || 'Giang Hồ'}`, rare: true });
+      } else if (recruitedComps.length > 0) {
+        const pick = recruitedComps[Math.floor(Math.random() * recruitedComps.length)];
+        save.compShards = save.compShards || {};
+        save.compShards[pick.id] = (save.compShards[pick.id] || 0) + 20;
+        results.push({ type: 'shard', title: `${pick.name} (+20 Mảnh)`, sub: `Tướng trùng hóa Mảnh Đột Phá · Đang có ${save.compShards[pick.id]} mảnh`, rare: true });
+      }
     } else if (roll < 0.56 && unownedGear.length > 0) {
       const pick = unownedGear[Math.floor(Math.random() * unownedGear.length)];
       save.ownedGear.push(pick.id);

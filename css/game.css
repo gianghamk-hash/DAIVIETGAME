@@ -1059,3 +1059,34 @@ html, body, #app {
   border: 1px solid currentColor;
   margin-right: 6px;
 }
+
+.synergy-box {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(24, 17, 11, 0.88);
+  border: 1px solid rgba(244, 201, 107, 0.42);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.synergy-head {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--gold-bright);
+  letter-spacing: 0.2px;
+}
+.synergy-pill {
+  font-size: 11px;
+  line-height: 1.35;
+  color: #f3e4c6;
+  background: rgba(244, 201, 107, 0.1);
+  border-left: 2.5px solid var(--gold);
+  padding: 4px 7px;
+  border-radius: 6px;
+}
+.synergy-pill.muted {
+  color: #bcae92;
+  background: rgba(255, 255, 255, 0.04);
+  border-left-color: #6b5b43;
+}

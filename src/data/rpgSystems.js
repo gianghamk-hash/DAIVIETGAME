@@ -7,6 +7,7 @@
 import { EQUIPMENT } from './EquipmentData.js';
 import { HERO_SKILLS } from './HeroSkillsData.js';
 import { STORY_BRANCH_CHOICES, STORY_CHOICE_REACTIONS } from './StoryChoicesData.js';
+import { SYNERGIES } from './SynergiesData.js';
 
 export const EQUIP_SLOTS = [
   { key: 'weapon', label: 'Vũ Khí' },
@@ -134,4 +135,125 @@ export function karmaTitle(karma) {
   if (k >= 15) return 'Hiệp Khách Giang Hồ';
   if (k <= -10) return 'Cô Độc Kiếm Khách';
   return 'Tân Binh Xuyên Không';
+}
+
+// === v2.8.0: KÍCH DUYÊN & TRẬN PHÁP MÔN PHÁI ===
+const MONO_FORMATIONS = {
+  ThieuLam: { name: 'Kim Cang Hộ Trận', desc2: '+15% Sinh lực & +15% Phòng thủ toàn đội', desc3: '+24% Sinh lực & +24% Phòng thủ toàn đội' },
+  VoDang:   { name: 'Thái Cực Kiếm Trận', desc2: '+12% Tốc đánh & +10% Né tránh toàn đội', desc3: '+20% Tốc đánh & +16% Né tránh toàn đội' },
+  CaiBang:  { name: 'Hỏa Bổng Xung Trận', desc2: '+14% Công kích toàn đội', desc3: '+22% Công kích toàn đội' },
+  NgaMi:    { name: 'Liên Hoa Dưỡng Trận', desc2: '+18% hiệu quả Hồi phục & Khiên', desc3: '+30% hiệu quả Hồi phục & Khiên' },
+  DuongMon: { name: 'Ám Khí Thiên La Trận', desc2: '+14% Tỷ lệ Bạo kích toàn đội', desc3: '+22% Tỷ lệ Bạo kích toàn đội' },
+};
+
+export function computeSquadSynergies(save, squadMembers = []) {
+  const heroSect = save?.skills?.sect || 'CaiBang';
+  const sectList = [heroSect, 'VoDang']; // Trần Phong + Kha Vân (Võ Đang)
+  for (const m of (squadMembers || []).slice(0, 4)) {
+    if (m?.sect) sectList.push(m.sect);
+  }
+  const present = new Set(sectList);
+  const counts = {};
+  for (const s of sectList) counts[s] = (counts[s] || 0) + 1;
+
+  const active = [];
+  const bonuses = {
+    startShieldPct: 0,
+    armorBreakChance: 0,
+    energyGainMul: 1,
+    dmgMul: 1,
+    atkMul: 1,
+    hpMul: 1,
+    defMul: 1,
+    critBonus: 0,
+    dodgeBonus: 0,
+    speedMul: 1,
+    healMul: 1,
+  };
+
+  // 1) Canonical SynergiesData.js dual/triple-sect Kích Duyên
+  for (const syn of SYNERGIES) {
+    if (syn.requiredSects.every((s) => present.has(s))) {
+      active.push({ id: syn.id, name: syn.name, kind: 'Kích Duyên', desc: syn.description });
+      for (const ef of syn.effects || []) {
+        if (ef.type === 'shield') bonuses.startShieldPct += ef.maxHpRatio || 0.15;
+        if (ef.type === 'physical_defense_down') bonuses.armorBreakChance = Math.max(bonuses.armorBreakChance, ef.chance || 0.2);
+        if (ef.type === 'energy_gain_up') bonuses.energyGainMul += ef.ratio || 0.25;
+        if (ef.type === 'damage_up') bonuses.dmgMul += ef.ratio || 0.2;
+      }
+    }
+  }
+
+  // 2) Ngũ Viện Hợp Nhất (all 5 sects present in 6-unit squad)
+  const allFive = ['ThieuLam', 'VoDang', 'CaiBang', 'NgaMi', 'DuongMon'].every((s) => present.has(s));
+  if (allFive) {
+    active.push({
+      id: 'ngu_vien_hop_nhat',
+      name: 'Ngũ Viện Hợp Nhất (Đại Trận)',
+      kind: 'Trận Pháp',
+      desc: 'Đủ cả 5 Môn Phái: +18% Công, +18% Sinh lực, +15% Bạo kích toàn đội.',
+    });
+    bonuses.atkMul += 0.18;
+    bonuses.hpMul += 0.18;
+    bonuses.critBonus += 0.15;
+  }
+
+  // 3) Đồng Môn Kết Trận (2+ or 3+ allies of the same sect)
+  for (const [sect, cnt] of Object.entries(counts)) {
+    const f = MONO_FORMATIONS[sect];
+    if (!f || cnt < 2) continue;
+    const tier3 = cnt >= 3;
+    const scale = tier3 ? 1.6 : 1.0;
+    active.push({
+      id: `mono_${sect}`,
+      name: `${f.name} (${cnt} đồng môn)`,
+      kind: 'Trận Pháp',
+      desc: tier3 ? f.desc3 : f.desc2,
+    });
+    if (sect === 'ThieuLam') { bonuses.hpMul += 0.15 * scale; bonuses.defMul += 0.15 * scale; }
+    if (sect === 'VoDang')   { bonuses.speedMul += 0.12 * scale; bonuses.dodgeBonus += 0.10 * scale; }
+    if (sect === 'CaiBang')  { bonuses.atkMul += 0.14 * scale; }
+    if (sect === 'NgaMi')    { bonuses.healMul += 0.18 * scale; }
+    if (sect === 'DuongMon') { bonuses.critBonus += 0.14 * scale; }
+  }
+
+  return { active, bonuses, counts, sectList };
+}
+
+// === v2.8.0: ĐỘT PHÁ / TĂNG SAO ĐỒNG HÀNH TỪ MẢNH GACHA TRÙNG ===
+export const MAX_COMPANION_STARS = 5;
+export const STAR_SHARD_COST = { 1: 20, 2: 40, 3: 60, 4: 100 };
+export const STAR_SILVER_COST = { 1: 40, 2: 80, 3: 140, 4: 220 };
+const STAR_STAT_MULTS = { 1: 1.0, 2: 1.18, 3: 1.38, 4: 1.62, 5: 1.90 };
+
+export function getCompanionStars(save, compId) {
+  return Math.max(1, Math.min(MAX_COMPANION_STARS, Number(save?.compStars?.[compId]) || 1));
+}
+
+export function getCompanionShards(save, compId) {
+  return Math.max(0, Number(save?.compShards?.[compId]) || 0);
+}
+
+export function companionStarMultiplier(stars) {
+  const s = Math.max(1, Math.min(MAX_COMPANION_STARS, Number(stars) || 1));
+  return {
+    statMul: STAR_STAT_MULTS[s] || 1.0,
+    ultMul: 1 + (s - 1) * 0.12,
+  };
+}
+
+export function upgradeCompanionStar(save, compId) {
+  save.compStars = save.compStars || {};
+  save.compShards = save.compShards || {};
+  const cur = getCompanionStars(save, compId);
+  if (cur >= MAX_COMPANION_STARS) return { ok: false, msg: 'Đã đạt cảnh giới tối đa 5 Sao!' };
+  const needShards = STAR_SHARD_COST[cur] || 100;
+  const needSilver = STAR_SILVER_COST[cur] || 200;
+  const haveShards = getCompanionShards(save, compId);
+  if (haveShards < needShards) return { ok: false, msg: `Cần ${needShards} mảnh đột phá (đang có ${haveShards}).` };
+  if ((save.silver || 0) < needSilver) return { ok: false, msg: `Cần ${needSilver} Bạc để đột phá.` };
+  save.compShards[compId] = haveShards - needShards;
+  save.silver -= needSilver;
+  save.compStars[compId] = cur + 1;
+  return { ok: true, newStars: cur + 1, msg: `Đột phá thành công lên ${cur + 1} Sao!` };
 }
