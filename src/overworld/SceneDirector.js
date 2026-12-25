@@ -1,3 +1,4 @@
+import { buildAutoEpisodeStage } from './EpisodeMapDirector.js';
 /**
  * DAIVIETGAME v0.5.0 — SceneDirector
  * Compact per-episode scenes (6 portrait-friendly stages: Film Set, Sân Hội, Quán Rồng Lửa,
@@ -701,29 +702,11 @@ export class SceneDirector {
       return { sceneChanged: prevSceneId !== this.scene.id };
     }
 
-    const regSceneId = regionSceneForChapter(ep.chapter);
-    const regScene = SCENES[regSceneId] || SCENES.inn;
-    const midX = Math.round((regScene.bounds.minX + regScene.bounds.maxX) * 0.5);
-    const startY = Math.round(regScene.bounds.minY + (regScene.bounds.maxY - regScene.bounds.minY) * 0.72);
-    const npcY = Math.round(regScene.bounds.minY + (regScene.bounds.maxY - regScene.bounds.minY) * 0.34);
-    const stage = EPISODE_STAGES[ep.id] || {
-      sceneId: regSceneId,
-      lighting: (regSceneId === 'region7' || ep.isNight) ? 'night' : 'day',
-      trackerHint: ep.objective || 'Chạm để tự dẫn đường tới mục tiêu',
-      playerStart: { x: midX, y: startY },
-      cast: [
-        {
-          id: ep.targetNpc || 'kha_van',
-          name: ep.kind === 'boss' ? 'Thủ Lĩnh Địch' : ep.kind === 'battle' ? 'Địch Thủ' : 'Người Dẫn Chuyện',
-          title: ep.location || regScene.label,
-          x: midX,
-          y: npcY,
-          sprite: ep.targetNpc || 'kha_van',
-          ambient: ep.title || 'Hãy tiến lại gần để tiếp tục câu chuyện.',
-        },
-      ],
-      props: [],
-    };
+    const stage = EPISODE_STAGES[ep.id] || buildAutoEpisodeStage(ep, SCENES);
+    this.targetNpc = stage.targetNpc || ep.targetNpc || null;
+    if (!EPISODE_STAGES[ep.id] && stage.targetNpc && Object.isExtensible(ep)) {
+      try { ep.targetNpc = stage.targetNpc; } catch (_) {}
+    }
 
     const nextScene = SCENES[stage.sceneId] || SCENES.inn;
     const sceneChanged = prevSceneId !== nextScene.id;
@@ -813,8 +796,9 @@ export class SceneDirector {
     }
     const prop = this.getTargetProp();
     if (prop) return { x: prop.x, y: prop.y, kind: 'prop', propId: prop.id };
-    if (ep?.targetNpc) {
-      const npc = this.getActor(ep.targetNpc);
+    const targetId = this.targetNpc || ep?.targetNpc;
+    if (targetId) {
+      const npc = this.getActor(targetId);
       if (npc) return { x: npc.x, y: npc.y, kind: 'npc', npcId: npc.id };
     }
     return null;

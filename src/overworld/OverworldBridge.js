@@ -107,9 +107,17 @@ function chibiForCompanion(id, comp) {
   if (key.includes('chu_teu') || name.includes('chú tễu')) return 'chu_teu';
   if (key.includes('bau_rach') || name.includes('bàu rách')) return 'bau_rach';
   if (key.includes('quan_chu') || name.includes('quán chủ')) return 'quan_chu';
-  if (comp?.sect === 'ThieuLam' || comp?.role === 'tank') return 'ho_ve';
-  if (comp?.sect === 'DuongMon' || comp?.role === 'assassin') return 'hac_anh';
-  if (comp?.sect === 'NgaMi' || comp?.role === 'support') return 'kha_van';
+  if (key.includes('son_quan') || name.includes('sơn quân')) return 'son_quan';
+  if (key.includes('bach_son') || name.includes('bạch sơn')) return 'bach_son';
+  if (key.includes('lien_su') || name.includes('liên sư') || name.includes('thiên hương')) return 'lien_su';
+  if (key.includes('van_khach') || name.includes('vân khách') || name.includes('mai tước')) return 'van_khach';
+  if (comp?.sect === 'ThieuLam') return 'son_quan';
+  if (comp?.sect === 'VoDang') return 'dao_tinh';
+  if (comp?.sect === 'CaiBang') return 'bach_son';
+  if (comp?.sect === 'NgaMi') return 'lien_su';
+  if (comp?.sect === 'DuongMon') return 'van_khach';
+  if (comp?.role === 'tank') return 'thiet_giap_linh';
+  if (comp?.role === 'assassin') return 'hac_anh';
   return 'ngu_vien';
 }
 
@@ -358,7 +366,7 @@ export class OverworldBridge {
           this.engine.director.startCutscene(tz.cutscene, this.engine.player, SILENT_AUDIO, () => this._launchStoryMain());
           return;
         }
-        if (this.ep && npc.id === this.ep.targetNpc) {
+        if (this.ep && npc.id === (this.engine?.director?.targetNpc || this.ep.targetNpc)) {
           this._launchStoryMain();
         } else {
           this.showBubble(npc.name, npc.ambient || '...');
@@ -541,7 +549,7 @@ export class OverworldBridge {
         return;
       }
       const npc = this.nearTarget.item;
-      const isTarget = ep && npc.id === ep.targetNpc && !this.engine.director.triggerZone;
+      const isTarget = ep && npc.id === (this.engine?.director?.targetNpc || ep.targetNpc) && !this.engine.director.triggerZone;
       const isBattle = isTarget && (ep.kind === 'battle' || ep.kind === 'boss');
       this.ctaBtn.classList.toggle('battle', isBattle);
       this.ctaBtn.textContent = isBattle

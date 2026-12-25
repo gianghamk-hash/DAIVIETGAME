@@ -4,6 +4,7 @@
  * with smooth camera clamping, scene-specific ambient FX, and 16 hand-painted chibi sprites.
  */
 import { SceneDirector, SCENES } from './SceneDirector.js';
+import { ALL_CHIBI_KEYS, heroCostumeForChapter } from './EpisodeMapDirector.js';
 
 export const SCENE_FACILITIES = {
   inn: [
@@ -78,12 +79,7 @@ export const SCENE_FACILITIES = {
   ],
 };
 
-const CHIBI_KEYS = [
-  'tran_phong', 'kha_van', 'quan_chu', 'be_na',
-  'huyen_co_tu', 'ha_lap', 'ho_ve', 'hac_anh',
-  'bau_rach', 'vu_binh', 'tho_bay', 'dao_tinh',
-  'son_tac', 'ngu_vien', 'chu_teu', 'ba_tu',
-];
+const CHIBI_KEYS = ALL_CHIBI_KEYS;
 
 export class OverworldEngine {
   constructor(canvas, audio, callbacks) {
@@ -1051,7 +1047,7 @@ export class OverworldEngine {
       {
         y: this.player.y,
         draw: () => this.drawChibiActor(this.player.x, this.player.y, {
-          spriteKey: 'tran_phong',
+          spriteKey: heroCostumeForChapter(ep?.chapter),
           name: 'Trần Phong',
           facingX: this.player.facingX,
           walkPhase: this.player.walkPhase,
@@ -1067,7 +1063,7 @@ export class OverworldEngine {
         if (!this.director.isCutsceneActive() && ep && !hasTargetProp) {
           if (hasUnfiredTrigger && this.director.triggerZone.autoTargetNpc === a.id) {
             marker = 'quest';
-          } else if (!hasUnfiredTrigger && a.id === ep.targetNpc) {
+          } else if (!hasUnfiredTrigger && a.id === (this.director.targetNpc || ep.targetNpc)) {
             marker = (ep.kind === 'battle' || ep.kind === 'boss') ? 'battle' : 'quest';
           }
         }

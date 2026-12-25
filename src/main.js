@@ -1,5 +1,5 @@
-import { App } from './core/App.js?v=1.2.0';
-import { OverworldBridge } from './overworld/OverworldBridge.js?v=1.2.0';
+import { App } from './core/App.js?v=1.3.0';
+import { OverworldBridge } from './overworld/OverworldBridge.js?v=1.3.0';
 
 function showFailure(error) {
   console.error('[DAIVIETGAME] Không thể khởi động:', error);
@@ -21,12 +21,12 @@ if (typeof window !== 'undefined') {
     window.addEventListener('load', () => {
       let reloaded = false;
       navigator.serviceWorker.addEventListener('controllerchange', () => {
-        if (reloaded || sessionStorage.getItem('dvg_sw_reloaded_120')) return;
+        if (reloaded || sessionStorage.getItem('dvg_sw_reloaded_130')) return;
         reloaded = true;
-        sessionStorage.setItem('dvg_sw_reloaded_120', '1');
+        sessionStorage.setItem('dvg_sw_reloaded_130', '1');
         window.location.reload();
       });
-      navigator.serviceWorker.register('./sw.js?v=1.2.0').then((reg) => {
+      navigator.serviceWorker.register('./sw.js?v=1.3.0').then((reg) => {
         try { reg.update(); } catch {}
       }).catch(() => {});
     });
