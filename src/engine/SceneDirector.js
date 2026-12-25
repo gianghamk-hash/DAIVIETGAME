@@ -1,4 +1,4 @@
-import { buildAutoEpisodeStage } from './EpisodeMapDirector.js';
+import { buildAutoEpisodeStage, findClearSpot, SIGNATURE_BOSS_CUTSCENES } from './EpisodeMapDirector.js';
 /**
  * DAIVIETGAME v0.5.0 — SceneDirector
  * Compact per-episode scenes (6 portrait-friendly stages: Film Set, Sân Hội, Quán Rồng Lửa,
@@ -723,6 +723,7 @@ export class SceneDirector {
     const sceneChanged = prevSceneId !== nextScene.id;
 
     this.epId = ep.id;
+    this.stageMeta = stage.epMeta || null;
     this.scene = nextScene;
     this.lighting = stage.lighting || (ep.isNight ? 'night' : 'day');
     this.trackerHint = stage.trackerHint || ep.objective || '';
@@ -1097,13 +1098,391 @@ export class SceneDirector {
       at(1.0, () => {
         this.actors = this.actors.filter((a) => !a.isEnemy);
       });
+    } else if (key === 'climax_ch06_thanglong') {
+      // CHƯƠNG 6 CAO TRÀO (D06H18): Chặn đám truy sát ngoài cửa thành Thăng Long
+      const meta = this.stageMeta || {};
+      const mp = meta.mainPos || { x: 378, y: 520 };
+      cs.dur = 3.55;
+      cs.camFocus = { x: mp.x, y: mp.y + 30 };
+      this.props = this.props.filter((p) => !p.target);
+      at(0.05, () => {
+        cs.caption = 'Cửa thành Thăng Long vừa khép — tiếng bước chân truy sát bỗng vang rền từ bốn hướng!';
+        this.triggerShake(10, 0.35);
+        this.spawnSmoke(mp.x, mp.y, 16, 'dark');
+      });
+      at(0.45, () => {
+        const pBoss = findClearSpot(this.scene, mp.x, mp.y - 10, 24);
+        const pA = findClearSpot(this.scene, mp.x - 105, mp.y + 30, 24);
+        const pB = findClearSpot(this.scene, mp.x + 105, mp.y + 30, 24);
+        const boss = makeEnemy('trinh_nghiem', 'Trịnh Nghiêm', 'trinh_nghiem', pBoss.x, pBoss.y, { z: 185, facingX: -1, scale: 1.16, alert: '!' });
+        const ha1 = makeEnemy('ha_ch6_1', 'Sát thủ Hắc Ảnh', 'hac_anh', pA.x, pA.y, { z: 165, facingX: 1, alert: '!' });
+        const ha2 = makeEnemy('ha_ch6_2', 'Hộ vệ Vạn Lợi', 'ho_ve', pB.x, pB.y, { z: 165, facingX: -1, alert: '!' });
+        this.actors.push(boss, ha1, ha2);
+        this.addTween(boss, { z: 0 }, 0.48, 'in');
+        this.addTween(ha1, { z: 0 }, 0.52, 'in');
+        this.addTween(ha2, { z: 0 }, 0.52, 'in');
+        cs.caption = 'Trịnh Nghiêm đích thân dẫn sát thủ Hắc Ảnh nhảy từ tường thành xuống khóa kín cửa ô!';
+      });
+      at(1.05, () => {
+        this.spawnDust(mp.x, mp.y, 82, 'rgba(244, 201, 107, 0.88)');
+        this.triggerFlash('#ffd88a', 0.55);
+        this.triggerShake(11, 0.32);
+      });
+      at(1.85, () => {
+        const kvPos = findClearSpot(this.scene, player.x + 86, player.y - 12, 24);
+        const kv = cloneActor(BASE_CAST.kha_van, { x: kvPos.x + 110, y: kvPos.y + 40, facingX: -1, alert: '!' });
+        this.actors.push(kv);
+        this.addTween(kv, { x: kvPos.x, y: kvPos.y }, 0.55, 'out');
+        const bs = this.getActor('bach_son');
+        if (bs) {
+          bs.alert = '!';
+          const bsTo = findClearSpot(this.scene, player.x - 86, player.y - 12, 24);
+          this.addTween(bs, { x: bsTo.x, y: bsTo.y }, 0.55, 'out');
+        }
+        cs.caption = 'Bạch Sơn và Kha Vân lao tới giữ cánh — quyết không để đám truy sát qua cửa thành!';
+      });
+    } else if (key === 'climax_ch10_riverpass') {
+      // CHƯƠNG 10 CAO TRÀO (D10H19): Đô hộ bến sông Hồng
+      const meta = this.stageMeta || {};
+      const mp = meta.mainPos || { x: 360, y: 540 };
+      cs.dur = 3.65;
+      cs.camFocus = { x: mp.x, y: mp.y + 20 };
+      this.props = this.props.filter((p) => !p.target);
+      at(0.05, () => {
+        cs.caption = 'Sương đêm Sông Hồng cuộn đặc — ánh đuốc bến đò bỗng đồng loạt vụt tắt!';
+        this.spawnSmoke(mp.x, mp.y, 20, 'cyan');
+        this.spawnLightning(mp.x, mp.y, '#8cf0ff', mp.x - 40, mp.y - 360);
+        this.triggerFlash('#a6f4ff', 0.72);
+        this.triggerShake(11, 0.38);
+      });
+      at(0.65, () => {
+        const pBoss = findClearSpot(this.scene, mp.x, mp.y - 15, 24);
+        const pA = findClearSpot(this.scene, mp.x - 96, mp.y + 32, 24);
+        const pB = findClearSpot(this.scene, mp.x + 96, mp.y + 32, 24);
+        const boss = makeEnemy('trinh_nghiem', 'Trịnh Nghiêm (Đô Hộ)', 'trinh_nghiem', pBoss.x, pBoss.y - 80, { alpha: 0, scale: 1.18, alert: '!' });
+        const g1 = makeEnemy('rv_1', 'Sát thủ Hắc Ảnh', 'hac_anh', pA.x, pA.y, { z: 150, facingX: 1, alert: '!' });
+        const g2 = makeEnemy('rv_2', 'Hộ vệ Mật Khố', 'ho_ve', pB.x, pB.y, { z: 150, facingX: -1, alert: '!' });
+        this.actors.push(boss, g1, g2);
+        this.addTween(boss, { y: pBoss.y, alpha: 1 }, 0.65, 'out');
+        this.addTween(g1, { z: 0 }, 0.5, 'in');
+        this.addTween(g2, { z: 0 }, 0.5, 'in');
+        cs.caption = 'Trịnh Nghiêm cùng đội Đô Hộ bến sông từ màn sương áp sát khóa chặt đường thủy!';
+      });
+      at(1.35, () => {
+        this.spawnDust(mp.x, mp.y, 88, 'rgba(124, 232, 255, 0.85)');
+        this.triggerShake(9, 0.28);
+      });
+      at(2.0, () => {
+        const ls = this.getActor('lien_su') || this.getActor('kha_van');
+        if (ls) {
+          ls.alert = '!';
+          const to = findClearSpot(this.scene, player.x - 78, player.y - 24, 24);
+          this.addTween(ls, { x: to.x, y: to.y }, 0.58, 'out');
+        }
+        this.spawnSmoke(player.x, player.y, 12, 'cyan');
+        cs.caption = 'Trần Phong tung thân đứng mũi chịu sào — giữ trọn tuyến sông đêm nay!';
+      });
+    } else if (key === 'climax_ch15_border') {
+      // CHƯƠNG 15 CAO TRÀO (D15H19): Trận chiến giữ trạm gió cuối cùng
+      const meta = this.stageMeta || {};
+      const mp = meta.mainPos || { x: 380, y: 540 };
+      cs.dur = 3.8;
+      cs.camFocus = { x: mp.x, y: mp.y + 15 };
+      this.props = this.props.filter((p) => !p.target);
+      at(0.05, () => {
+        cs.caption = 'Mặt đất Biên Ải rung chuyển dữ dội — tiếng vó Thiết Kỵ Bắc Triều tràn qua đèo!';
+        this.triggerShake(13, 0.52);
+        this.spawnSmoke(mp.x, mp.y - 40, 18, 'light');
+      });
+      at(0.55, () => {
+        const pBoss = findClearSpot(this.scene, mp.x, mp.y - 12, 24);
+        const pA = findClearSpot(this.scene, mp.x - 108, mp.y + 28, 24);
+        const pB = findClearSpot(this.scene, mp.x + 108, mp.y + 28, 24);
+        const boss = makeEnemy('cao_le', 'Tướng Cao Lệ', 'cao_le', pBoss.x, pBoss.y - 130, { scale: 1.2, alert: '!' });
+        const k1 = makeEnemy('tk_1', 'Thiết Kỵ Bắc Triều', 'thiet_ky', pA.x - 40, pA.y - 110, { facingX: 1, alert: '!' });
+        const k2 = makeEnemy('tk_2', 'Thiết Kỵ Bắc Triều', 'thiet_ky', pB.x + 40, pB.y - 110, { facingX: -1, alert: '!' });
+        this.actors.push(boss, k1, k2);
+        this.addTween(boss, { x: pBoss.x, y: pBoss.y }, 0.65, 'out');
+        this.addTween(k1, { x: pA.x, y: pA.y }, 0.72, 'out');
+        this.addTween(k2, { x: pB.x, y: pB.y }, 0.72, 'out');
+        cs.caption = 'Chủ tướng Cao Lệ dẫn đội Thiết Kỵ xung phong thẳng vào Trạm Gió cuối cùng!';
+      });
+      at(1.3, () => {
+        this.spawnDust(mp.x, mp.y, 96, 'rgba(255, 190, 95, 0.92)');
+        this.triggerFlash('#ffcf70', 0.68);
+        this.triggerShake(12, 0.35);
+      });
+      at(2.05, () => {
+        const sq = this.getActor('son_quan');
+        const sqTo = findClearSpot(this.scene, player.x - 82, player.y - 18, 24);
+        if (sq) {
+          sq.alert = '!';
+          this.addTween(sq, { x: sqTo.x, y: sqTo.y }, 0.55, 'out');
+        }
+        const tgPos = findClearSpot(this.scene, player.x + 82, player.y - 18, 24);
+        const tg = { id: 'tg_ally', name: 'Quân Thiết Giáp', sprite: 'thiet_giap_linh', x: tgPos.x, y: tgPos.y, z: 130, facingX: -1, scale: 1.0, isEnemy: false, alert: '!' };
+        this.actors.push(tg);
+        this.addTween(tg, { z: 0 }, 0.45, 'in');
+        this.spawnDust(player.x, player.y, 82, 'rgba(244, 201, 107, 0.9)');
+        cs.caption = 'Chưởng Môn Sơn Quân cùng Quân Thiết Giáp dựng tường sắt bên cạnh Trần Phong!';
+      });
+    } else if (key === 'climax_ch20_redcanyon') {
+      // CHƯƠNG 20 CAO TRÀO (D20H19): Cờ hiệu ba mũi đồng loạt phất lên — Tử Địa Chi Lăng
+      const meta = this.stageMeta || {};
+      const mp = meta.mainPos || { x: 378, y: 520 };
+      cs.dur = 3.9;
+      cs.camFocus = { x: mp.x, y: mp.y + 10 };
+      this.props = this.props.filter((p) => !p.target);
+      at(0.05, () => {
+        cs.caption = 'Hẻm Núi Đỏ nhuộm rực ánh lửa — ba đạo cờ hiệu Bắc Triều và Huyết Sát đồng loạt phất lên!';
+        this.spawnLightning(mp.x - 70, mp.y, '#ff6b5c', mp.x - 140, mp.y - 360);
+        this.spawnLightning(mp.x + 70, mp.y, '#ffd166', mp.x + 140, mp.y - 360);
+        this.triggerFlash('#ff5c4d', 0.75);
+        this.triggerShake(14, 0.48);
+        this.spawnSmoke(mp.x, mp.y, 22, 'crimson');
+      });
+      at(0.75, () => {
+        const pCenter = findClearSpot(this.scene, mp.x, mp.y - 16, 24);
+        const pLeft = findClearSpot(this.scene, mp.x - 108, mp.y + 32, 24);
+        const pRight = findClearSpot(this.scene, mp.x + 108, mp.y + 32, 24);
+        const b1 = makeEnemy('cao_le', 'Tướng Cao Lệ', 'cao_le', pCenter.x, pCenter.y, { z: 185, scale: 1.2, alert: '!' });
+        const b2 = makeEnemy('hs_c20', 'Huyết Sát Giáo', 'huyet_sat_linh', pLeft.x, pLeft.y, { z: 165, facingX: 1, alert: '!' });
+        const b3 = makeEnemy('tk_c20', 'Thiết Kỵ Bắc Triều', 'thiet_ky', pRight.x, pRight.y, { z: 165, facingX: -1, alert: '!' });
+        this.actors.push(b1, b2, b3);
+        this.addTween(b1, { z: 0 }, 0.5, 'in');
+        this.addTween(b2, { z: 0 }, 0.54, 'in');
+        this.addTween(b3, { z: 0 }, 0.54, 'in');
+        cs.caption = 'Ba mũi giáp công đổ ập xuống Tử Địa Chi Lăng — trận quyết chiến sinh tử khai hỏa!';
+      });
+      at(1.4, () => {
+        this.spawnDust(mp.x, mp.y, 102, 'rgba(255, 92, 77, 0.92)');
+        this.triggerShake(12, 0.35);
+      });
+      at(2.15, () => {
+        const dt = this.getActor('dao_tinh');
+        if (dt) {
+          dt.alert = '!';
+          const dtTo = findClearSpot(this.scene, player.x - 84, player.y - 16, 24);
+          this.addTween(dt, { x: dtTo.x, y: dtTo.y }, 0.55, 'out');
+        }
+        const kvPos = findClearSpot(this.scene, player.x + 84, player.y - 16, 24);
+        const kv = cloneActor(BASE_CAST.kha_van, { x: kvPos.x, y: kvPos.y + 95, facingX: -1, alert: '!' });
+        this.actors.push(kv);
+        this.addTween(kv, { y: kvPos.y }, 0.52, 'out');
+        cs.caption = 'Đạo Tĩnh và Kha Vân hợp trận — phá vỡ gọng kìm ba mũi ngay giữa Hẻm Núi Đỏ!';
+      });
+    } else if (key === 'climax_ch23_bloodmoon') {
+      // CHƯƠNG 23 CAO TRÀO (D23H14): Đêm Huyết Nguyệt — Huyết Sát Tôn Giả giáng lâm
+      const meta = this.stageMeta || {};
+      const mp = meta.mainPos || { x: 378, y: 490 };
+      cs.dur = 4.15;
+      cs.camFocus = { x: mp.x, y: mp.y + 10 };
+      this.props = this.props.filter((p) => !p.target);
+      at(0.05, () => {
+        cs.caption = 'Trăng máu trên Đỉnh Tây Bắc bỗng rực đỏ — luồng Huyết Sát xé toạc tầng mây!';
+        this.spawnLightning(mp.x, mp.y, '#ff4d6d', mp.x, mp.y - 380);
+        this.spawnLightning(mp.x - 85, mp.y + 20, '#ff8fa3', mp.x - 130, mp.y - 340);
+        this.spawnLightning(mp.x + 85, mp.y + 20, '#ff8fa3', mp.x + 130, mp.y - 340);
+        this.triggerFlash('#ff3b5c', 0.85);
+        this.triggerShake(15, 0.55);
+        this.spawnSmoke(mp.x, mp.y, 26, 'crimson');
+      });
+      at(0.85, () => {
+        const pBoss = findClearSpot(this.scene, mp.x, mp.y - 12, 24);
+        const pA = findClearSpot(this.scene, mp.x - 102, mp.y + 38, 24);
+        const pB = findClearSpot(this.scene, mp.x + 102, mp.y + 38, 24);
+        const boss = makeEnemy('huyet_sat_ton_gia', 'Huyết Sát Tôn Giả', 'huyet_sat_ton_gia', pBoss.x, pBoss.y, { z: 240, scale: 1.24, alert: '!' });
+        const m1 = makeEnemy('hs_23_1', 'Hộ pháp Huyết Nguyệt', 'huyet_sat_linh', pA.x, pA.y, { z: 170, facingX: 1, alert: '!' });
+        const m2 = makeEnemy('hs_23_2', 'Hắc Ảnh Tinh Nhuệ', 'hac_anh', pB.x, pB.y, { z: 170, facingX: -1, alert: '!' });
+        this.actors.push(boss, m1, m2);
+        this.addTween(boss, { z: 0 }, 0.62, 'in');
+        this.addTween(m1, { z: 0 }, 0.56, 'in');
+        this.addTween(m2, { z: 0 }, 0.56, 'in');
+        cs.caption = 'Huyết Sát Tôn Giả từ bầu trời trăng máu giáng lâm, uy áp bao trùm Bản Đồ Thiên Văn!';
+      });
+      at(1.55, () => {
+        this.spawnDust(mp.x, mp.y, 112, 'rgba(255, 64, 96, 0.95)');
+        this.triggerFlash('#ff8fa3', 0.62);
+        this.triggerShake(14, 0.4);
+      });
+      at(2.4, () => {
+        const hcPos = findClearSpot(this.scene, player.x - 86, player.y - 20, 24);
+        const hc = cloneActor(BASE_CAST.huyen_co_tu, { x: hcPos.x, y: hcPos.y, alpha: 0, facingX: 1, alert: '!' });
+        this.actors.push(hc);
+        this.addTween(hc, { alpha: 1 }, 0.45, 'out');
+        this.spawnSmoke(hcPos.x, hcPos.y, 14, 'cyan');
+        const kv = this.getActor('kha_van');
+        if (kv) {
+          kv.alert = '!';
+          const kvTo = findClearSpot(this.scene, player.x + 86, player.y - 20, 24);
+          this.addTween(kv, { x: kvTo.x, y: kvTo.y }, 0.55, 'out');
+        }
+        cs.caption = 'Huyền Cơ Tử và Kha Vân kích hoạt trận quang hộ thể — giờ khắc quyết định vận mệnh Đại Việt!';
+      });
+    } else if (key === 'climax_ch28_five_legends') {
+      // CHƯƠNG 28 CAO TRÀO (D28H08): Đỉnh cao luận võ cùng Ngũ Đại Huyền Thoại
+      const meta = this.stageMeta || {};
+      const mp = meta.mainPos || { x: 378, y: 495 };
+      cs.dur = 4.2;
+      cs.camFocus = { x: mp.x, y: mp.y + 15 };
+      this.props = this.props.filter((p) => !p.target);
+      at(0.05, () => {
+        cs.caption = 'Mây mù Đỉnh Tây Bắc tan sạch — năm đạo chân khí Ngũ Đại Võ Viện đồng loạt tỏa sáng!';
+        this.triggerFlash('#fff1b8', 0.8);
+        this.triggerShake(10, 0.38);
+        this.spawnSmoke(mp.x, mp.y, 18, 'cyan');
+        this.spawnDust(mp.x, mp.y, 118, 'rgba(244, 201, 107, 0.95)');
+      });
+      at(0.7, () => {
+        const masters = [
+          { id: 'son_quan', name: 'Sơn Quân · Thiếu Lâm', sprite: 'son_quan', dx: 0, dy: -36 },
+          { id: 'dao_tinh', name: 'Đạo Tĩnh · Võ Đang', sprite: 'dao_tinh', dx: -95, dy: -8 },
+          { id: 'bach_son', name: 'Bạch Sơn · Cái Bang', sprite: 'bach_son', dx: 95, dy: -8 },
+          { id: 'lien_su', name: 'Liên Sư · Nga Mi', sprite: 'lien_su', dx: -145, dy: 48 },
+          { id: 'van_khach', name: 'Vân Khách · Đường Môn', sprite: 'van_khach', dx: 145, dy: 48 },
+        ];
+        masters.forEach((m, idx) => {
+          const pos = findClearSpot(this.scene, mp.x + m.dx, mp.y + m.dy, 22);
+          const a = makeEnemy(m.id, m.name, m.sprite, pos.x, pos.y, {
+            z: 175 + idx * 14,
+            facingX: m.dx >= 0 ? -1 : 1,
+            scale: idx === 0 ? 1.16 : 1.04,
+            alert: '!',
+          });
+          this.actors.push(a);
+          this.addTween(a, { z: 0 }, 0.55 + idx * 0.06, 'out');
+        });
+        cs.caption = 'Ngũ Đại Chưởng Môn tề tựu đỉnh núi: Sơn Quân, Đạo Tĩnh, Bạch Sơn, Liên Sư, Vân Khách!';
+      });
+      at(1.65, () => {
+        this.spawnDust(mp.x, mp.y, 108, 'rgba(255, 229, 156, 0.95)');
+        this.triggerFlash('#ffe59c', 0.55);
+        this.triggerShake(9, 0.3);
+      });
+      at(2.35, () => {
+        const stepTo = findClearSpot(this.scene, player.x, player.y - 44, 22);
+        this.addTween(player, { x: stepTo.x, y: stepTo.y }, 0.65, 'out');
+        cs.caption = 'Trần Phong chắp tay hành lễ — bước vào trận luận võ đỉnh cao nhất giang hồ Đại Việt!';
+      });
+    } else if (key === 'auto_chapter_open') {
+      // UNIVERSAL CHAPTER OPENER (Hồi 1 của mọi Chương 2–28)
+      const meta = this.stageMeta || {};
+      const mp = meta.mainPos || { x: player.x, y: player.y - 160 };
+      cs.dur = 2.15;
+      cs.camFocus = { x: mp.x, y: mp.y };
+      const origY = player.y;
+      player.y = Math.min(this.scene.bounds.maxY - 12, origY + 75);
+      at(0.05, () => {
+        cs.caption = `Chương ${meta.chapter || ''} · ${meta.title || this.scene.label}`;
+        this.addTween(player, { y: origY }, 1.15, 'out');
+      });
+      at(0.95, () => {
+        cs.camFocus = { x: player.x, y: player.y - 40 };
+        this.spawnDust(player.x, origY, 56, 'rgba(244, 201, 107, 0.72)');
+      });
+    } else if (key === 'auto_story_climax') {
+      // UNIVERSAL CLIMACTIC STORY BEAT (Hồi lựa chọn / Hồi kết chương)
+      const meta = this.stageMeta || {};
+      const mp = meta.mainPos || { x: player.x, y: player.y - 120 };
+      cs.dur = 2.05;
+      cs.camFocus = { x: (mp.x + player.x) * 0.5, y: (mp.y + player.y) * 0.5 };
+      at(0.05, () => {
+        cs.caption = `${meta.title || 'Khoảnh khắc định mệnh'} — bầu không khí bỗng lắng lại...`;
+        this.spawnDust(mp.x, mp.y, 74, 'rgba(124, 232, 255, 0.78)');
+        this.triggerFlash('#e0f4ff', 0.42);
+      });
+      at(0.95, () => {
+        const primaryActor = this.actors.find((a) => a.id === meta.primary?.id);
+        if (primaryActor) {
+          primaryActor.alert = '!';
+          this.spawnSmoke(primaryActor.x, primaryActor.y, 10, 'cyan');
+        }
+      });
+    } else if (key === 'auto_boss_entry') {
+      // UNIVERSAL BOSS ENTRY (Mọi hồi Boss các chương còn lại)
+      const meta = this.stageMeta || {};
+      const mp = meta.mainPos || { x: player.x, y: player.y - 150 };
+      const bossName = meta.primary?.name || 'Thủ lĩnh địch';
+      cs.dur = 2.45;
+      cs.camFocus = { x: mp.x, y: mp.y };
+      at(0.05, () => {
+        cs.caption = `Sát khí bùng lên — ${bossName} dẫn thuộc hạ chặn đứng con đường phía trước!`;
+        const enemies = this.actors.filter((a) => a.isEnemy);
+        enemies.forEach((e, idx) => {
+          e.alert = '!';
+          e.z = 125 + idx * 15;
+          this.addTween(e, { z: 0 }, 0.52, 'in');
+        });
+        this.spawnSmoke(mp.x, mp.y, 16, this.scene.id === 'region6' || this.scene.id === 'region7' ? 'crimson' : 'dark');
+        this.triggerShake(11, 0.35);
+      });
+      at(0.65, () => {
+        this.spawnDust(mp.x, mp.y, 84, 'rgba(255, 190, 95, 0.88)');
+        this.triggerFlash('#ffcf70', 0.48);
+      });
+      at(1.35, () => {
+        cs.caption = `${meta.title || bossName} — chuẩn bị đội hình nghênh chiến!`;
+      });
+    } else if (key === 'auto_battle_ambush') {
+      // UNIVERSAL BATTLE AMBUSH (Mọi hồi Chiến đấu Ch.2–28)
+      const meta = this.stageMeta || {};
+      const mp = meta.mainPos || { x: player.x, y: player.y - 140 };
+      const foeName = meta.primary?.name || 'Địch thủ';
+      cs.dur = 1.75;
+      cs.camFocus = { x: (mp.x + player.x) * 0.5, y: (mp.y + player.y) * 0.5 };
+      at(0.05, () => {
+        cs.caption = `${foeName} bất ngờ xuất hiện chặn lối — sẵn sàng giao chiến!`;
+        const enemies = this.actors.filter((a) => a.isEnemy);
+        enemies.forEach((e) => {
+          e.alert = '!';
+          const targetY = e.y;
+          e.y = targetY - 46;
+          this.addTween(e, { y: targetY }, 0.45, 'out');
+        });
+        this.spawnDust(mp.x, mp.y, 64);
+        this.triggerShake(7, 0.22);
+      });
+    } else if (key === 'post_climax_victory') {
+      // POST-BATTLE FOR SIGNATURE BOSSES (Ch.6, 10, 15, 20, 23)
+      cs.dur = 2.05;
+      at(0.05, () => {
+        cs.caption = 'Chủ tướng địch thất thế lùi bước — toàn quân địch vỡ trận tháo chạy trong làn khói!';
+        this.triggerFlash('#ffe59c', 0.65);
+        this.triggerShake(10, 0.35);
+        const enemies = this.actors.filter((a) => a.isEnemy);
+        for (const e of enemies) {
+          this.spawnSmoke(e.x, e.y, 16, this.scene.id === 'region6' || this.scene.id === 'region7' ? 'crimson' : 'dark');
+          this.addTween(e, { y: e.y - 75, z: 150, alpha: 0 }, 0.95, 'in');
+        }
+      });
+      at(1.15, () => {
+        this.actors = this.actors.filter((a) => !a.isEnemy);
+        this.spawnDust(player.x, player.y, 92, 'rgba(244, 201, 107, 0.92)');
+      });
+    } else if (key === 'post_ch28_legends') {
+      // POST-BATTLE FOR CH.28 FIVE LEGENDS SUMMIT
+      cs.dur = 2.15;
+      at(0.05, () => {
+        cs.caption = 'Ngũ Đại Chưởng Môn đồng loạt thu chiêu chắp tay tán thưởng — danh chấn giang hồ Đại Việt!';
+        this.triggerFlash('#fff1b8', 0.72);
+        this.spawnDust(player.x, player.y, 115, 'rgba(255, 229, 156, 0.95)');
+        const enemies = this.actors.filter((a) => a.isEnemy);
+        for (const e of enemies) {
+          e.alert = '';
+          this.spawnDust(e.x, e.y, 56, 'rgba(124, 232, 255, 0.8)');
+        }
+      });
     }
   }
 
   playPostBattle(epId, player, audio, onDone) {
     if (epId === 'D01H14') {
       this.startCutscene('post_hac_anh_retreat', player, audio, onDone);
-    } else if (epId === 'D01H06' || epId === 'D01H10' || epId === 'D01H19') {
+    } else if (epId === 'D28H08') {
+      this.startCutscene('post_ch28_legends', player, audio, onDone);
+    } else if (SIGNATURE_BOSS_CUTSCENES[epId]) {
+      this.startCutscene('post_climax_victory', player, audio, onDone);
+    } else if (epId === 'D01H06' || epId === 'D01H10' || epId === 'D01H19' || this.actors.some((a) => a.isEnemy)) {
       this.startCutscene('post_enemy_flee', player, audio, onDone);
     } else {
       onDone?.();
@@ -1262,7 +1641,7 @@ export class SceneDirector {
       const alpha = Math.max(0, 1 - p.life / p.maxLife);
       ctx.save();
       ctx.globalAlpha = alpha * 0.85;
-      ctx.fillStyle = p.tint === 'cyan' ? '#7ce8ff' : p.tint === 'light' ? '#d6ccb8' : '#1c202c';
+      ctx.fillStyle = p.tint === 'crimson' ? '#c81e3a' : p.tint === 'cyan' ? '#7ce8ff' : p.tint === 'light' ? '#d6ccb8' : '#1c202c';
       ctx.beginPath();
       ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
       ctx.fill();

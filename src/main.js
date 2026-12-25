@@ -17,9 +17,9 @@ import { AudioEngine } from './engine/AudioEngine.js';
 import { OverworldEngine } from './engine/OverworldEngine.js';
 import { BattleEngine, HOME_COLS, GRID_ROWS } from './engine/BattleEngine.js';
 
-const APP_VERSION = '2.6.0';
+const APP_VERSION = '2.7.0';
 const SAVE_KEY = 'daivietgame_save_v1';
-const CINEMATIC_EP_IDS = new Set(['D01H01', 'D01H04', 'D01H06', 'D01H10', 'D01H12', 'D01H14', 'D01H17', 'D01H19']);
+const CINEMATIC_EP_IDS = new Set(['D01H01', 'D01H04', 'D01H06', 'D01H10', 'D01H12', 'D01H14', 'D01H17', 'D01H19', 'D06H18', 'D10H19', 'D15H19', 'D20H19', 'D23H14', 'D28H08']);
 
 const PORTAL_REGIONS = [
   { id: 'story', name: 'Quay về Hồi đang chơi', sub: 'Tự động đưa về đúng vùng cốt truyện hiện tại' },
@@ -1093,7 +1093,7 @@ function openDrawer(tab) {
       const ep = ALL_EPISODES[i];
       const done = i < Math.max(save.epIndex, save.maxEpIndex || 0);
       const now = i === save.epIndex;
-      const isCine = CINEMATIC_EP_IDS.has(ep.id);
+      const isCine = CINEMATIC_EP_IDS.has(ep.id) || ep.kind === 'boss' || ep.episode === 1;
       const hasChoice = Boolean(getChoicesForEpisode(ep.id));
       const row = document.createElement('div');
       row.className = 'card-row';

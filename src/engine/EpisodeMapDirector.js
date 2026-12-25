@@ -1,11 +1,11 @@
 /**
- * DAIVIETGAME v1.3.0 — EpisodeMapDirector
- * Automatically maps ALL 530+ episodes across Chapters 1–28 (and legacy saves)
- * onto the 7 compact portrait Regions with:
+ * DAIVIETGAME v2.7.0 — EpisodeMapDirector
+ * Maps ALL 530 episodes across Chapters 1–28 onto the 7 compact portrait Regions
+ * with FULL SceneDirector choreography:
+ * - 6 Signature Handcrafted Climax Boss Cutscenes (Ch.6, 10, 15, 20, 23, 28)
+ * - Universal Dynamic Director Cutscenes for ALL other Ch.2–28 episodes
+ *   (Chapter Openers, Boss Entries, Battle Ambushes, Climactic Story Beats & Post-Battle)
  * - Automatic Trần Phong costume progression (Modern Ch 1 → Thiếu Lâm Ch 2–15 → Thiết Giáp Ch 16+)
- * - Keyword & speaker-aware casting across all 28 hand-painted Chibi sprites
- *   (5 Sect Masters, 6 Villains/Factions, core cast & frontier allies)
- * - Weather/lighting inference (day, night, Huyết Vụ, Trăng Máu)
  * - Obstacle-free spawn solver guaranteeing 0 stuck NPCs across all 530 episodes
  */
 
@@ -18,6 +18,17 @@ export const ALL_CHIBI_KEYS = [
   'trinh_nghiem', 'cao_le', 'huyet_sat_ton_gia',
   'huyet_sat_linh', 'thiet_ky', 'thiet_giap_linh',
 ];
+
+export const SIGNATURE_BOSS_CUTSCENES = {
+  D06H18: 'climax_ch06_thanglong',
+  D10H19: 'climax_ch10_riverpass',
+  D15H19: 'climax_ch15_border',
+  D20H19: 'climax_ch20_redcanyon',
+  D23H14: 'climax_ch23_bloodmoon',
+  D28H08: 'climax_ch28_five_legends',
+};
+
+const CLIMAX_STORY_EP_IDS = new Set(['D23H12', 'D23H18', 'D28H10']);
 
 export function heroCostumeForChapter(chapter) {
   const ch = Number(chapter) || 1;
@@ -70,6 +81,7 @@ const REGION_DEFAULTS = {
     boss: { id: 'son_quan', name: 'Sơn Quân (Sát Hạch)', sprite: 'son_quan', isEnemy: true },
     support: { id: 'kha_van', name: 'Kha Vân', sprite: 'kha_van', isEnemy: false },
     minion: { id: 'ngu_vien', name: 'Đệ tử Ngũ Viện', sprite: 'ngu_vien', isEnemy: true },
+    propName: 'Bia Đá Ngũ Viện',
   },
   region3: {
     story: { id: 'van_khach', name: 'Vân Khách', sprite: 'van_khach', isEnemy: false },
@@ -77,6 +89,7 @@ const REGION_DEFAULTS = {
     boss: { id: 'trinh_nghiem', name: 'Trịnh Nghiêm', sprite: 'trinh_nghiem', isEnemy: true },
     support: { id: 'bach_son', name: 'Bạch Sơn', sprite: 'bach_son', isEnemy: false },
     minion: { id: 'ho_ve', name: 'Hộ vệ Vạn Lợi', sprite: 'ho_ve', isEnemy: true },
+    propName: 'Đèn Lồng Thăng Long',
   },
   region4: {
     story: { id: 'lien_su', name: 'Liên Sư', sprite: 'lien_su', isEnemy: false },
@@ -84,6 +97,7 @@ const REGION_DEFAULTS = {
     boss: { id: 'trinh_nghiem', name: 'Trịnh Nghiêm (Mật Khố)', sprite: 'trinh_nghiem', isEnemy: true },
     support: { id: 'kha_van', name: 'Kha Vân', sprite: 'kha_van', isEnemy: false },
     minion: { id: 'son_tac', name: 'Thảo Khấu Bến Sông', sprite: 'son_tac', isEnemy: true },
+    propName: 'Bia Bến Sông Hồng',
   },
   region5: {
     story: { id: 'thiet_giap_linh', name: 'Quân Thiết Giáp', sprite: 'thiet_giap_linh', isEnemy: false },
@@ -91,6 +105,7 @@ const REGION_DEFAULTS = {
     boss: { id: 'cao_le', name: 'Tướng Cao Lệ', sprite: 'cao_le', isEnemy: true },
     support: { id: 'son_quan', name: 'Sơn Quân', sprite: 'son_quan', isEnemy: false },
     minion: { id: 'thiet_ky', name: 'Thiết Kỵ Bắc Triều', sprite: 'thiet_ky', isEnemy: true },
+    propName: 'Trạm Gió Biên Ải',
   },
   region6: {
     story: { id: 'thiet_giap_linh', name: 'Quân Thiết Giáp', sprite: 'thiet_giap_linh', isEnemy: false },
@@ -98,6 +113,7 @@ const REGION_DEFAULTS = {
     boss: { id: 'huyet_sat_ton_gia', name: 'Huyết Sát Tôn Giả', sprite: 'huyet_sat_ton_gia', isEnemy: true },
     support: { id: 'dao_tinh', name: 'Đạo Tĩnh', sprite: 'dao_tinh', isEnemy: false },
     minion: { id: 'huyet_sat_linh', name: 'Đệ tử Huyết Sát', sprite: 'huyet_sat_linh', isEnemy: true },
+    propName: 'Cờ Hiệu Chi Lăng',
   },
   region7: {
     story: { id: 'huyen_co_tu', name: 'Huyền Cơ Tử', sprite: 'huyen_co_tu', isEnemy: false },
@@ -105,6 +121,7 @@ const REGION_DEFAULTS = {
     boss: { id: 'huyet_sat_ton_gia', name: 'Huyết Sát Tôn Giả', sprite: 'huyet_sat_ton_gia', isEnemy: true },
     support: { id: 'kha_van', name: 'Kha Vân', sprite: 'kha_van', isEnemy: false },
     minion: { id: 'hac_anh', name: 'Hắc Ảnh Tinh Nhuệ', sprite: 'hac_anh', isEnemy: true },
+    propName: 'Bản Đồ Thiên Văn',
   },
 };
 
@@ -132,7 +149,8 @@ export function findClearSpot(scene, prefX, prefY, pad = 22) {
 }
 
 /**
- * Generates a complete, obstacle-safe Overworld stage for ANY episode in Chapters 2–28.
+ * Generates a complete, obstacle-safe, SceneDirector-choreographed stage
+ * for ANY episode in Chapters 2–28 (all 510 episodes).
  */
 export function buildAutoEpisodeStage(ep, scenesMap) {
   const sceneId = regionForChapter(ep.chapter);
@@ -142,6 +160,7 @@ export function buildAutoEpisodeStage(ep, scenesMap) {
   const text = `${ep.title || ''} ${ep.location || ''} ${ep.objective || ''} ${ep.bossName || ''} ${ep.speakerHint || ''}`;
   const isBoss = ep.kind === 'boss';
   const isBattle = ep.kind === 'battle' || isBoss;
+  const sigCutscene = SIGNATURE_BOSS_CUTSCENES[ep.id] || null;
 
   // Pick primary target actor from text keywords, else region default
   let primary = null;
@@ -156,17 +175,53 @@ export function buildAutoEpisodeStage(ep, scenesMap) {
     primary = isBoss ? { ...defs.boss } : isBattle ? { ...defs.battle } : { ...defs.story };
   }
 
-  // Deterministic subtle position variation per episode so consecutive episodes feel alive
   const epNum = Number(ep.episode) || 1;
-  const jitterX = ((epNum % 5) - 2) * 34;
+  const jitterX = sigCutscene ? 0 : ((epNum % 5) - 2) * 34;
   const b = scene.bounds;
   const midX = (b.minX + b.maxX) * 0.5;
 
-  const playerStart = findClearSpot(scene, midX - jitterX * 0.35, b.minY + (b.maxY - b.minY) * 0.74, 24);
+  const playerStart = findClearSpot(scene, midX - jitterX * 0.35, b.minY + (b.maxY - b.minY) * 0.78, 24);
   const mainPos = findClearSpot(scene, midX + jitterX, b.minY + (b.maxY - b.minY) * 0.36, 26);
+  const triggerPos = findClearSpot(scene, (playerStart.x + mainPos.x) * 0.5, (playerStart.y + mainPos.y) * 0.54, 24);
 
-  const cast = [
-    {
+  const cast = [];
+  const props = [];
+  let triggerZone = null;
+  let autoCutscene = null;
+
+  if (sigCutscene) {
+    // 6 Signature Climax Boss Episodes (Ch.6, 10, 15, 20, 23, 28):
+    // Dramatic arrival triggered as Trần Phong steps onto the battleground!
+    const scoutPos = findClearSpot(scene, mainPos.x - 105, mainPos.y + 85, 24);
+    cast.push({
+      id: defs.support.id,
+      name: defs.support.name,
+      sprite: defs.support.sprite,
+      x: scoutPos.x,
+      y: scoutPos.y,
+      facingX: 1,
+      scale: 0.98,
+      isEnemy: false,
+      ambient: 'Cẩn thận phía trước — sát khí đang tụ rất mạnh!',
+    });
+    props.push({
+      id: `climax_mark_${ep.id}`,
+      name: ep.chapter === 28 ? 'Đài Luận Võ Đỉnh Tây Bắc' : 'Điểm Quyết Chiến BOSS',
+      x: triggerPos.x,
+      y: triggerPos.y,
+      target: true,
+      hint: ep.title,
+    });
+    triggerZone = {
+      x: triggerPos.x,
+      y: triggerPos.y,
+      r: 96,
+      cutscene: sigCutscene,
+    };
+  } else if (isBattle) {
+    // All other Ch.2-28 Boss & Battle Episodes:
+    // Cast starts on stage; approaching triggers dynamic SceneDirector ambush/boss-entry choreography!
+    cast.push({
       id: primary.id,
       name: primary.name,
       sprite: primary.sprite,
@@ -174,14 +229,10 @@ export function buildAutoEpisodeStage(ep, scenesMap) {
       y: mainPos.y,
       facingX: mainPos.x >= playerStart.x ? -1 : 1,
       scale: isBoss ? 1.15 : 1.0,
-      isEnemy: Boolean(primary.isEnemy),
-      ambient: ep.title || 'Hãy tiến lại gần để tiếp tục chính truyện.',
-    },
-  ];
-
-  // Add flanking guards for battle/boss, or supporting ally for story episodes
-  if (isBattle) {
-    const flankA = findClearSpot(scene, mainPos.x - 90, mainPos.y + 38, 24);
+      isEnemy: true,
+      ambient: ep.title || 'Đứng lại!',
+    });
+    const flankA = findClearSpot(scene, mainPos.x - 88, mainPos.y + 42, 24);
     cast.push({
       id: `${defs.minion.id}_1`,
       name: defs.minion.name,
@@ -194,7 +245,7 @@ export function buildAutoEpisodeStage(ep, scenesMap) {
       ambient: 'Đứng lại! Không qua được ải này đâu!',
     });
     if (isBoss) {
-      const flankB = findClearSpot(scene, mainPos.x + 90, mainPos.y + 38, 24);
+      const flankB = findClearSpot(scene, mainPos.x + 88, mainPos.y + 42, 24);
       cast.push({
         id: `${defs.minion.id}_2`,
         name: defs.minion.name,
@@ -207,36 +258,82 @@ export function buildAutoEpisodeStage(ep, scenesMap) {
         ambient: 'Bảo vệ chủ tướng!',
       });
     }
-  } else if (defs.support.id !== primary.id) {
-    const allyPos = findClearSpot(scene, midX - 115, b.minY + (b.maxY - b.minY) * 0.54, 24);
+    triggerZone = {
+      x: triggerPos.x,
+      y: triggerPos.y,
+      r: isBoss ? 96 : 86,
+      cutscene: isBoss ? 'auto_boss_entry' : 'auto_battle_ambush',
+      autoTargetNpc: primary.id,
+    };
+  } else {
+    // Story Episodes across Ch.2-28
     cast.push({
-      id: defs.support.id,
-      name: defs.support.name,
-      sprite: defs.support.sprite,
-      x: allyPos.x,
-      y: allyPos.y,
-      facingX: 1,
-      scale: 0.98,
+      id: primary.id,
+      name: primary.name,
+      sprite: primary.sprite,
+      x: mainPos.x,
+      y: mainPos.y,
+      facingX: mainPos.x >= playerStart.x ? -1 : 1,
+      scale: 1.0,
       isEnemy: false,
-      ambient: `${scene.label} đang chờ phía trước.`,
+      ambient: ep.title || 'Hãy tiến lại gần để tiếp tục chính truyện.',
     });
+    if (defs.support.id !== primary.id) {
+      const allyPos = findClearSpot(scene, midX - 115, b.minY + (b.maxY - b.minY) * 0.54, 24);
+      cast.push({
+        id: defs.support.id,
+        name: defs.support.name,
+        sprite: defs.support.sprite,
+        x: allyPos.x,
+        y: allyPos.y,
+        facingX: 1,
+        scale: 0.98,
+        isEnemy: false,
+        ambient: `${scene.label} đang chờ phía trước.`,
+      });
+    }
+    // Chapter Openers (Hồi 1) & Climactic Story Beats get automatic cinematic camera entry
+    if (epNum === 1 && ep.chapter >= 2) {
+      autoCutscene = 'auto_chapter_open';
+    } else if (CLIMAX_STORY_EP_IDS.has(ep.id) || epNum === 20) {
+      autoCutscene = 'auto_story_climax';
+    }
   }
 
   const isNight = sceneId === 'region7'
+    || ep.id === 'D10H19'
+    || ep.id === 'D23H14'
     || Boolean(ep.isNight)
     || /đêm|khuya|trăng|huyết nguyệt|mật khố|lén/i.test(text);
 
   return {
     sceneId,
-    lighting: isNight ? 'night' : 'day',
-    trackerHint: isBoss
-      ? `BOSS: Tiến tới đối đầu ${primary.name}`
-      : isBattle
-        ? `CHIẾN ĐẤU: Chạm ${primary.name} để khai chiến`
-        : `Gặp ${primary.name} để tiếp tục Hồi ${epNum}`,
+    lighting: ep.id === 'D20H19' ? 'dusk' : isNight ? 'night' : 'day',
+    trackerHint: sigCutscene
+      ? `CAO TRÀO CH.${ep.chapter}: Tiến vào ${ep.title}`
+      : isBoss
+        ? `BOSS: Tiến tới đối đầu ${primary.name}`
+        : isBattle
+          ? `CHIẾN ĐẤU: Tiến lại gần ${primary.name} để khai chiến`
+          : `Gặp ${primary.name} để tiếp tục Hồi ${epNum}`,
     playerStart,
-    targetNpc: primary.id,
+    targetNpc: sigCutscene ? null : primary.id,
     cast,
-    props: [],
+    props,
+    triggerZone,
+    autoCutscene,
+    epMeta: {
+      id: ep.id,
+      chapter: ep.chapter,
+      episode: epNum,
+      title: ep.title,
+      kind: ep.kind,
+      sceneId,
+      primary,
+      defs,
+      mainPos,
+      playerStart,
+      triggerPos,
+    },
   };
 }
