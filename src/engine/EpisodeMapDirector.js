@@ -10,7 +10,10 @@
  */
 
 export const ALL_CHIBI_KEYS = [
-  'tran_phong', 'tran_phong_thieulam', 'tran_phong_thietgiap',
+  'tran_phong', 'tran_phong_modern', 'tran_phong_traveler',
+  'tran_phong_thieulam', 'tran_phong_vodang', 'tran_phong_caibang',
+  'tran_phong_ngami', 'tran_phong_duongmon',
+  'tran_phong_thietgiap', 'tran_phong_grief', 'tran_phong_peace',
   'kha_van', 'quan_chu', 'be_na', 'huyen_co_tu', 'ha_lap',
   'ho_ve', 'hac_anh', 'bau_rach', 'vu_binh', 'tho_bay',
   'dao_tinh', 'son_tac', 'ngu_vien', 'chu_teu', 'ba_tu',
@@ -30,11 +33,30 @@ export const SIGNATURE_BOSS_CUTSCENES = {
 
 const CLIMAX_STORY_EP_IDS = new Set(['D23H12', 'D23H18', 'D28H10']);
 
-export function heroCostumeForChapter(chapter) {
+const SECT_CHIBI_MAP = {
+  ThieuLam: 'tran_phong_thieulam',
+  VoDang: 'tran_phong_vodang',
+  CaiBang: 'tran_phong_caibang',
+  NgaMi: 'tran_phong_ngami',
+  DuongMon: 'tran_phong_duongmon',
+};
+
+export function heroCostumeForSect(sect) {
+  return SECT_CHIBI_MAP[sect] || 'tran_phong_thieulam';
+}
+
+export function heroCostumeForChapter(chapter, sect = null, epId = null) {
   const ch = Number(chapter) || 1;
-  if (ch <= 1) return 'tran_phong';
-  if (ch <= 15) return 'tran_phong_thieulam';
-  return 'tran_phong_thietgiap';
+  if (ch <= 1) {
+    const m = typeof epId === 'string' ? epId.match(/H(\d{2})$/i) : null;
+    const epNum = m ? Number(m[1]) : 1;
+    if (sect && epNum >= 10) return heroCostumeForSect(sect);
+    return epNum <= 6 ? 'tran_phong_modern' : 'tran_phong_traveler';
+  }
+  if (ch <= 15) return sect ? heroCostumeForSect(sect) : 'tran_phong_thieulam';
+  if (ch <= 17) return 'tran_phong_grief';
+  if (ch <= 23) return 'tran_phong_thietgiap';
+  return 'tran_phong_peace';
 }
 
 export function regionForChapter(chapter) {

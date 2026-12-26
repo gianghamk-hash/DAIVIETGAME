@@ -372,6 +372,14 @@ export class OverworldEngine {
     this.player.clickRipple = { x: prop.x, y: prop.y, t: 0 };
   }
 
+  setHeroSect(sect, ep = null) {
+    this.heroSect = sect || null;
+    const targetEp = ep || this.activeEpisode;
+    if (targetEp && this.player) {
+      this.player.sprite = heroCostumeForChapter(targetEp.chapter, this.heroSect, targetEp.id);
+    }
+  }
+
   setFollowers(list) {
     const prev = new Map(this.followers.map((f) => [f.id, f]));
     const next = (list || []).slice(0, 3).map((item, idx) => {
@@ -1267,7 +1275,7 @@ export class OverworldEngine {
       {
         y: this.player.y,
         draw: () => this.drawChibiActor(this.player.x, this.player.y, {
-          spriteKey: heroCostumeForChapter(ep?.chapter),
+          spriteKey: heroCostumeForChapter(ep?.chapter, this.heroSect, ep?.id),
           name: 'Trần Phong',
           facingX: this.player.facingX,
           walkPhase: this.player.walkPhase,

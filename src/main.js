@@ -448,7 +448,8 @@ function completeEpisode(ep) {
   }
 
   overworld.syncEpisode(currentEpisode(), { reposition: true });
-  syncFollowers();
+  overworld.setHeroSect(save.skills?.sect || null, currentEpisode());
+syncFollowers();
   syncHud();
 }
 
@@ -1038,6 +1039,7 @@ function openDrawer(tab) {
         b.textContent = sc.name.split('·')[0].trim();
         b.addEventListener('click', () => {
           save.skills.sect = sc.id;
+          overworld.setHeroSect(sc.id, currentEpisode());
           writeSave(save);
           syncHud();
           showToast(`Chuyển sang tâm pháp ${sc.name}!`);
