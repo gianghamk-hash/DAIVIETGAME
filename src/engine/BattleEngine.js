@@ -486,6 +486,7 @@ export class BattleEngine {
       });
     }
     if (this.ui.resultEl) this.ui.resultEl.hidden = true;
+    this._renderBattleBuffs(homeUnits, squadExtra?.synergies);
     this._buildSkillBar(homeUnits);
 
     this.renderer.resize();
@@ -499,6 +500,36 @@ export class BattleEngine {
     combat.start();
     this._setLog(`Khai chiến! ${combat.encounterName}`);
     this.syncButtons();
+  }
+
+  _renderBattleBuffs(homeUnits, synergies) {
+    const el = this.ui.buffsEl;
+    if (!el) return;
+    el.replaceChildren();
+
+    const active = Array.isArray(synergies?.active) ? synergies.active : [];
+    const starred = homeUnits.filter((u) => (u.stars || 1) > 1);
+
+    if (active.length) {
+      for (const s of active) {
+        const chip = document.createElement('span');
+        chip.className = 'buff-chip';
+        chip.textContent = `${s.name}: ${s.desc}`;
+        el.appendChild(chip);
+      }
+    } else {
+      const chip = document.createElement('span');
+      chip.className = 'buff-chip muted';
+      chip.textContent = `Đội hình ${homeUnits.length}/6 · Chưa bật Kích Duyên (xếp 2+ đồng môn hoặc cặp phái để nhận buff)`;
+      el.appendChild(chip);
+    }
+
+    if (starred.length) {
+      const chip = document.createElement('span');
+      chip.className = 'buff-chip star';
+      chip.textContent = `Đột Phá Sao: ${starred.map((u) => `${shortUnitName(u)} ${u.stars}★`).join(', ')}`;
+      el.appendChild(chip);
+    }
   }
 
   _buildSkillBar(homeUnits) {

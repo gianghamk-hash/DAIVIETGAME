@@ -387,17 +387,15 @@ export class BattleRenderer {
     this.portrait = layoutAttr ? layoutAttr === 'portrait' : cssWidth < 600;
     this.afkStyle = arenaStyleAttr === 'afk';
     this.afkPortrait = this.portrait && this.afkStyle;
-    const rect = this.canvas.getBoundingClientRect();
-    const winW = globalThis.window?.innerWidth || 0;
-    const winH = globalThis.window?.innerHeight || 0;
-    const cW = rect.width || winW || cssWidth || 412;
-    const cH = Math.max(rect.height || 0, winH || 0) || Math.round(cW * 1.77);
+    const parentRect = this.canvas.parentElement?.getBoundingClientRect?.() || this.canvas.getBoundingClientRect();
+    const cW = parentRect.width || cssWidth || 412;
+    const cH = parentRect.height || Math.round(cW * 1.15);
     if (this.afkPortrait) {
       this.width = 1080;
-      this.height = Math.round(this.width * Math.min(2.25, Math.max(1.35, cH / cW)));
+      this.height = Math.round(this.width * Math.min(1.65, Math.max(0.92, cH / cW)));
     } else {
       this.width = 1280;
-      this.height = Math.round(this.width * Math.min(0.85, Math.max(0.5, cH / cW)));
+      this.height = Math.round(this.width * Math.min(0.82, Math.max(0.45, cH / cW)));
     }
     const scale =
       (Math.min(globalThis.devicePixelRatio || 1, 3) * cssWidth) / this.width;
@@ -418,8 +416,8 @@ export class BattleRenderer {
       // Calibrated precisely to the stone courtyard platform of arena_master_daiviet.webp (x: 14%..86%, y: 46%..74%)
       const padX = Math.round(this.width * 0.14);
       const colStep = (this.width - padX * 2) / BOARD_COLS;
-      const topY = Math.round(this.height * 0.46);
-      const rowStep = Math.round(this.height * 0.28) / 4;
+      const topY = Math.round(this.height * 0.44);
+      const rowStep = Math.round(this.height * 0.36) / 4;
       return {
         x: padX + (position.x + 0.5) * colStep,
         y: topY + (position.y + 0.5) * rowStep
