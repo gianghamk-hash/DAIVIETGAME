@@ -18,8 +18,10 @@ export const ALL_CHIBI_KEYS = [
   'ho_ve', 'hac_anh', 'bau_rach', 'vu_binh', 'tho_bay',
   'dao_tinh', 'son_tac', 'ngu_vien', 'chu_teu', 'ba_tu',
   'son_quan', 'bach_son', 'lien_su', 'van_khach',
-  'trinh_nghiem', 'cao_le', 'huyet_sat_ton_gia',
+  'trinh_nghiem', 'cao_le', 'huyet_sat_ton_gia', 'huyet_sat',
   'huyet_sat_linh', 'thiet_ky', 'thiet_giap_linh',
+  'nguyet_linh', 'doc_le', 'thiet_dien_quy', 'do_mau',
+  'cam_tu', 'nguoi_lai_do', 'nguoi_danh_xe', 'nguoi_phu', 'tay_sai',
 ];
 
 export const SIGNATURE_BOSS_CUTSCENES = {
@@ -93,6 +95,15 @@ const CHARACTER_MATCHERS = [
   { re: /thợ bảy|lò rèn/i, id: 'tho_bay', name: 'Thợ Bảy', sprite: 'tho_bay', isEnemy: false },
   { re: /vũ bình/i, id: 'vu_binh', name: 'Thầy đồ Vũ Bình', sprite: 'vu_binh', isEnemy: false },
   { re: /bà tư/i, id: 'ba_tu', name: 'Bà Tư', sprite: 'ba_tu', isEnemy: false },
+  { re: /nguyệt linh/i, id: 'nguyet_linh', name: 'Nguyệt Linh', sprite: 'nguyet_linh', isEnemy: false },
+  { re: /độc lệ/i, id: 'doc_le', name: 'Độc Lệ', sprite: 'doc_le', isEnemy: true },
+  { re: /thiết diện quỷ|thiết diện/i, id: 'thiet_dien_quy', name: 'Thiết Diện Quỷ', sprite: 'thiet_dien_quy', isEnemy: true },
+  { re: /đồ mậu/i, id: 'do_mau', name: 'Đồ Mậu', sprite: 'do_mau', isEnemy: true },
+  { re: /cẩm tú/i, id: 'cam_tu', name: 'Cẩm Tú', sprite: 'cam_tu', isEnemy: false },
+  { re: /người lái đò|lái đò|ông đò/i, id: 'nguoi_lai_do', name: 'Người Lái Đò', sprite: 'nguoi_lai_do', isEnemy: false },
+  { re: /người đánh xe|đánh xe|phu xe/i, id: 'nguoi_danh_xe', name: 'Người Đánh Xe', sprite: 'nguoi_danh_xe', isEnemy: false },
+  { re: /người phụ|phụ bếp|tiểu nhị/i, id: 'nguoi_phu', name: 'Người Phụ', sprite: 'nguoi_phu', isEnemy: false },
+  { re: /tay sai|côn đồ|du côn/i, id: 'tay_sai', name: 'Tay Sai', sprite: 'tay_sai', isEnemy: true },
   { re: /ngũ viện|đệ tử|sát hạch|đối luyện/i, id: 'ngu_vien', name: 'Đệ tử Ngũ Viện', sprite: 'ngu_vien', isEnemy: false },
 ];
 
