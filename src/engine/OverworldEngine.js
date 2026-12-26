@@ -132,6 +132,8 @@ export class OverworldEngine {
       cooldown: 2.6,
       recentIds: [],
     };
+    this.fogReveals = new Map();
+    this._pendingFogReveals = new Set();
 
     this._mapUrls = {
       ch1: './assets/images/maps/map_ch1.webp',
@@ -957,6 +959,8 @@ export class OverworldEngine {
       this._updatePartyBanter(dt);
     }
 
+    this._updateFogReveals(dt);
+
     if (this.player.clickRipple) {
       this.player.clickRipple.t += dt;
       if (this.player.clickRipple.t > 0.7) this.player.clickRipple = null;
@@ -1101,6 +1105,36 @@ export class OverworldEngine {
     }
   }
 
+  triggerFogReveal(regionIds) {
+    const list = Array.isArray(regionIds) ? regionIds : [regionIds];
+    for (const rid of list) {
+      if (!rid) continue;
+      if (this.getActiveScene()?.id === 'world') {
+        this.fogReveals.set(rid, { t: 0, duration: 2.6 });
+      } else {
+        this._pendingFogReveals.add(rid);
+      }
+    }
+  }
+
+  _updateFogReveals(dt) {
+    const onWorld = this.getActiveScene()?.id === 'world';
+    if (onWorld && this._pendingFogReveals.size > 0) {
+      for (const rid of this._pendingFogReveals) {
+        this.fogReveals.set(rid, { t: 0, duration: 2.6 });
+      }
+      this._pendingFogReveals.clear();
+    }
+    if (this.fogReveals.size > 0) {
+      for (const [rid, anim] of this.fogReveals.entries()) {
+        anim.t += dt;
+        if (anim.t >= anim.duration) {
+          this.fogReveals.delete(rid);
+        }
+      }
+    }
+  }
+
   renderWorldRoutesAndFog(ctx, sc, now) {
     if (sc.id !== 'world') return;
     const gates = SCENE_FACILITIES.world || [];
@@ -1123,26 +1157,28 @@ export class OverworldEngine {
       ctx.restore();
     }
 
-    // 2. Dense drifting Fog of War over every locked region
+    // 2. Dense drifting Fog of War over locked regions + smooth dissolve animation on newly unlocked regions
     const lockedGates = gates.filter((g) => !this.isRegionUnlocked(g.regionId));
-    if (!lockedGates.length) return;
-    ctx.save();
-    for (let idx = 0; idx < lockedGates.length; idx++) {
-      const g = lockedGates[idx];
+    const revealingGates = gates.filter((g) => this.fogReveals.has(g.regionId));
+    if (!lockedGates.length && !revealingGates.length) return;
+
+    const drawMistCluster = (g, idx, alpha, spreadMul = 1) => {
+      if (alpha <= 0.01) return;
+      ctx.save();
+      ctx.globalAlpha = alpha;
       const swayX = Math.sin(now * 0.00055 + idx * 1.7) * 22;
       const swayY = Math.cos(now * 0.00045 + idx * 2.1) * 14;
 
-      // Deep dark-mist veil obscuring the locked region terrain
-      const core = ctx.createRadialGradient(g.x + swayX * 0.3, g.y + swayY * 0.3, 45, g.x, g.y, 265);
+      const coreRad = 265 * (0.9 + 0.1 * spreadMul);
+      const core = ctx.createRadialGradient(g.x + swayX * 0.3, g.y + swayY * 0.3, 45, g.x, g.y, coreRad);
       core.addColorStop(0, 'rgba(20, 24, 30, 0.92)');
       core.addColorStop(0.55, 'rgba(28, 33, 42, 0.80)');
       core.addColorStop(1, 'rgba(28, 33, 42, 0)');
       ctx.fillStyle = core;
       ctx.beginPath();
-      ctx.arc(g.x, g.y, 265, 0, Math.PI * 2);
+      ctx.arc(g.x, g.y, coreRad, 0, Math.PI * 2);
       ctx.fill();
 
-      // Layered drifting cloud puffs around the veiled region
       const puffs = [
         [-85, -35, 145],
         [90, -25, 138],
@@ -1152,9 +1188,9 @@ export class OverworldEngine {
       ];
       for (let p = 0; p < puffs.length; p++) {
         const [ox, oy, rad] = puffs[p];
-        const px = g.x + ox + swayX * (p % 2 === 0 ? 1 : -0.8);
-        const py = g.y + oy + swayY * (p % 2 === 0 ? 0.7 : -0.9);
-        const cg = ctx.createRadialGradient(px, py, 12, px, py, rad);
+        const px = g.x + ox * spreadMul + swayX * (p % 2 === 0 ? 1 : -0.8);
+        const py = g.y + oy * spreadMul + swayY * (p % 2 === 0 ? 0.7 : -0.9);
+        const cg = ctx.createRadialGradient(px, py, 12, px, py, rad * (0.95 + 0.15 * (spreadMul - 1)));
         cg.addColorStop(0, 'rgba(176, 188, 204, 0.56)');
         cg.addColorStop(0.55, 'rgba(116, 128, 146, 0.34)');
         cg.addColorStop(1, 'rgba(116, 128, 146, 0)');
@@ -1163,8 +1199,33 @@ export class OverworldEngine {
         ctx.ellipse(px, py, rad, rad * 0.62, 0, 0, Math.PI * 2);
         ctx.fill();
       }
+      ctx.restore();
+    };
+
+    for (let idx = 0; idx < lockedGates.length; idx++) {
+      drawMistCluster(lockedGates[idx], idx, 1.0, 1.0);
     }
-    ctx.restore();
+
+    // Dissolving mist + golden clearing shockwave for newly unlocked regions
+    for (let idx = 0; idx < revealingGates.length; idx++) {
+      const g = revealingGates[idx];
+      const anim = this.fogReveals.get(g.regionId);
+      if (!anim) continue;
+      const p = Math.min(1, anim.t / anim.duration);
+      const eased = 1 - Math.pow(1 - p, 3); // easeOutCubic
+      const fadeAlpha = Math.max(0, 1 - eased);
+      const spreadMul = 1 + eased * 0.85;
+      drawMistCluster(g, idx + 10, fadeAlpha, spreadMul);
+
+      // Soft golden clearing halo expanding as the fog dissipates
+      ctx.save();
+      ctx.strokeStyle = `rgba(244, 201, 107, ${(1 - eased) * 0.85})`;
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.arc(g.x, g.y, 42 + eased * 210, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
   }
 
   renderSceneAmbient(ctx, sc, now) {

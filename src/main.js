@@ -23,8 +23,10 @@ import {
   pickPartyBanter, getPairAffinity, addPairAffinity,
   getAffinityTier, getCharacterProfile,
 } from './data/PartyBanterData.js';
+import { getChapterCutsceneByQuest } from './data/ChapterCutscenesData.js';
+import { getCompanionStory } from './data/CompanionStoriesData.js';
 
-const APP_VERSION = '2.17.0';
+const APP_VERSION = '2.18.0';
 const SAVE_KEY = 'daivietgame_save_v1';
 const CINEMATIC_EP_IDS = new Set(['D01H01', 'D01H04', 'D01H06', 'D01H10', 'D01H12', 'D01H14', 'D01H17', 'D01H19', 'D06H18', 'D10H19', 'D15H19', 'D20H19', 'D23H14', 'D28H08']);
 
@@ -153,6 +155,7 @@ function defaultSave() {
     compShards: {},
     activeFollowers: ['kha_van'],
     pairAffinity: {},
+    readCompStories: [],
     equipped: {
       weapon: 'thieulam_weapon',
       helmet: 'starter_helmet',
@@ -187,6 +190,7 @@ function sanitizeSaveObject(p) {
     battleSquad: Array.isArray(p?.battleSquad) ? p.battleSquad.slice(0, 4) : [],
     activeFollowers: Array.isArray(p?.battleSquad) ? ['kha_van', ...p.battleSquad.slice(0, 4)].slice(0, 5) : ['kha_van'],
     pairAffinity: (p?.pairAffinity && typeof p.pairAffinity === 'object') ? { ...p.pairAffinity } : {},
+    readCompStories: Array.isArray(p?.readCompStories) ? p.readCompStories.slice() : [],
     equipped: { ...def.equipped, ...(p?.equipped || {}) },
     ownedGear: Array.isArray(p?.ownedGear) && p.ownedGear.length ? p.ownedGear : def.ownedGear,
     skills: { ...def.skills, ...(p?.skills || {}) },
@@ -447,26 +451,60 @@ function completeEpisode(ep) {
       : `Hoàn thành Ch.${ep.chapter} Hồi ${ep.episode}`
   );
 
-  // Check if a new World Map region just cleared its Fog of War
+  // Check if one or more World Map regions just cleared their Fog of War
+  const newlyUnlockedRegions = [];
   if (newMaxCh > prevMaxCh) {
     for (const [rid, reqCh] of Object.entries(REGION_UNLOCK_CHAPTER)) {
       if (reqCh > prevMaxCh && reqCh <= newMaxCh) {
-        setTimeout(() => showToast(`Sương mù tan biến! Đã khai mở ${REGION_NAMES[rid] || rid}`), 1600);
-        break;
+        newlyUnlockedRegions.push(rid);
       }
+    }
+    if (newlyUnlockedRegions.length) {
+      overworld.triggerFogReveal(newlyUnlockedRegions);
+      const firstName = REGION_NAMES[newlyUnlockedRegions[0]] || newlyUnlockedRegions[0];
+      setTimeout(() => showToast(`Sương mù tan biến! Đã khai mở ${firstName}`), 1500);
     }
   }
 
-  overworld.syncEpisode(currentEpisode(), { reposition: true });
-  overworld.setHeroSect(save.skills?.sect || null, currentEpisode());
-syncFollowers();
-  syncHud();
+  const finishTransition = () => {
+    overworld.syncEpisode(currentEpisode(), { reposition: true });
+    overworld.setHeroSect(save.skills?.sect || null, currentEpisode());
+    syncFollowers();
+    syncHud();
+  };
+
+  // Play canonical Chapter Transition Cutscene (25 cutscenes from ChapterCutscenesData.js)
+  const cut = getChapterCutsceneByQuest(ep.id);
+  if (cut && Array.isArray(cut.acts) && cut.acts.length) {
+    const cutLines = [];
+    if (cut.epigraph) {
+      cutLines.push([cut.title || `CHƯƠNG ${ep.chapter}`, cut.epigraph.replace(/\{hero\}/g, 'Trần Phong')]);
+    }
+    for (const act of cut.acts) {
+      const txt = String(act.text || '').replace(/\{hero\}/g, 'Trần Phong').trim();
+      if (txt) cutLines.push([act.speaker || 'Người kể', txt]);
+    }
+    if (cutLines.length) {
+      openDialogue(cutLines, finishTransition, 'Sang chương mới', false, null);
+      return;
+    }
+  }
+
+  finishTransition();
 }
 
 function jumpToEpisode(index) {
+  const prevMaxCh = getMaxChapterReached(save);
   save.epIndex = Math.max(0, Math.min(ALL_EPISODES.length - 1, index));
   // Preserve highest progress when replaying older episodes
   save.maxEpIndex = Math.max(save.maxEpIndex || 0, save.epIndex);
+  const newMaxCh = getMaxChapterReached(save);
+  if (newMaxCh > prevMaxCh) {
+    const unlocked = Object.entries(REGION_UNLOCK_CHAPTER)
+      .filter(([, reqCh]) => reqCh > prevMaxCh && reqCh <= newMaxCh)
+      .map(([rid]) => rid);
+    if (unlocked.length) overworld.triggerFogReveal(unlocked);
+  }
   writeSave(save);
   const ep = currentEpisode();
   overworld.syncEpisode(ep, { reposition: true, snapCamera: true, forceBanner: true });
@@ -1022,6 +1060,87 @@ function closeDrawer() {
   setActiveDock('map');
 }
 
+function splitStoryIntoDialogueLines(speakerName, rawText) {
+  const clean = String(rawText || '').replace(/\s+/g, ' ').trim();
+  if (!clean) return [[speakerName, '...']];
+  const sentences = clean.split(/(?<=[.!?…])\s+/);
+  const out = [];
+  let buf = '';
+  for (const s of sentences) {
+    if ((buf + ' ' + s).trim().length > 175 && buf) {
+      out.push([speakerName, buf.trim()]);
+      buf = s;
+    } else {
+      buf = buf ? `${buf} ${s}` : s;
+    }
+  }
+  if (buf.trim()) out.push([speakerName, buf.trim()]);
+  return out;
+}
+
+function openCompanionStoryView(cid) {
+  const comp = COMPANIONS.find((c) => c.id === cid);
+  const story = getCompanionStory(cid);
+  const dvName = comp ? companionDisplayName(comp) : getCharacterProfile(cid).name;
+  drawerTitle.textContent = `Truyện Riêng · ${dvName}`;
+  drawerBody.replaceChildren();
+
+  const backRow = document.createElement('div');
+  backRow.className = 'card-row';
+  const curAff = getPairAffinity(save, 'hero', cid);
+  const tier = getAffinityTier(curAff);
+  backRow.innerHTML = `<div><h3>${dvName}${story?.hometown ? ` · ${story.hometown}` : ''}</h3><p>Hữu hảo cùng Trần Phong: <strong style="color:${tier.color};">${curAff}/100 (${tier.label})</strong></p></div>`;
+  const backBtn = document.createElement('button');
+  backBtn.type = 'button';
+  backBtn.className = 'jump-btn';
+  backBtn.textContent = 'Quay lại';
+  backBtn.addEventListener('click', () => openDrawer('party'));
+  backRow.appendChild(backBtn);
+  drawerBody.appendChild(backRow);
+
+  const chapters = story?.chapters || [];
+  if (!chapters.length) {
+    const p = document.createElement('p');
+    p.className = 'prep-tip';
+    p.textContent = 'Chưa có dữ liệu truyện riêng cho đồng hành này.';
+    drawerBody.appendChild(p);
+    return;
+  }
+
+  for (const ch of chapters) {
+    const req = Number(ch.affinityRequired) || 0;
+    const unlocked = curAff >= req;
+    const readKey = `${cid}:${ch.index}`;
+    const alreadyRead = (save.readCompStories || []).includes(readKey);
+
+    const row = document.createElement('div');
+    row.className = 'card-row';
+    row.innerHTML = `<div><h3>${ch.title || `Hồi ${ch.index + 1}`}</h3><p>${ch.subtitle || ''}${req > 0 ? ` · Yêu cầu Hữu hảo ${req}` : ' · Đã mở khóa'}${alreadyRead ? ' · Đã đọc' : ''}</p></div>`;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `jump-btn${unlocked && !alreadyRead ? ' cinematic' : ''}`;
+    btn.textContent = unlocked ? (alreadyRead ? 'Đọc lại' : 'Đọc hồi') : `Cần ${req} HH`;
+    btn.disabled = !unlocked;
+    btn.addEventListener('click', () => {
+      closeDrawer();
+      const lines = splitStoryIntoDialogueLines(dvName, ch.text);
+      openDialogue(lines, () => {
+        if (!alreadyRead) {
+          if (!Array.isArray(save.readCompStories)) save.readCompStories = [];
+          save.readCompStories.push(readKey);
+          const res = addPairAffinity(save, 'hero', cid, 4);
+          writeSave(save);
+          showToast(res?.leveledUp
+            ? `Hoàn thành ký ức ${dvName}! Hữu hảo đạt ${res.tier.label}`
+            : `Hoàn thành ký ức ${dvName} (+4 Hữu Hảo)`);
+        }
+      }, 'Khép lại ký ức', false, null);
+    });
+    row.appendChild(btn);
+    drawerBody.appendChild(row);
+  }
+}
+
 function openDrawer(tab) {
   if (tab === 'map') {
     if (!drawerBackdrop.hidden) {
@@ -1209,7 +1328,13 @@ function openDrawer(tab) {
           syncFollowers();
           openDrawer('party');
         });
-        btnWrap.append(upBtn, b);
+        const storyBtn = document.createElement('button');
+        storyBtn.type = 'button';
+        storyBtn.className = 'jump-btn';
+        storyBtn.textContent = 'Truyện Riêng';
+        storyBtn.addEventListener('click', () => openCompanionStoryView(cid));
+
+        btnWrap.append(storyBtn, upBtn, b);
         row.appendChild(btnWrap);
         drawerBody.appendChild(row);
       }
@@ -1759,7 +1884,15 @@ function openDrawer(tab) {
     fogBtn.className = `jump-btn${save.unlockAllRegions ? ' cinematic' : ''}`;
     fogBtn.textContent = save.unlockAllRegions ? 'Đang Bật' : 'Đang Tắt';
     fogBtn.addEventListener('click', () => {
+      const wasOff = !save.unlockAllRegions;
+      const curMaxCh = getMaxChapterReached(save);
       save.unlockAllRegions = !save.unlockAllRegions;
+      if (wasOff) {
+        const lockedNow = Object.entries(REGION_UNLOCK_CHAPTER)
+          .filter(([, reqCh]) => reqCh > curMaxCh)
+          .map(([rid]) => rid);
+        if (lockedNow.length) overworld.triggerFogReveal(lockedNow);
+      }
       writeSave(save);
       showToast(save.unlockAllRegions ? 'Đã bật Chế độ Tự Do — mở toàn bộ 7 vùng!' : 'Đã bật lại Sương mù mở khóa theo tiến trình cốt truyện.');
       openDrawer('save');
