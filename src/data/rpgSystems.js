@@ -148,7 +148,7 @@ const MONO_FORMATIONS = {
 
 export function computeSquadSynergies(save, squadMembers = []) {
   const heroSect = save?.skills?.sect || 'CaiBang';
-  const sectList = [heroSect, 'VoDang']; // Trần Phong + Kha Vân (Võ Đang)
+  const sectList = [heroSect, 'TuDo']; // Trần Phong + Kha Vân (Tự Do · Kim chuẩn game gốc)
   for (const m of (squadMembers || []).slice(0, 4)) {
     if (m?.sect) sectList.push(m.sect);
   }

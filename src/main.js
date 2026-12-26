@@ -475,7 +475,7 @@ function buildActiveSquadDescriptors() {
   const prog = computeHeroProgression(save);
   const list = [
     { key: 'hero', name: 'Trần Phong', shortName: 'Phong', portrait: './assets/images/portraits/tran_phong.webp', role: `${prog.school.element} · ${prog.school.name.split('·')[0].trim()}` },
-    { key: 'kv', name: 'Kha Vân', shortName: 'Kha Vân', portrait: './assets/images/portraits/kha_van.webp', role: 'Kim · Kiếm khí (2 ô)' },
+    { key: 'kv', name: 'Kha Vân', shortName: 'Kha Vân', portrait: './assets/images/portraits/kha_van.webp', role: 'Khống Chế · Tự Do' },
   ];
   const fallbackCells = [{ x: 2, y: 0 }, { x: 2, y: 3 }, { x: 0, y: 1 }, { x: 0, y: 2 }];
   save.battleSquad.slice(0, 4).forEach((cid, idx) => {
