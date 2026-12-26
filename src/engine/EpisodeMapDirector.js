@@ -26,6 +26,10 @@ export const ALL_CHIBI_KEYS = [
   'companion_06', 'companion_07', 'companion_08', 'companion_09', 'companion_10',
   'companion_11', 'companion_12', 'companion_13', 'companion_14', 'companion_15',
   'companion_16', 'companion_17', 'companion_18', 'companion_19', 'companion_20',
+  'companion_21', 'companion_22', 'companion_23', 'companion_24', 'companion_25',
+  'companion_26', 'companion_27', 'companion_28', 'companion_29', 'companion_30',
+  'companion_31', 'companion_32', 'companion_33', 'companion_34', 'companion_35',
+  'companion_36', 'companion_37', 'companion_38', 'companion_39', 'companion_40',
 ];
 
 export const SIGNATURE_BOSS_CUTSCENES = {
