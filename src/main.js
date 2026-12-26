@@ -24,7 +24,7 @@ import {
   getAffinityTier, getCharacterProfile,
 } from './data/PartyBanterData.js';
 
-const APP_VERSION = '2.15.0';
+const APP_VERSION = '2.16.0';
 const SAVE_KEY = 'daivietgame_save_v1';
 const CINEMATIC_EP_IDS = new Set(['D01H01', 'D01H04', 'D01H06', 'D01H10', 'D01H12', 'D01H14', 'D01H17', 'D01H19', 'D06H18', 'D10H19', 'D15H19', 'D20H19', 'D23H14', 'D28H08']);
 
@@ -947,16 +947,60 @@ el('btn-battle-retry').addEventListener('click', () => {
 });
 el('btn-battle-continue').addEventListener('click', () => closeBattle(true));
 
-// === TOP HUD & INTERACT CONTROLS ===
-el('btn-zoom').addEventListener('click', (e) => {
-  const mode = overworld.toggleZoom();
-  e.target.textContent = mode === 'near' ? 'Gần' : 'Xa';
+// === TOP HUD, ZOOM +/-, SYSTEM GEAR & COLLAPSIBLE QUEST/DOCK ===
+const UI_PREFS_KEY = 'daivietgame_ui_prefs_v1';
+function loadUiPrefs() {
+  try {
+    const raw = localStorage.getItem(UI_PREFS_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch {}
+  return { questCollapsed: false, dockCollapsed: false };
+}
+function saveUiPrefs(p) {
+  try { localStorage.setItem(UI_PREFS_KEY, JSON.stringify(p)); } catch {}
+}
+const uiPrefs = loadUiPrefs();
+const questTrackerEl = el('quest-tracker');
+const hudBottomEl = el('hud-bottom');
+
+function applyUiPrefs() {
+  questTrackerEl.classList.toggle('collapsed', Boolean(uiPrefs.questCollapsed));
+  hudBottomEl.classList.toggle('dock-collapsed', Boolean(uiPrefs.dockCollapsed));
+}
+applyUiPrefs();
+
+el('btn-zoom-in').addEventListener('click', () => {
+  overworld.zoomIn();
 });
+el('btn-zoom-out').addEventListener('click', () => {
+  overworld.zoomOut();
+});
+el('btn-system').addEventListener('click', () => openDrawer('save'));
 el('btn-region-npcs').addEventListener('click', () => openDrawer('region_npcs'));
-el('quest-tracker').addEventListener('click', () => {
+
+el('btn-toggle-quest').addEventListener('click', (e) => {
+  e.stopPropagation();
+  uiPrefs.questCollapsed = !uiPrefs.questCollapsed;
+  applyUiPrefs();
+  saveUiPrefs(uiPrefs);
+});
+
+questTrackerEl.addEventListener('click', () => {
+  if (uiPrefs.questCollapsed) {
+    uiPrefs.questCollapsed = false;
+    applyUiPrefs();
+    saveUiPrefs(uiPrefs);
+    return;
+  }
   const ep = currentEpisode();
   if (ep) overworld.walkToObjective(ep);
   else openDrawer('quests');
+});
+
+el('btn-toggle-dock').addEventListener('click', () => {
+  uiPrefs.dockCollapsed = !uiPrefs.dockCollapsed;
+  applyUiPrefs();
+  saveUiPrefs(uiPrefs);
 });
 interactCta.addEventListener('click', () => {
   if (!nearTarget) return;
@@ -1180,19 +1224,7 @@ function openDrawer(tab) {
       const activeIds = ['hero', 'kha_van', ...(save.battleSquad || []).slice(0, 4)];
       const bondHead = document.createElement('div');
       bondHead.className = 'card-row';
-      bondHead.innerHTML = '<div><h3>Hữu Hảo Đội Hình</h3><p>Các võ hiệp trong đội hình đi cùng Trần Phong trên bản đồ sẽ trò chuyện và tăng mức hữu hảo theo thời gian &amp; trận thắng.</p></div>';
-      const chatBtn = document.createElement('button');
-      chatBtn.type = 'button';
-      chatBtn.className = 'jump-btn cinematic';
-      chatBtn.textContent = 'Gợi chuyện';
-      chatBtn.addEventListener('click', () => {
-        closeDrawer();
-        setTimeout(() => {
-          const ok = overworld.triggerPartyBanterNow();
-          if (!ok) showToast('Ra bản đồ cùng đội hình để các võ hiệp bắt chuyện.');
-        }, 120);
-      });
-      bondHead.appendChild(chatBtn);
+      bondHead.innerHTML = '<div><h3>Hữu Hảo Đội Hình</h3><p>Các võ hiệp trong đội hình khi đi cùng Trần Phong trên bản đồ sẽ tự động trò chuyện với nhau và tăng mức hữu hảo theo thời gian &amp; trận thắng.</p></div>';
       drawerBody.appendChild(bondHead);
 
       const pairRows = [];

@@ -100,7 +100,9 @@ export class OverworldEngine {
 
     this.director = new SceneDirector();
     this.paused = false;
-    this.zoomMode = 'near';
+    this.zoomLevel = 1.18; // continuous multiplier over cover zoom [1.0 .. 2.05]
+    this._pointers = new Map();
+    this._pinchDist = 0;
     this.viewW = 412;
     this.viewH = 820;
     this.dpr = 1;
@@ -127,7 +129,7 @@ export class OverworldEngine {
     this._playerIdleTime = 0;
     this.banter = {
       active: null,
-      cooldown: 6.5,
+      cooldown: 2.6,
       recentIds: [],
     };
 
@@ -297,9 +299,8 @@ export class OverworldEngine {
     const camW = cb.maxX - cb.minX;
     const camH = cb.maxY - cb.minY;
     const cover = Math.max(this.viewW / camW, this.viewH / camH);
-    if (this.zoomMode === 'wide') return cover;
-    const isPortraitMap = camH > camW || sc.mapKey === 'filmset' || sc.mapKey === 'forge';
-    return isPortraitMap ? cover * 1.15 : Math.max(cover * 1.12, this.viewW < 600 ? 1.14 : 1.1);
+    const mul = Math.max(1.0, Math.min(2.05, this.zoomLevel || 1.18));
+    return cover * mul;
   }
 
   clampCamera(fx, fy, zoom) {
@@ -317,9 +318,17 @@ export class OverworldEngine {
     return { x, y };
   }
 
-  toggleZoom() {
-    this.zoomMode = this.zoomMode === 'near' ? 'wide' : 'near';
-    return this.zoomMode;
+  setZoomLevel(val) {
+    this.zoomLevel = Math.max(1.0, Math.min(2.05, Number(val) || 1.18));
+    return this.zoomLevel;
+  }
+
+  zoomIn(step = 0.22) {
+    return this.setZoomLevel(this.zoomLevel + step);
+  }
+
+  zoomOut(step = 0.22) {
+    return this.setZoomLevel(this.zoomLevel - step);
   }
 
   screenToWorld(sx, sy) {
@@ -513,8 +522,12 @@ export class OverworldEngine {
         walkPhase: old ? old.walkPhase : 0,
       };
     });
+    const hadNew = next.some((f) => !prev.has(f.id));
     this.followers = next;
     this._resolveFollowerSeparation();
+    if (hadNew && !this.banter.active) {
+      this.banter.cooldown = Math.min(this.banter.cooldown, 2.2);
+    }
     // Clear active banter if one of the speakers left the active squad
     if (this.banter.active) {
       const validIds = new Set(['hero', ...next.map((f) => f.id)]);
@@ -536,7 +549,7 @@ export class OverworldEngine {
     });
     this._resolveFollowerSeparation();
     this.banter.active = null;
-    this.banter.cooldown = 4.5;
+    this.banter.cooldown = 2.8;
   }
 
   triggerPartyBanterNow() {
@@ -557,7 +570,7 @@ export class OverworldEngine {
     };
     this.banter.recentIds.push(banter.id);
     if (this.banter.recentIds.length > 18) this.banter.recentIds.shift();
-    this.banter.cooldown = 12 + Math.random() * 7;
+    this.banter.cooldown = 7.5 + Math.random() * 6.5;
     return true;
   }
 
@@ -585,7 +598,7 @@ export class OverworldEngine {
         if (b.lineIdx >= b.lines.length) {
           const finished = b;
           this.banter.active = null;
-          this.banter.cooldown = 12 + Math.random() * 8;
+          this.banter.cooldown = 7.5 + Math.random() * 6.5;
           this.cb.onBanterComplete?.(finished);
         } else {
           b.timer = 0;
@@ -715,19 +728,50 @@ export class OverworldEngine {
     });
     window.addEventListener('keyup', (e) => this.keys.delete(e.key.toLowerCase()));
 
+    this.canvas.addEventListener('wheel', (e) => {
+      if (this.paused || this.director.isCutsceneActive()) return;
+      e.preventDefault();
+      const delta = e.deltaY < 0 ? 0.14 : -0.14;
+      this.setZoomLevel(this.zoomLevel + delta);
+    }, { passive: false });
+
     this.canvas.addEventListener('pointerdown', (e) => {
       if (this.paused || this.director.isCutsceneActive()) return;
-      this.joy.active = true;
-      this.joy.moved = false;
-      this.joy.id = e.pointerId;
-      this.joy.startX = e.clientX;
-      this.joy.startY = e.clientY;
-      this.joy.curX = e.clientX;
-      this.joy.curY = e.clientY;
+      this._pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       this.canvas.setPointerCapture?.(e.pointerId);
+      if (this._pointers.size === 2) {
+        const pts = Array.from(this._pointers.values());
+        this._pinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        this.joy.active = false;
+        this.joy.id = null;
+        this.joy.moved = true;
+        return;
+      }
+      if (this._pointers.size === 1) {
+        this.joy.active = true;
+        this.joy.moved = false;
+        this.joy.id = e.pointerId;
+        this.joy.startX = e.clientX;
+        this.joy.startY = e.clientY;
+        this.joy.curX = e.clientX;
+        this.joy.curY = e.clientY;
+      }
     });
 
     this.canvas.addEventListener('pointermove', (e) => {
+      if (this._pointers.has(e.pointerId)) {
+        this._pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      }
+      if (this._pointers.size === 2) {
+        const pts = Array.from(this._pointers.values());
+        const d = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        if (this._pinchDist > 8 && d > 8) {
+          const ratio = d / this._pinchDist;
+          this.setZoomLevel(this.zoomLevel * ratio);
+        }
+        this._pinchDist = d;
+        return;
+      }
       if (!this.joy.active || e.pointerId !== this.joy.id) return;
       this.joy.curX = e.clientX;
       this.joy.curY = e.clientY;
@@ -738,6 +782,8 @@ export class OverworldEngine {
     });
 
     const endPtr = (e) => {
+      this._pointers.delete(e.pointerId);
+      if (this._pointers.size < 2) this._pinchDist = 0;
       if (!this.joy.active || e.pointerId !== this.joy.id) return;
       const wasTap = !this.joy.moved;
       this.joy.active = false;

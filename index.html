@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#18130e" />
   <title>Đại Việt Kỳ Hiệp Truyện — 2D Top-Down RPG</title>
   <link rel="manifest" href="./manifest.webmanifest" />
-  <link rel="stylesheet" href="./css/game.css?v=2.15.0" />
+  <link rel="stylesheet" href="./css/game.css?v=2.16.0" />
 </head>
 <body>
   <div id="app">
@@ -30,30 +30,52 @@
       </div>
       <div class="hud-actions">
         <button type="button" class="icon-btn" id="btn-region-npcs" aria-label="Danh sách NPC trong vùng">NPC</button>
-        <button type="button" class="icon-btn" id="btn-zoom" aria-label="Đổi góc nhìn">Gần</button>
+        <div class="zoom-group" role="group" aria-label="Thu phóng bản đồ">
+          <button type="button" class="zoom-step-btn" id="btn-zoom-out" aria-label="Thu nhỏ bản đồ">−</button>
+          <button type="button" class="zoom-step-btn" id="btn-zoom-in" aria-label="Phóng to bản đồ">+</button>
+        </div>
+        <button type="button" class="icon-btn gear-btn" id="btn-system" aria-label="Hệ thống">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+        </button>
       </div>
     </header>
 
-    <!-- Slim Floating Quest Tracker Pill -->
+    <!-- Collapsible Floating Quest Tracker Pill -->
     <div class="quest-tracker" id="quest-tracker" role="button" tabindex="0">
-      <div class="qt-badge" id="qt-badge">CHƯƠNG 1 · HỒI 1</div>
-      <div class="qt-title" id="qt-title">Cảnh quay định mệnh</div>
-      <div class="qt-hint" id="qt-hint">Chạm để tự dẫn đường tới mục tiêu</div>
+      <div class="qt-header">
+        <div class="qt-badge" id="qt-badge">CHƯƠNG 1 · HỒI 1</div>
+        <button type="button" class="qt-toggle-btn" id="btn-toggle-quest" aria-label="Ẩn hoặc hiện nhiệm vụ">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="18 15 12 9 6 15"></polyline>
+          </svg>
+        </button>
+      </div>
+      <div class="qt-body" id="qt-body">
+        <div class="qt-title" id="qt-title">Cảnh quay định mệnh</div>
+        <div class="qt-hint" id="qt-hint">Chạm để tự dẫn đường tới mục tiêu</div>
+      </div>
     </div>
 
     <!-- Ambient Speech Bubble & Toast -->
     <div class="ambient-bubble" id="ambient-bubble"></div>
     <div class="game-toast" id="game-toast"></div>
 
-    <!-- Floating Bottom Interaction CTA + 5-Button Game Dock -->
-    <div class="hud-bottom">
+    <!-- Floating Bottom Interaction CTA + Collapsible 4-Button Game Dock -->
+    <div class="hud-bottom" id="hud-bottom">
       <button type="button" class="interact-cta" id="interact-cta">Trò chuyện</button>
-      <nav class="game-dock" aria-label="Điều hướng game">
+      <button type="button" class="dock-toggle-btn" id="btn-toggle-dock" aria-label="Ẩn hoặc hiện thanh công cụ">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="6 9 12 15 18 9"></polyline>
+        </svg>
+      </button>
+      <nav class="game-dock" id="game-dock" aria-label="Điều hướng game">
         <button type="button" class="dock-btn active" data-tab="map">Thế Giới</button>
         <button type="button" class="dock-btn" data-tab="party">Đội Hình</button>
         <button type="button" class="dock-btn" data-tab="quests">Nhật Ký</button>
         <button type="button" class="dock-btn" data-tab="bag">Hành Trang</button>
-        <button type="button" class="dock-btn" data-tab="save">Hệ Thống</button>
       </nav>
     </div>
 
@@ -188,6 +210,6 @@
     </section>
   </div>
 
-  <script type="module" src="./src/main.js?v=2.15.0"></script>
+  <script type="module" src="./src/main.js?v=2.16.0"></script>
 </body>
 </html>
