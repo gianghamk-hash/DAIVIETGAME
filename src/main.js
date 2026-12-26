@@ -26,7 +26,7 @@ import {
 import { getChapterCutsceneByQuest } from './data/ChapterCutscenesData.js';
 import { getCompanionStory } from './data/CompanionStoriesData.js';
 
-const APP_VERSION = '2.18.0';
+const APP_VERSION = '2.19.0';
 const SAVE_KEY = 'daivietgame_save_v1';
 const CINEMATIC_EP_IDS = new Set(['D01H01', 'D01H04', 'D01H06', 'D01H10', 'D01H12', 'D01H14', 'D01H17', 'D01H19', 'D06H18', 'D10H19', 'D15H19', 'D20H19', 'D23H14', 'D28H08']);
 
@@ -1750,27 +1750,41 @@ function openDrawer(tab) {
     drawerBody.appendChild(resetRow);
   } else if (tab === 'weekly_boss') {
     drawerTitle.textContent = 'Đài Khiêu Chiến Boss Tuần';
+    const maxCh = getMaxChapterReached(save);
+    const unlockedCount = WEEKLY_BOSSES.filter((b) => save.unlockAllRegions || maxCh >= (b.unlockChapter || 1)).length;
     const head = document.createElement('div');
     head.className = 'card-row';
-    head.innerHTML = `<div><h3>Đã hạ gục: ${save.sideStats.bossKills.length}/${WEEKLY_BOSSES.length} Trùm Tuần</h3><p>Đấu đội hình 6 người nhận Bạc, Kinh nghiệm lớn và 65% tỉ lệ rơi thẳng trang bị hiếm.</p></div>`;
+    head.innerHTML = `<div><h3>Đã khai mở: ${unlockedCount}/${WEEKLY_BOSSES.length} · Đã hạ: ${save.sideStats.bossKills.length}/${WEEKLY_BOSSES.length}</h3><p>Mỗi Trùm Tuần chỉ lộ diện sau khi bạn chạm trán trong chính truyện (3 Phase: 2 Mini Boss + Boss Trùm Cuối). Thưởng lớn và 65% rơi trang bị hiếm.</p></div>`;
     drawerBody.appendChild(head);
 
-    for (const boss of WEEKLY_BOSSES) {
-      const slain = save.sideStats.bossKills.includes(boss.id);
+    WEEKLY_BOSSES.forEach((boss, idx) => {
+      const reqCh = boss.unlockChapter || 1;
+      const unlocked = Boolean(save.unlockAllRegions) || maxCh >= reqCh;
+      const slain = unlocked && save.sideStats.bossKills.includes(boss.id);
       const row = document.createElement('div');
       row.className = 'card-row';
-      row.innerHTML = `<div><h3>${boss.name}${slain ? ' [Đã hạ]' : ''}</h3><p>${boss.tier} · Thưởng: +${boss.silver} Bạc, +${boss.xp} KN<br/>${boss.desc}</p></div>`;
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'jump-btn cinematic';
-      btn.textContent = 'Khiêu chiến';
-      btn.addEventListener('click', () => {
-        closeDrawer();
-        openBattlePrep(buildWeeklyBossPack(boss, save.level));
-      });
-      row.appendChild(btn);
+      if (!unlocked) {
+        row.innerHTML = `<div><h3>Ải Thử Thách Bậc ${idx + 1} · Chưa Khai Mở</h3><p>Hoàn thành <strong>Chương ${reqCh}</strong> chính truyện để mở khóa đối thủ bí ẩn này (tránh lộ cốt truyện).</p></div>`;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'jump-btn';
+        btn.textContent = `Mở ở Ch.${reqCh}`;
+        btn.disabled = true;
+        row.appendChild(btn);
+      } else {
+        row.innerHTML = `<div><h3>${boss.name}${slain ? ' [Đã hạ]' : ''}</h3><p>${boss.tier} · Thưởng: +${boss.silver} Bạc, +${boss.xp} KN<br/>${boss.desc}</p></div>`;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'jump-btn cinematic';
+        btn.textContent = 'Khiêu chiến';
+        btn.addEventListener('click', () => {
+          closeDrawer();
+          openBattlePrep(buildWeeklyBossPack(boss, save.level));
+        });
+        row.appendChild(btn);
+      }
       drawerBody.appendChild(row);
-    }
+    });
   } else if (tab === 'codex') {
     drawerTitle.textContent = 'Sổ Án & Đồ Giám Giang Hồ';
     const maxEp = Math.max(save.epIndex || 0, save.maxEpIndex || 0);

@@ -190,6 +190,7 @@ export function resolveMazeStep(floor, heroLevel) {
 export const WEEKLY_BOSSES = [
   {
     id: 'wb_trinh_nghiem',
+    unlockChapter: 8,
     name: 'Trịnh Nghiêm · Tổng Quản Vạn Lợi',
     tier: 'Bậc 1 · Sông Hồng',
     sprite: 'trinh_nghiem',
@@ -202,6 +203,7 @@ export const WEEKLY_BOSSES = [
   },
   {
     id: 'wb_cao_le',
+    unlockChapter: 10,
     name: 'Tướng Cao Lệ · Thiết Kỵ Bắc Triều',
     tier: 'Bậc 2 · Biên Ải',
     sprite: 'cao_le',
@@ -214,6 +216,7 @@ export const WEEKLY_BOSSES = [
   },
   {
     id: 'wb_huyet_sat',
+    unlockChapter: 20,
     name: 'Huyết Sát Tôn Giả · Đêm Trăng Máu',
     tier: 'Bậc 3 · Tuyệt Đỉnh',
     sprite: 'huyet_sat_ton_gia',

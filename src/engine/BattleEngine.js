@@ -4,6 +4,8 @@
 
 import { CONFIG } from '../config.js';
 import { CombatEngine } from '../combat/CombatEngine.js';
+import { bossSequence } from '../combat/BattleRules6.js';
+import { modeEnemyMultiplier } from '../combat/EnemyDifficulty.js';
 import { GridSystem } from '../combat/GridSystem.js';
 import { BattleRenderer } from '../ui/BattleRenderer.js';
 import { Hero } from '../entities/Hero.js';
@@ -274,6 +276,34 @@ function buildAuthenticCompanion(member, level) {
   return unit;
 }
 
+function storyEnemyCount(epId, seed, phase = 1, chapter = 1) {
+  let hash = 2166136261;
+  for (const ch of `${epId || 'battle'}:${seed}:${phase}`) {
+    hash = Math.imul(hash ^ ch.charCodeAt(0), 16777619) >>> 0;
+  }
+  hash ^= hash >>> 16;
+  if (chapter <= 1) return 3 + ((hash >>> 0) % 2); // Ch.1: 3-4 enemies
+  return 4 + ((hash >>> 0) % 5); // Ch.2+: 4-8 enemies (matching game gốc)
+}
+
+function storyWaveCounts(epId, seed, chapter = 1) {
+  return [1, 2, 3].map((p) => storyEnemyCount(epId, seed, p, chapter));
+}
+
+function resolveBossDirectorId(e, chapter) {
+  const hay = `${e?.sprite || ''} ${e?.name || ''}`.toLowerCase();
+  if (hay.includes('huyet_sat') || hay.includes('huyết sát') || hay.includes('huyết nguyệt')) return 'huyet_sat';
+  if (hay.includes('cao_le') || hay.includes('cao lệ') || hay.includes('bắc triều')) return 'cao_le';
+  if (hay.includes('trinh_nghiem') || hay.includes('trịnh nghiêm')) return 'trinh_nghiem';
+  if (hay.includes('doc_le') || hay.includes('độc lê') || hay.includes('hắc ảnh')) return 'doc_le';
+  if (hay.includes('thiet_dien') || hay.includes('thiết diện')) return 'thiet_dien_quy';
+  if (hay.includes('nguyet_linh') || hay.includes('nguyệt linh')) return 'nguyet_linh';
+  if (hay.includes('huyen_co') || hay.includes('huyền cơ')) return 'huyen_co_tu';
+  if (hay.includes('son_quan') || hay.includes('sơn quân')) return 'son_quan';
+  if (hay.includes('ha_lap') || hay.includes('hà lập') || hay.includes('vạn lợi')) return 'do_mau';
+  return chapter >= 14 ? 'trinh_nghiem' : (chapter >= 6 ? 'doc_le' : 'doi_truong');
+}
+
 function buildAuthenticEnemy(e, index, level, chapter, isWeeklyBoss, isMazeBattle, homeCount = 2, enemyCount = 2) {
   const mapped = ENEMY_IDENTITY_MAP[e.sprite] || { actorId: 'tay_sai', template: 'companion_03', factionId: 'van_loi' };
   const templateId = COMPANIONS_BY_ID[e.templateId] ? e.templateId : mapped.template;
@@ -311,10 +341,14 @@ function buildAuthenticEnemy(e, index, level, chapter, isWeeklyBoss, isMazeBattl
     unit.characterId = 'tay_sai';
     unit.storyActorId = 'tay_sai';
     if (unit.isBoss) {
-      // Bosses use 12-pose HD boss_captain or doc_le atlas
-      unit.characterId = 'boss_captain';
-      unit.storyActorId = 'boss_captain';
+      const bossRuleId = resolveBossDirectorId(e, chapter);
+      unit.characterId = bossRuleId;
+      unit.storyActorId = bossRuleId;
     }
+  } else if (unit.isBoss) {
+    const bossRuleId = resolveBossDirectorId(e, chapter);
+    unit.characterId = bossRuleId;
+    if (!unit.storyActorId) unit.storyActorId = bossRuleId;
   }
 
   // Early-chapter & headcount scaling matching game gốc's modeEnemyMultiplier + budget
@@ -419,12 +453,40 @@ export class BattleEngine {
     const homeUnits = units.filter((u) => u.team === 'home');
     applyExtraFormationBonuses(homeUnits, squadExtra?.synergies);
 
-    // 4. Enemies
-    const rawEnemies = Array.isArray(pack?.enemies) && pack.enemies.length
+    // 4. Enemies — authentic game gốc headcount (storyEnemyCount) + 3-Phase Bosses (bossSequence)
+    const battleSeed = hashSeed(`${epId || 'battle'}:${lv}:${pack?.title || ''}`);
+    const baseEnemies = Array.isArray(pack?.enemies) && pack.enemies.length
       ? pack.enemies
       : [{ name: 'Địch thủ', sprite: 'van_loi', hp: 200, atk: 24, x: 2, y: 1 }];
 
-    rawEnemies.forEach((e, idx) => {
+    const isBossPack = Boolean(
+      squadExtra?.isWeeklyBoss ||
+      baseEnemies.some((e) => e.isBoss) ||
+      quest?.boss ||
+      quest?.kind === 'boss'
+    );
+    const waveCounts = isBossPack ? storyWaveCounts(epId, battleSeed, chapter) : null;
+    const targetCount = isBossPack
+      ? Math.max(baseEnemies.length, waveCounts[0])
+      : Math.max(baseEnemies.length, storyEnemyCount(epId, battleSeed, 1, chapter));
+
+    const expandedEnemies = [];
+    for (let i = 0; i < targetCount; i++) {
+      if (i < baseEnemies.length) {
+        expandedEnemies.push(baseEnemies[i]);
+      } else {
+        const tpl = baseEnemies[baseEnemies.length - 1];
+        expandedEnemies.push({
+          ...tpl,
+          isBoss: false,
+          x: (i % 4),
+          y: Math.floor(i / 2) % GRID_ROWS,
+        });
+      }
+    }
+
+    const enemyUnits = [];
+    expandedEnemies.forEach((e, idx) => {
       const enemy = buildAuthenticEnemy(
         e,
         idx,
@@ -433,22 +495,35 @@ export class BattleEngine {
         Boolean(squadExtra?.isWeeklyBoss),
         Boolean(squadExtra?.isMazeBattle),
         homeUnits.length,
-        rawEnemies.length
+        expandedEnemies.length
       );
-      const ex = typeof e.x === 'number' ? (e.x >= HOME_COLS ? e.x : HOME_COLS + e.x) : HOME_COLS + (idx % 3);
+      const ex = typeof e.x === 'number' ? (e.x >= HOME_COLS ? e.x : HOME_COLS + e.x) : HOME_COLS + (idx % 4);
       const ey = typeof e.y === 'number' ? e.y : idx % GRID_ROWS;
       placeSafely(grid, enemy, { x: ex, y: ey }, 'enemy');
       units.push(enemy);
+      enemyUnits.push(enemy);
     });
 
-    const isBossFight = units.some((u) => u.team === 'enemy' && u.isBoss);
+    const isBossFight = isBossPack || enemyUnits.some((u) => u.isBoss);
+    const nextBossWave = isBossFight
+      ? bossSequence(enemyUnits, chapter, { normalizeWaveSize: true, waveCounts })
+      : null;
+
+    const diffMode = squadExtra?.isMazeBattle
+      ? 'dungeon'
+      : isBossFight
+        ? 'chapterBoss'
+        : 'main';
+    const enemyStatMultiplier = modeEnemyMultiplier(diffMode, chapter);
+
     const combat = new CombatEngine({
       units,
       grid,
-      seed: hashSeed(`${epId || 'battle'}:${lv}:${pack?.title || ''}`),
-      maxDuration: isBossFight ? 240 : 150,
+      seed: battleSeed,
+      maxDuration: isBossFight ? 360 : 150,
       enemyLimit: 8,
-      enemyStatMultiplier: 1,
+      nextBossWave,
+      enemyStatMultiplier,
       onEvent: (ev) => this._handleCombatEvent(ev),
     });
 
@@ -647,7 +722,15 @@ export class BattleEngine {
     } else if (ev.type === 'synergy') {
       if (ev.name) this._setLog(`Kích Duyên: ${ev.name}`);
     } else if (ev.type === 'boss:wave') {
-      this._setLog('Đợt viện binh địch xuất hiện!');
+      const p = ev.phase || 2;
+      this._setLog(p >= 3 ? 'Phase 3/3 — BOSS TRÙM CUỐI XUẤT TRẬN!' : `Phase ${p}/3 — Mini Boss ${p} cùng viện binh áp sát!`);
+    } else if (ev.type === 'boss:tell') {
+      this._setLog(`[Cảnh báo Boss] ${ev.name || 'Trùm'} vận [${ev.skill || 'Tuyệt kỹ'}]! ${ev.counter || ''}`);
+    } else if (ev.type === 'boss:phase') {
+      const tag = ev.phase >= 2 ? 'Pha Cuồng Nộ 35% HP' : 'Chuyển Pha Boss';
+      this._setLog(`[${tag}] ${ev.name || 'Boss'}: ${ev.dialogue || ev.skill || 'Nội lực bùng phát!'}`);
+    } else if (ev.type === 'boss:cast') {
+      this._setLog(`[Boss Tung Chiêu] ${ev.name || 'Boss'} thi triển [${ev.skill || 'Tuyệt kỹ'}]!`);
     } else if (ev.type === 'death') {
       const dead = this.combat?.units?.find((u) => u.id === (ev.unitId ?? ev.targetId));
       if (dead) this._setLog(`${dead.name} đã bị hạ gục!`);
