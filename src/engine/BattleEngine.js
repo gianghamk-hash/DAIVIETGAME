@@ -273,7 +273,7 @@ function buildAuthenticCompanion(member, level) {
   return unit;
 }
 
-function buildAuthenticEnemy(e, index, level, chapter, isWeeklyBoss, isMazeBattle) {
+function buildAuthenticEnemy(e, index, level, chapter, isWeeklyBoss, isMazeBattle, homeCount = 2, enemyCount = 2) {
   const mapped = ENEMY_IDENTITY_MAP[e.sprite] || { actorId: 'tay_sai', template: 'companion_03', factionId: 'van_loi' };
   const templateId = COMPANIONS_BY_ID[e.templateId] ? e.templateId : mapped.template;
   const enemyLevel = Math.max(1, Math.round(level));
@@ -316,13 +316,34 @@ function buildAuthenticEnemy(e, index, level, chapter, isWeeklyBoss, isMazeBattl
     }
   }
 
-  const bossMul = unit.isBoss ? (isWeeklyBoss ? 2.1 : 1.45) : 0.85;
-  const mazeMul = isMazeBattle ? 1.15 : 1.0;
-  const scale = bossMul * mazeMul;
-  unit.stats.maxHp = Math.max(120, Math.round(unit.stats.maxHp * scale));
+  // Early-chapter & headcount scaling matching game gốc's modeEnemyMultiplier + budget
+  let chHpMul = 0.85;
+  let chAtkMul = 0.84;
+  if (chapter <= 2) {
+    chHpMul = unit.isBoss ? 0.78 : 0.46;
+    chAtkMul = unit.isBoss ? 0.64 : 0.48;
+  } else if (chapter <= 5) {
+    chHpMul = unit.isBoss ? 1.02 : 0.62;
+    chAtkMul = unit.isBoss ? 0.80 : 0.62;
+  } else if (chapter <= 12) {
+    chHpMul = unit.isBoss ? 1.24 : 0.74;
+    chAtkMul = unit.isBoss ? 0.94 : 0.74;
+  } else if (unit.isBoss) {
+    chHpMul = 1.42;
+    chAtkMul = 1.06;
+  }
+  if (isWeeklyBoss && unit.isBoss) {
+    chHpMul = 2.05;
+    chAtkMul = 1.15;
+  }
+  const mazeMul = isMazeBattle ? 1.12 : 1.0;
+  // Prevent early 2v3 / 2v4 encounters from overwhelming a 2-unit starting party
+  const headcountBudget = enemyCount > homeCount ? Math.min(1, (homeCount / enemyCount) * 1.08) : 1.0;
+
+  unit.stats.maxHp = Math.max(95, Math.round(unit.stats.maxHp * chHpMul * mazeMul * headcountBudget));
   unit.stats.hp = unit.stats.maxHp;
-  unit.stats.physicalAtk = Math.max(14, Math.round(unit.stats.physicalAtk * (unit.isBoss ? 1.12 : 0.88) * mazeMul));
-  unit.stats.magicalAtk = Math.max(14, Math.round(unit.stats.magicalAtk * (unit.isBoss ? 1.12 : 0.88) * mazeMul));
+  unit.stats.physicalAtk = Math.max(10, Math.round(unit.stats.physicalAtk * chAtkMul * mazeMul * headcountBudget));
+  unit.stats.magicalAtk = Math.max(10, Math.round(unit.stats.magicalAtk * chAtkMul * mazeMul * headcountBudget));
 
   return unit;
 }
@@ -407,7 +428,9 @@ export class BattleEngine {
         lv,
         chapter,
         Boolean(squadExtra?.isWeeklyBoss),
-        Boolean(squadExtra?.isMazeBattle)
+        Boolean(squadExtra?.isMazeBattle),
+        homeUnits.length,
+        rawEnemies.length
       );
       const ex = typeof e.x === 'number' ? (e.x >= HOME_COLS ? e.x : HOME_COLS + e.x) : HOME_COLS + (idx % 3);
       const ey = typeof e.y === 'number' ? e.y : idx % GRID_ROWS;
