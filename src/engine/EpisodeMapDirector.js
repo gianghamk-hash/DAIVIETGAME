@@ -22,6 +22,10 @@ export const ALL_CHIBI_KEYS = [
   'huyet_sat_linh', 'thiet_ky', 'thiet_giap_linh',
   'nguyet_linh', 'doc_le', 'thiet_dien_quy', 'do_mau',
   'cam_tu', 'nguoi_lai_do', 'nguoi_danh_xe', 'nguoi_phu', 'tay_sai',
+  'companion_01', 'companion_02', 'companion_03', 'companion_04', 'companion_05',
+  'companion_06', 'companion_07', 'companion_08', 'companion_09', 'companion_10',
+  'companion_11', 'companion_12', 'companion_13', 'companion_14', 'companion_15',
+  'companion_16', 'companion_17', 'companion_18', 'companion_19', 'companion_20',
 ];
 
 export const SIGNATURE_BOSS_CUTSCENES = {

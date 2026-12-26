@@ -1,8 +1,8 @@
 /* DAIVIETGAME v2.5.0 — Clean Full-Screen 2D Top-Down RPG Service Worker
  * Dual-cache: SHELL_CACHE (Network-First) + MEDIA_CACHE (Cache-First for WebP/SVG)
  */
-const SHELL_CACHE = 'daivietgame-rpg-shell-v2.11.0';
-const MEDIA_CACHE = 'daivietgame-rpg-media-v6';
+const SHELL_CACHE = 'daivietgame-rpg-shell-v2.12.0';
+const MEDIA_CACHE = 'daivietgame-rpg-media-v7';
 const ACTIVE = new Set([SHELL_CACHE, MEDIA_CACHE]);
 
 const CORE_SHELL = [
