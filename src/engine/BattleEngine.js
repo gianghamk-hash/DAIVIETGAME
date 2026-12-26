@@ -1,6 +1,6 @@
-// Authentic Combat Adapter (v2.9.0) — runs 100% of game gốc's real
+// Authentic Combat Adapter (v2.9.1) — runs 100% of game gốc's real
 // CombatEngine, GridSystem, Hero, Companion, NPC_KITS7, and BattleRenderer
-// inside DAIVIETGAME's clean dark-wuxia battle overlay.
+// on the unified Master Dai Viet Arena with full-screen AFK Arena party HUD.
 
 import { CONFIG } from '../config.js';
 import { CombatEngine } from '../combat/CombatEngine.js';
@@ -13,13 +13,18 @@ import { DAI_VIET_CAST_BY_ID } from '../data/DaiVietCast.js';
 import { STORY_ACTORS7 } from '../data/StoryActors7.js';
 import { NPCS_BY_ID, applyStoryIdentity } from '../data/NPCData.js';
 import { DAI_VIET_BY_ID } from '../data/DaiVietStoryData.js';
-import { chapterArena } from '../data/PresentationData.js';
 import { HERO_MMA_UNTRAINED_SKILL } from '../data/HeroSkillsData.js';
 import { companionStarMultiplier } from '../data/rpgSystems.js';
 
 export const GRID_COLS = CONFIG.GRID.COLS; // 8
 export const GRID_ROWS = CONFIG.GRID.ROWS; // 4
 export const HOME_COLS = 4;
+
+// Unified handcrafted Dai Viet Martial Arena used for every battle
+const MASTER_ARENA_URL = new URL(
+  '../../assets/images/arenas/arena_master_daiviet.webp',
+  import.meta.url
+).href;
 
 const REGION_CHAPTER_FALLBACK = {
   ch1: 1,
@@ -32,16 +37,17 @@ const REGION_CHAPTER_FALLBACK = {
   ch28: 28,
 };
 
-// Map DAIVIETGAME enemy sprite keys -> game gốc NPC / StoryActor / Companion IDs
+// Map DAIVIETGAME enemy sprite keys -> game gốc authentic faction/boss fighters
+// Ensures EVERY enemy renders with an authentic animated combat sprite (never a portrait box)
 const ENEMY_IDENTITY_MAP = {
-  ha_lap: { actorId: 'ha_lap', template: 'companion_02' },
-  van_loi: { actorId: 'tay_sai', template: 'companion_03' },
-  son_tac: { actorId: 'son_tac', template: 'companion_05' },
-  hac_anh: { actorId: 'hac_anh', template: 'companion_04' },
-  ngu_vien: { actorId: 'doc_le', template: 'companion_06' },
-  doc_le: { actorId: 'doc_le', template: 'companion_06' },
-  tran_phong: { actorId: 'tran_phong', template: 'companion_01' },
-  kha_van: { actorId: 'kha_van', template: 'companion_01' },
+  ha_lap: { actorId: 'ha_lap', template: 'companion_02', fighterId: 'boss_captain', factionId: 'van_loi' },
+  van_loi: { actorId: 'tay_sai', template: 'companion_03', factionId: 'van_loi' },
+  son_tac: { actorId: 'tay_sai', template: 'companion_05', factionId: 'son_tac' },
+  hac_anh: { actorId: 'hac_anh', template: 'companion_04', factionId: 'hac_anh' },
+  ngu_vien: { actorId: 'doc_le', template: 'companion_06', factionId: 'ngu_vien' },
+  doc_le: { actorId: 'doc_le', template: 'companion_06', fighterId: 'doc_le', factionId: 'bac_trieu' },
+  tran_phong: { actorId: 'tay_sai', template: 'companion_01', factionId: 'van_loi' },
+  kha_van: { actorId: 'kha_van', template: 'companion_01', fighterId: 'kha_van' },
 };
 
 function parseChapterNumber(epId, regionId) {
@@ -80,7 +86,6 @@ function placeSafely(grid, unit, preferredCell, team) {
   }
   const minX = team === 'home' ? 0 : HOME_COLS;
   const maxX = team === 'home' ? HOME_COLS - 1 : GRID_COLS - 1;
-  // Prefer cells closest to the requested slot
   const candidates = [];
   for (let x = minX; x <= maxX; x += 1) {
     for (let y = 0; y < GRID_ROWS; y += 1) {
@@ -95,6 +100,21 @@ function placeSafely(grid, unit, preferredCell, team) {
     }
   }
   return null;
+}
+
+function portraitForUnit(u) {
+  if (u.id === 'hero') return './assets/images/portraits/tran_phong.webp';
+  if (u.id === 'kv' || u.storyActorId === 'kha_van') return './assets/images/portraits/kha_van.webp';
+  const raw = u.portrait || COMPANIONS_BY_ID[u.templateId]?.portrait;
+  if (raw) return raw.startsWith('./') || raw.startsWith('http') ? raw : `./${raw}`;
+  return './assets/images/portraits/tran_phong.webp';
+}
+
+function shortUnitName(u) {
+  if (u.id === 'hero') return 'Trần Phong';
+  if (u.id === 'kv') return 'Kha Vân';
+  const clean = String(u.name || '').replace(' (hỗ trợ)', '').trim();
+  return clean.length > 12 ? clean.slice(0, 11) + '…' : clean;
 }
 
 function applyProgressionToHero(hero, prog) {
@@ -134,8 +154,6 @@ function applyProgressionToHero(hero, prog) {
 function applyExtraFormationBonuses(homeUnits, synergies) {
   const b = synergies?.bonuses;
   if (!b) return;
-  // CombatEngine natively applies canonical SynergiesData (4 Kích Duyên) + sectBonuses.
-  // Only apply DAIVIETGAME v2.8.0's extra formation bonuses (Trận Pháp / Ngũ Viện Hợp Nhất) cleanly.
   const hasFormation = (synergies.active || []).some((s) => s.kind !== 'Kích Duyên');
   if (!hasFormation) return;
 
@@ -175,8 +193,9 @@ function buildAuthenticHero(level, sectId, epId, prog) {
   });
   hero.name = 'Trần Phong';
   hero.canon = 'dai-viet';
-  hero.storyActorId = 'tran_phong';
-  hero.characterId = 'tran_phong';
+  // Do NOT set characterId='tran_phong' — leaving characterId unset lets PresentationData.fighterKey(hero)
+  // resolve cleanly to 'hero_traveler' (Ch.1) or 'ThieuLam'/'VoDang'/'CaiBang'/'NgaMi'/'DuongMon'!
+  delete hero.characterId;
 
   if (untrainedCh1) {
     hero.passive = null;
@@ -203,7 +222,6 @@ function buildAuthenticHero(level, sectId, epId, prog) {
 }
 
 function buildAuthenticKhaVan(level) {
-  // Exact 1:1 construction from game gốc Campaign.js + NPCKits7.kha_van
   const templateId = STORY_ACTORS7.kha_van?.template ?? 'companion_01';
   const kv = new Companion(templateId, {
     id: 'kv',
@@ -236,7 +254,6 @@ function buildAuthenticCompanion(member, level) {
   });
   unit.canon = 'dai-viet';
 
-  // Apply DAIVIETGAME v2.8.0 Star-Up progression (1–5 Sao)
   const stars = Math.max(1, Number(member.stars || 1));
   if (stars > 1) {
     const { statMul, ultMul } = companionStarMultiplier(stars);
@@ -257,11 +274,9 @@ function buildAuthenticCompanion(member, level) {
 }
 
 function buildAuthenticEnemy(e, index, level, chapter, isWeeklyBoss, isMazeBattle) {
-  const mapped = ENEMY_IDENTITY_MAP[e.sprite] || { actorId: 'tay_sai', template: 'companion_03' };
-  const templateId = COMPANIONS_BY_ID[e.templateId]
-    ? e.templateId
-    : mapped.template;
-  const enemyLevel = Math.max(1, Math.round(level + (chapter > 2 ? 0 : 0)));
+  const mapped = ENEMY_IDENTITY_MAP[e.sprite] || { actorId: 'tay_sai', template: 'companion_03', factionId: 'van_loi' };
+  const templateId = COMPANIONS_BY_ID[e.templateId] ? e.templateId : mapped.template;
+  const enemyLevel = Math.max(1, Math.round(level));
   const unit = new Companion(templateId, {
     id: `enemy_${index}`,
     team: 'enemy',
@@ -283,11 +298,24 @@ function buildAuthenticEnemy(e, index, level, chapter, isWeeklyBoss, isMazeBattl
   }
 
   unit.canon = 'dai-viet';
-  unit.storyActorId = mapped.actorId;
   unit.name = e.name || unit.name;
-  unit.isBoss = Boolean(e.isBoss || isWeeklyBoss && index === 0);
+  unit.isBoss = Boolean(e.isBoss || (isWeeklyBoss && index === 0));
 
-  // Calibrate enemy scale to keep Ch.1–28, Weekly Boss & Maze balanced with Hero+KhaVan+Companions
+  // Ensure every enemy resolves to a real animated fighter sprite (never a square portrait fallback)
+  if (mapped.fighterId) {
+    unit.storyActorId = mapped.fighterId;
+    unit.characterId = mapped.fighterId;
+  } else if (mapped.factionId) {
+    unit.factionId = mapped.factionId;
+    unit.characterId = 'tay_sai';
+    unit.storyActorId = 'tay_sai';
+    if (unit.isBoss) {
+      // Bosses use 12-pose HD boss_captain or doc_le atlas
+      unit.characterId = 'boss_captain';
+      unit.storyActorId = 'boss_captain';
+    }
+  }
+
   const bossMul = unit.isBoss ? (isWeeklyBoss ? 2.1 : 1.45) : 0.85;
   const mazeMul = isMazeBattle ? 1.15 : 1.0;
   const scale = bossMul * mazeMul;
@@ -340,19 +368,17 @@ export class BattleEngine {
     const grid = new GridSystem();
     const units = [];
 
-    // 1. Trần Phong (real Hero from game gốc)
+    // 1. Trần Phong
     const hero = buildAuthenticHero(lv, sectId, epId, prog);
-    const heroCell = formation?.hero || { x: 2, y: 1 };
-    placeSafely(grid, hero, heroCell, 'home');
+    placeSafely(grid, hero, formation?.hero || { x: 2, y: 1 }, 'home');
     units.push(hero);
 
-    // 2. Kha Vân (hỗ trợ) — exact 1:1 NPC_KITS7.kha_van from game gốc
+    // 2. Kha Vân (hỗ trợ) — exact 1:1 NPC_KITS7.kha_van
     const kv = buildAuthenticKhaVan(lv);
-    const kvCell = formation?.kv || { x: 1, y: 2 };
-    placeSafely(grid, kv, kvCell, 'home');
+    placeSafely(grid, kv, formation?.kv || { x: 1, y: 2 }, 'home');
     units.push(kv);
 
-    // 3. Up to 4 recruited companions (real Companion from game gốc + v2.8.0 Star-Up)
+    // 3. Up to 4 recruited companions
     const extraMembers = Array.isArray(squadExtra?.members) ? squadExtra.members.slice(0, 4) : [];
     const defaultSlots = [
       { x: 2, y: 2 },
@@ -366,11 +392,10 @@ export class BattleEngine {
       units.push(comp);
     });
 
-    // Apply v2.8.0 extra Trận Pháp bonuses on home team
     const homeUnits = units.filter((u) => u.team === 'home');
     applyExtraFormationBonuses(homeUnits, squadExtra?.synergies);
 
-    // 4. Enemies (real Companion + applyStoryIdentity from game gốc)
+    // 4. Enemies
     const rawEnemies = Array.isArray(pack?.enemies) && pack.enemies.length
       ? pack.enemies
       : [{ name: 'Địch thủ', sprite: 'van_loi', hp: 200, atk: 24, x: 2, y: 1 }];
@@ -384,7 +409,6 @@ export class BattleEngine {
         Boolean(squadExtra?.isWeeklyBoss),
         Boolean(squadExtra?.isMazeBattle)
       );
-      // pack.enemies x is 0..3 relative to enemy side (4..7 on 8x4 grid)
       const ex = typeof e.x === 'number' ? (e.x >= HOME_COLS ? e.x : HOME_COLS + e.x) : HOME_COLS + (idx % 3);
       const ey = typeof e.y === 'number' ? e.y : idx % GRID_ROWS;
       placeSafely(grid, enemy, { x: ex, y: ey }, 'enemy');
@@ -404,7 +428,8 @@ export class BattleEngine {
 
     combat.encounterName = pack?.title || quest?.title || `Chương ${chapter}`;
     combat.autoUltimate = this.autoUlt;
-    combat.scene = chapterArena(chapter);
+    // Unified Master Dai Viet Martial Arena for all battles
+    combat.scene = MASTER_ARENA_URL;
 
     this.grid = grid;
     this.combat = combat;
@@ -419,7 +444,6 @@ export class BattleEngine {
     if (this.ui.resultEl) this.ui.resultEl.hidden = true;
     this._buildSkillBar(homeUnits);
 
-    // Resize renderer & attach live combat instance
     this.renderer.resize();
     this.renderer.setBattle(combat);
     if (typeof requestAnimationFrame === 'function') {
@@ -429,7 +453,7 @@ export class BattleEngine {
     }
 
     combat.start();
-    this._setLog(`Khai chiến! ${combat.encounterName} · Đội hình ${homeUnits.length} người`);
+    this._setLog(`Khai chiến! ${combat.encounterName}`);
     this.syncButtons();
   }
 
@@ -439,24 +463,69 @@ export class BattleEngine {
     if (!container) return;
 
     container.replaceChildren();
-    container.classList.toggle('compact-6', homeUnits.length > 2);
+    container.classList.toggle('compact-6', homeUnits.length > 4);
 
+    // AFK Arena style portrait cards: portrait + HP green bar + MP/Energy gold bar + Ready glow
     for (const u of homeUnits) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'skill-btn';
-      btn.dataset.unitId = u.id;
-      const ultName = u.skills?.ultimate?.name || 'Tuyệt Kỹ';
-      const titleSpan = document.createElement('span');
-      titleSpan.className = 'skill-title';
-      titleSpan.textContent = `${u.name.replace(' (hỗ trợ)', '')} · ${ultName}`;
-      const subSpan = document.createElement('span');
-      subSpan.className = 'skill-sub';
-      subSpan.textContent = `Nộ 0/${u.stats?.maxEnergy || 100}`;
-      btn.append(titleSpan, subSpan);
-      btn.addEventListener('click', () => this.castUltimate(u.id));
-      container.appendChild(btn);
-      this.skillBtnMap.set(u.id, { btn, sub: subSpan, unit: u });
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'afk-card';
+      card.dataset.unitId = u.id;
+      card.title = `${u.name} · ${u.skills?.ultimate?.name || 'Tuyệt Kỹ'}`;
+
+      const frame = document.createElement('div');
+      frame.className = 'afk-portrait-wrap';
+
+      const img = document.createElement('img');
+      img.className = 'afk-portrait';
+      img.src = portraitForUnit(u);
+      img.alt = shortUnitName(u);
+      img.draggable = false;
+
+      const badge = document.createElement('span');
+      badge.className = 'afk-ult-badge';
+      badge.textContent = 'CHIÊU!';
+
+      const nameEl = document.createElement('span');
+      nameEl.className = 'afk-name';
+      nameEl.textContent = shortUnitName(u);
+
+      frame.append(img, badge, nameEl);
+
+      // HP bar (green)
+      const hpTrack = document.createElement('div');
+      hpTrack.className = 'afk-bar hp-bar';
+      const hpFill = document.createElement('div');
+      hpFill.className = 'afk-bar-fill hp-fill';
+      hpFill.style.width = '100%';
+      const hpTxt = document.createElement('span');
+      hpTxt.className = 'afk-bar-txt';
+      hpTxt.textContent = `${Math.round(u.stats?.hp || 0)}`;
+      hpTrack.append(hpFill, hpTxt);
+
+      // MP / Nộ bar (gold)
+      const mpTrack = document.createElement('div');
+      mpTrack.className = 'afk-bar mp-bar';
+      const mpFill = document.createElement('div');
+      mpFill.className = 'afk-bar-fill mp-fill';
+      mpFill.style.width = '0%';
+      const mpTxt = document.createElement('span');
+      mpTxt.className = 'afk-bar-txt';
+      mpTxt.textContent = `0/${u.stats?.maxEnergy || 100}`;
+      mpTrack.append(mpFill, mpTxt);
+
+      card.append(frame, hpTrack, mpTrack);
+      card.addEventListener('click', () => this.castUltimate(u.id));
+      container.appendChild(card);
+
+      this.skillBtnMap.set(u.id, {
+        btn: card,
+        hpFill,
+        hpTxt,
+        mpFill,
+        mpTxt,
+        unit: u,
+      });
     }
   }
 
@@ -472,20 +541,20 @@ export class BattleEngine {
       try {
         this.renderer.event(ev);
       } catch {
-        // Keep combat loop resilient even in headless test environments
+        // Keep combat loop resilient
       }
     }
 
     if (ev.type === 'ultimate' || (ev.type === 'skill:cast' && ev.ultimate)) {
       const actor = this.combat?.units?.find((u) => u.id === (ev.actorId ?? ev.unitId));
       const skillName = ev.skillName || ev.skill?.name || actor?.skills?.ultimate?.name || 'Tuyệt Kỹ';
-      if (actor) this._setLog(`${actor.name} thi triển [${skillName}]!`);
+      if (actor) this._setLog(`${actor.name} tung [${skillName}]!`);
     } else if (ev.type === 'bond:combo') {
       this._setLog(`Hợp Kích: ${ev.name || 'Liên Thủ'}!`);
     } else if (ev.type === 'synergy') {
       if (ev.name) this._setLog(`Kích Duyên: ${ev.name}`);
     } else if (ev.type === 'boss:wave') {
-      this._setLog(`Đợt viện binh địch xuất hiện!`);
+      this._setLog('Đợt viện binh địch xuất hiện!');
     } else if (ev.type === 'death') {
       const dead = this.combat?.units?.find((u) => u.id === (ev.unitId ?? ev.targetId));
       if (dead) this._setLog(`${dead.name} đã bị hạ gục!`);
@@ -556,16 +625,26 @@ export class BattleEngine {
       this.ui.roundEl.textContent = `${sec}s · Ta ${aliveHome} vs Địch ${aliveEnemy}`;
     }
 
-    for (const [id, entry] of this.skillBtnMap.entries()) {
+    for (const [, entry] of this.skillBtnMap.entries()) {
       const u = entry.unit;
       const alive = Boolean(u?.alive);
-      const energy = Math.floor(u?.stats?.energy || 0);
-      const maxE = u?.stats?.maxEnergy || 100;
+      const hp = Math.max(0, Math.round(u?.stats?.hp || 0));
+      const maxHp = Math.max(1, Math.round(u?.stats?.maxHp || 1));
+      const hpPct = alive ? Math.max(0, Math.min(100, (hp / maxHp) * 100)) : 0;
+
+      const energy = Math.max(0, Math.floor(u?.stats?.energy || 0));
+      const maxE = Math.max(1, u?.stats?.maxEnergy || 100);
+      const mpPct = alive ? Math.max(0, Math.min(100, (energy / maxE) * 100)) : 0;
+
       const ready = alive && Boolean(this.combat.readySkillFor(u));
       entry.btn.disabled = !ready;
       entry.btn.classList.toggle('ready', ready);
       entry.btn.classList.toggle('ko', !alive);
-      entry.sub.textContent = alive ? (ready ? 'SẴN SÀNG!' : `Nộ ${energy}/${maxE}`) : 'Đã ngã';
+
+      entry.hpFill.style.width = `${hpPct.toFixed(1)}%`;
+      entry.hpTxt.textContent = alive ? `${hp}` : '0';
+      entry.mpFill.style.width = `${mpPct.toFixed(1)}%`;
+      entry.mpTxt.textContent = alive ? `${energy}/${maxE}` : 'KO';
     }
   }
 
@@ -589,7 +668,7 @@ export class BattleEngine {
     }
 
     this._uiTimer += raw;
-    if (this._uiTimer >= 0.1) {
+    if (this._uiTimer >= 0.08) {
       this._uiTimer = 0;
       this.syncButtons();
     }

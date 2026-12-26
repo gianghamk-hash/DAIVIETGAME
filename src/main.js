@@ -770,7 +770,8 @@ function closeBattle(advanceStory) {
 function openDialogue(lines, onFinish, finishLabel = 'Hoàn tất', isBattle = false, epId = null) {
   overworld.paused = true;
   const choices = epId ? getChoicesForEpisode(epId) : null;
-  activeDialogue = { lines, idx: 0, onFinish, finishLabel, isBattle, epId, choices, chosen: false };
+  const alreadyChosen = Boolean(epId && save.decisions?.[epId]);
+  activeDialogue = { lines, idx: 0, onFinish, finishLabel, isBattle, epId, choices, chosen: alreadyChosen };
   dlgOverlay.hidden = false;
   renderDialogue();
 }
@@ -797,20 +798,20 @@ function renderDialogue() {
       const tag = ch.branchLabel ? ch.branchLabel : (ch.karma ? `+${ch.karma} Đạo` : 'Lựa chọn');
       btn.innerHTML = `${ch.text} <span class="choice-tag">${tag}</span>`;
       btn.addEventListener('click', () => {
+        if (!activeDialogue || activeDialogue.chosen || (epId && save.decisions?.[epId])) return;
         activeDialogue.chosen = true;
-        save.decisions[epId] = ch.id;
+        dlgChoices.replaceChildren();
+        dlgChoices.hidden = true;
+        dlgNext.hidden = false;
+        if (epId) save.decisions[epId] = ch.id;
         save.karma = (save.karma || 0) + (Number(ch.karma) || 0);
         writeSave(save);
         const react = getReactionForChoice(epId, ch.id);
         if (react) {
           activeDialogue.lines = [...activeDialogue.lines, [react.speaker, react.text]];
           activeDialogue.idx = activeDialogue.lines.length - 1;
-          dlgChoices.hidden = true;
-          dlgNext.hidden = false;
           renderDialogue();
         } else {
-          dlgChoices.hidden = true;
-          dlgNext.hidden = false;
           finishDialogue();
         }
         showToast(ch.branchLabel ? `Đã chọn ${ch.branchLabel}!` : `Điểm Đạo Nghiệp: ${save.karma} (${karmaTitle(save.karma)})`);
@@ -818,6 +819,7 @@ function renderDialogue() {
       dlgChoices.appendChild(btn);
     }
   } else {
+    dlgChoices.replaceChildren();
     dlgChoices.hidden = true;
     dlgNext.hidden = false;
     dlgNext.textContent = isLast ? finishLabel : 'Tiếp theo';

@@ -387,16 +387,16 @@ export class BattleRenderer {
     this.portrait = layoutAttr ? layoutAttr === 'portrait' : cssWidth < 600;
     this.afkStyle = arenaStyleAttr === 'afk';
     this.afkPortrait = this.portrait && this.afkStyle;
+    const rect = this.canvas.getBoundingClientRect();
+    const cW = rect.width || cssWidth || 412;
+    const cH = rect.height || Math.round(cW * 1.77);
     if (this.afkPortrait) {
-      const rect = this.canvas.getBoundingClientRect();
-      const cW = rect.width || cssWidth || 412;
-      const cH = rect.height || Math.round(cW * 1.48);
       this.width = 1080;
-      this.height = Math.round(this.width * Math.min(1.85, Math.max(1.05, cH / cW)));
+      this.height = Math.round(this.width * Math.min(2.25, Math.max(1.35, cH / cW)));
     } else {
-      Object.assign(this, boardLayout(this.portrait));
+      this.width = 1280;
+      this.height = Math.round(this.width * Math.min(0.85, Math.max(0.5, cH / cW)));
     }
-    this.canvas.style.aspectRatio = `${this.width} / ${this.height}`;
     const scale =
       (Math.min(globalThis.devicePixelRatio || 1, 3) * cssWidth) / this.width;
     this.canvas.width = Math.round(this.width * scale);
@@ -413,22 +413,25 @@ export class BattleRenderer {
   }
   project(position) {
     if (this.afkPortrait) {
-      // Fit all 8 columns & 4 rows comfortably inside portrait viewport with safe left/right margins (zero backline clipping)
-      const padX = 76;
+      // Calibrated precisely to the stone courtyard platform of arena_master_daiviet.webp (x: 14%..86%, y: 46%..74%)
+      const padX = Math.round(this.width * 0.14);
       const colStep = (this.width - padX * 2) / BOARD_COLS;
-      const topY = Math.round(this.height * 0.42);
-      const rowStep = Math.round(this.height * 0.46) / 4;
+      const topY = Math.round(this.height * 0.46);
+      const rowStep = Math.round(this.height * 0.28) / 4;
       return {
         x: padX + (position.x + 0.5) * colStep,
         y: topY + (position.y + 0.5) * rowStep
       };
     }
-    return this.portrait
-      ? {
-          x: 30 + (position.y + 0.5) * CELL_WIDTH,
-          y: 69 + (BOARD_COLS - 1 - position.x + 0.5) * CELL_HEIGHT
-        }
-      : { x: 30 + (position.x + 0.5) * CELL_WIDTH, y: 72 + (position.y + 0.5) * CELL_HEIGHT };
+    // Landscape / desktop full-screen calibration inside the stone platform (x: 15%..85%, y: 42%..76%)
+    const padX = Math.round(this.width * 0.15);
+    const colStep = (this.width - padX * 2) / BOARD_COLS;
+    const topY = Math.round(this.height * 0.42);
+    const rowStep = Math.round(this.height * 0.34) / 4;
+    return {
+      x: padX + (position.x + 0.5) * colStep,
+      y: topY + (position.y + 0.5) * rowStep
+    };
   }
   drawBoard() {
     if (this.backdrop) return this.backdrop;
@@ -1267,7 +1270,7 @@ export class BattleRenderer {
     const ctx = this.ctx,
       sw = image.naturalWidth / cols,
       sh = image.naturalHeight / rows,
-      w = this.afkPortrait ? 220 : (this.portrait ? 184 : 172),
+      w = this.afkPortrait ? 156 : (this.portrait ? 150 : 148),
       h = w;
     const facing = facingOverride ?? (unit.team === 'home' ? 1 : -1);
     const phase = String(unit.id).split('').reduce((sum, c) => sum + c.charCodeAt(0), 0) * 0.37;
