@@ -124,6 +124,12 @@ export class OverworldEngine {
     this.followers = [];
     this.playerTrail = [];
     this.freeTravelSceneId = null;
+    this._playerIdleTime = 0;
+    this.banter = {
+      active: null,
+      cooldown: 6.5,
+      recentIds: [],
+    };
 
     this._mapUrls = {
       ch1: './assets/images/maps/map_ch1.webp',
@@ -380,30 +386,222 @@ export class OverworldEngine {
     }
   }
 
+  _computeRestSlot(idx, total) {
+    const facing = this.player.facingX || 1;
+    // Fan followers in a clean 1-2 row arc behind Trần Phong so they never stack
+    const baseAngle = facing >= 0 ? Math.PI : 0;
+    const count = Math.max(1, total);
+    const spread = count <= 2 ? 0.58 : (count === 3 ? 0.95 : 1.18);
+    const t = count === 1 ? 0 : (idx / (count - 1)) * 2 - 1;
+    const angle = baseAngle + t * spread;
+    const ring = idx >= 3 ? 98 : 66 + (idx % 2) * 14;
+    const rawX = this.player.x + Math.cos(angle) * ring;
+    const rawY = this.player.y + Math.sin(angle) * (ring * 0.68) + 10;
+    return this._clampWalkable(rawX, rawY);
+  }
+
+  _clampWalkable(x, y) {
+    const sc = this.getActiveScene();
+    const b = sc.bounds;
+    const cx = Math.max(b.minX + 10, Math.min(b.maxX - 10, x));
+    const cy = Math.max(b.minY + 10, Math.min(b.maxY - 10, y));
+    if (!this.isBlocked(cx, cy)) return { x: cx, y: cy };
+    // Spiral search for nearest walkable point
+    for (let r = 16; r <= 72; r += 14) {
+      for (let k = 0; k < 8; k++) {
+        const a = (k / 8) * Math.PI * 2;
+        const tx = Math.max(b.minX + 10, Math.min(b.maxX - 10, cx + Math.cos(a) * r));
+        const ty = Math.max(b.minY + 10, Math.min(b.maxY - 10, cy + Math.sin(a) * r));
+        if (!this.isBlocked(tx, ty)) return { x: tx, y: ty };
+      }
+    }
+    return { x: this.player.x, y: this.player.y };
+  }
+
+  _resolveFollowerSeparation() {
+    const sc = this.getActiveScene();
+    const b = sc.bounds;
+    const minPlayerDist = 48;
+    const minPairDist = 46;
+    const minNpcDist = 36;
+    const activeActors = this.director.actors || [];
+
+    for (let iter = 0; iter < 3; iter++) {
+      // 1. Keep every follower clearly separated from Trần Phong
+      for (let i = 0; i < this.followers.length; i++) {
+        const f = this.followers[i];
+        let dx = f.x - this.player.x;
+        let dy = f.y - this.player.y;
+        let d = Math.hypot(dx, dy);
+        if (d < 0.01) {
+          const ang = (i + 1) * 1.25;
+          dx = Math.cos(ang);
+          dy = Math.sin(ang);
+          d = 1;
+        }
+        if (d < minPlayerDist) {
+          const push = minPlayerDist - d;
+          const nx = Math.max(b.minX + 8, Math.min(b.maxX - 8, f.x + (dx / d) * push));
+          const ny = Math.max(b.minY + 8, Math.min(b.maxY - 8, f.y + (dy / d) * push));
+          if (!this.isBlocked(nx, ny)) {
+            f.x = nx;
+            f.y = ny;
+          }
+        }
+      }
+
+      // 2. Keep every pair of followers separated from each other (zero stacking)
+      for (let i = 0; i < this.followers.length; i++) {
+        for (let j = i + 1; j < this.followers.length; j++) {
+          const a = this.followers[i];
+          const c = this.followers[j];
+          let dx = c.x - a.x;
+          let dy = c.y - a.y;
+          let d = Math.hypot(dx, dy);
+          if (d < 0.01) {
+            const ang = (i + j + 1) * 1.13;
+            dx = Math.cos(ang);
+            dy = Math.sin(ang);
+            d = 1;
+          }
+          if (d < minPairDist) {
+            const half = (minPairDist - d) * 0.52;
+            const ux = dx / d;
+            const uy = dy / d;
+            const ax = Math.max(b.minX + 8, Math.min(b.maxX - 8, a.x - ux * half));
+            const ay = Math.max(b.minY + 8, Math.min(b.maxY - 8, a.y - uy * half));
+            const cx = Math.max(b.minX + 8, Math.min(b.maxX - 8, c.x + ux * half));
+            const cy = Math.max(b.minY + 8, Math.min(b.maxY - 8, c.y + uy * half));
+            if (!this.isBlocked(ax, ay)) { a.x = ax; a.y = ay; }
+            if (!this.isBlocked(cx, cy)) { c.x = cx; c.y = cy; }
+          }
+        }
+      }
+
+      // 3. Gently keep followers from overlapping standing scene NPCs
+      for (let i = 0; i < this.followers.length; i++) {
+        const f = this.followers[i];
+        for (let k = 0; k < activeActors.length; k++) {
+          const npc = activeActors[k];
+          const dx = f.x - npc.x;
+          const dy = f.y - npc.y;
+          const d = Math.hypot(dx, dy);
+          if (d > 0.01 && d < minNpcDist) {
+            const push = (minNpcDist - d) * 0.6;
+            const nx = Math.max(b.minX + 8, Math.min(b.maxX - 8, f.x + (dx / d) * push));
+            const ny = Math.max(b.minY + 8, Math.min(b.maxY - 8, f.y + (dy / d) * push));
+            if (!this.isBlocked(nx, ny)) { f.x = nx; f.y = ny; }
+          }
+        }
+      }
+    }
+  }
+
   setFollowers(list) {
     const prev = new Map(this.followers.map((f) => [f.id, f]));
-    const next = (list || []).slice(0, 3).map((item, idx) => {
+    const items = (list || []).slice(0, 5);
+    const next = items.map((item, idx) => {
       const old = prev.get(item.id);
+      const slot = old ? { x: old.x, y: old.y } : this._computeRestSlot(idx, items.length);
       return {
         id: item.id,
         name: item.name,
         sprite: this.chibi[item.sprite] ? item.sprite : 'kha_van',
-        x: old ? old.x : this.player.x - (idx + 1) * 34 * (this.player.facingX || 1),
-        y: old ? old.y : this.player.y + (idx + 1) * 14,
+        x: slot.x,
+        y: slot.y,
         facingX: old ? old.facingX : this.player.facingX || 1,
         walkPhase: old ? old.walkPhase : 0,
       };
     });
     this.followers = next;
+    this._resolveFollowerSeparation();
+    // Clear active banter if one of the speakers left the active squad
+    if (this.banter.active) {
+      const validIds = new Set(['hero', ...next.map((f) => f.id)]);
+      if (!validIds.has(this.banter.active.idA) || !validIds.has(this.banter.active.idB)) {
+        this.banter.active = null;
+      }
+    }
   }
 
   resetFollowersNearPlayer() {
     this.playerTrail = [{ x: this.player.x, y: this.player.y, facingX: this.player.facingX || 1 }];
+    const total = this.followers.length;
     this.followers.forEach((f, idx) => {
-      f.x = this.player.x - (idx + 1) * 36;
-      f.y = this.player.y + (idx + 1) * 14;
+      const slot = this._computeRestSlot(idx, total);
+      f.x = slot.x;
+      f.y = slot.y;
+      f.facingX = this.player.facingX || 1;
       f.walkPhase = 0;
     });
+    this._resolveFollowerSeparation();
+    this.banter.active = null;
+    this.banter.cooldown = 4.5;
+  }
+
+  triggerPartyBanterNow() {
+    if (this.paused || this.director.isCutsceneActive()) return false;
+    if (this.getActiveScene().id === 'filmset') return false;
+    const actorSprites = new Set(this.director.actors.map((a) => a.sprite));
+    const vis = this.followers.filter((f) => !actorSprites.has(f.sprite));
+    if (!vis.length) return false;
+    const memberIds = ['hero', ...vis.map((f) => f.id)];
+    const banter = this.cb.onRequestBanter?.(memberIds, this.banter.recentIds);
+    if (!banter || !banter.lines || !banter.lines.length) return false;
+    this.banter.active = {
+      ...banter,
+      lineIdx: 0,
+      timer: 0,
+      gap: 0,
+      lineDuration: Math.max(3.2, Math.min(5.2, 1.9 + banter.lines[0].text.length * 0.042)),
+    };
+    this.banter.recentIds.push(banter.id);
+    if (this.banter.recentIds.length > 18) this.banter.recentIds.shift();
+    this.banter.cooldown = 12 + Math.random() * 7;
+    return true;
+  }
+
+  _updatePartyBanter(dt) {
+    if (this.paused || this.director.isCutsceneActive() || this.getActiveScene().id === 'filmset') {
+      if (this.director.isCutsceneActive()) this.banter.active = null;
+      return;
+    }
+    const actorSprites = new Set(this.director.actors.map((a) => a.sprite));
+    const vis = this.followers.filter((f) => !actorSprites.has(f.sprite));
+    if (!vis.length) {
+      this.banter.active = null;
+      return;
+    }
+
+    if (this.banter.active) {
+      const b = this.banter.active;
+      if (b.gap > 0) {
+        b.gap -= dt;
+        return;
+      }
+      b.timer += dt;
+      if (b.timer >= b.lineDuration) {
+        b.lineIdx += 1;
+        if (b.lineIdx >= b.lines.length) {
+          const finished = b;
+          this.banter.active = null;
+          this.banter.cooldown = 12 + Math.random() * 8;
+          this.cb.onBanterComplete?.(finished);
+        } else {
+          b.timer = 0;
+          b.gap = 0.42;
+          const nextTxt = b.lines[b.lineIdx].text || '';
+          b.lineDuration = Math.max(3.2, Math.min(5.2, 1.9 + nextTxt.length * 0.042));
+        }
+      }
+      return;
+    }
+
+    this.banter.cooldown -= dt;
+    if (this.banter.cooldown <= 0) {
+      const started = this.triggerPartyBanterNow();
+      if (!started) this.banter.cooldown = 8;
+    }
   }
 
   getActiveFacilities() {
@@ -632,42 +830,85 @@ export class OverworldEngine {
         if (!moved && this.player.target) this.player.target = null;
         if (Math.abs(dx) > 0.15) this.player.facingX = dx > 0 ? 1 : -1;
         this.player.walkPhase += dt * 11;
+        this._playerIdleTime = 0;
       } else {
         this.player.walkPhase = 0;
+        this._playerIdleTime += dt;
       }
 
       const lastPt = this.playerTrail[0];
       if (!lastPt || Math.hypot(this.player.x - lastPt.x, this.player.y - lastPt.y) >= 6) {
         this.playerTrail.unshift({ x: this.player.x, y: this.player.y, facingX: this.player.facingX });
-        if (this.playerTrail.length > 140) this.playerTrail.length = 140;
+        if (this.playerTrail.length > 220) this.playerTrail.length = 220;
       }
       if (this.followers.length && this.getActiveScene().id !== 'filmset') {
-        for (let i = 0; i < this.followers.length; i++) {
+        const isIdle = this._playerIdleTime > 0.28;
+        const total = this.followers.length;
+        for (let i = 0; i < total; i++) {
           const f = this.followers[i];
-          const wantedDist = (i + 1) * 48;
-          let acc = 0;
-          let tx = this.player.x - (i + 1) * 34 * (this.player.facingX || 1);
-          let ty = this.player.y + (i + 1) * 14;
-          for (let j = 1; j < this.playerTrail.length; j++) {
-            const a = this.playerTrail[j - 1];
-            const b = this.playerTrail[j];
-            acc += Math.hypot(a.x - b.x, a.y - b.y);
-            if (acc >= wantedDist) { tx = b.x; ty = b.y; break; }
+          let tx;
+          let ty;
+          if (isIdle || this.playerTrail.length < 4) {
+            const slot = this._computeRestSlot(i, total);
+            tx = slot.x;
+            ty = slot.y;
+          } else {
+            const wantedDist = 54 + i * 44;
+            let acc = 0;
+            let found = false;
+            let dirX = this.player.facingX || 1;
+            let dirY = 0;
+            const fallback = this._computeRestSlot(i, total);
+            tx = fallback.x;
+            ty = fallback.y;
+            for (let j = 1; j < this.playerTrail.length; j++) {
+              const a = this.playerTrail[j - 1];
+              const b = this.playerTrail[j];
+              const seg = Math.hypot(a.x - b.x, a.y - b.y);
+              acc += seg;
+              if (acc >= wantedDist) {
+                if (seg > 0.01) { dirX = (a.x - b.x) / seg; dirY = (a.y - b.y) / seg; }
+                // Stagger laterally perpendicular to travel direction so followers never walk in a stacked clump
+                const side = (i % 2 === 0 ? 1 : -1) * (16 + Math.floor(i / 2) * 8);
+                const perpX = -dirY;
+                const perpY = dirX;
+                const candX = b.x + perpX * side;
+                const candY = b.y + perpY * side;
+                const safe = this._clampWalkable(candX, candY);
+                tx = safe.x;
+                ty = safe.y;
+                found = true;
+                break;
+              }
+            }
+            if (!found) {
+              tx = fallback.x;
+              ty = fallback.y;
+            }
           }
           const fdx = tx - f.x;
           const fdy = ty - f.y;
           const fd = Math.hypot(fdx, fdy);
-          if (fd > 8) {
-            const step = Math.min(fd, this.player.speed * 0.96 * dt);
-            f.x += (fdx / fd) * step;
-            f.y += (fdy / fd) * step;
+          if (fd > 7) {
+            const speedMul = fd > 140 ? 1.18 : 0.96;
+            const step = Math.min(fd, this.player.speed * speedMul * dt);
+            const nx = f.x + (fdx / fd) * step;
+            const ny = f.y + (fdy / fd) * step;
+            if (!this.isBlocked(nx, f.y)) f.x = nx;
+            if (!this.isBlocked(f.x, ny)) f.y = ny;
             if (Math.abs(fdx) > 1.5) f.facingX = fdx > 0 ? 1 : -1;
             f.walkPhase += dt * 10.5;
           } else {
             f.walkPhase = 0;
+            if (isIdle && Math.abs(this.player.x - f.x) > 10) {
+              f.facingX = this.player.x > f.x ? 1 : -1;
+            }
           }
         }
+        this._resolveFollowerSeparation();
       }
+
+      this._updatePartyBanter(dt);
     }
 
     if (this.player.clickRipple) {
@@ -1261,30 +1502,41 @@ export class OverworldEngine {
 
     const renderList = [
       ...sideNpcRenderItems,
-      ...visibleFollowers.map((f) => ({
-        y: f.y,
-        draw: () => this.drawChibiActor(f.x, f.y, {
-          spriteKey: f.sprite,
-          name: f.name,
-          scale: 0.88,
-          facingX: f.facingX || 1,
-          walkPhase: f.walkPhase || 0,
-          now,
-        }),
-      })),
+      ...visibleFollowers.map((f) => {
+        const activeLine = this.banter.active && this.banter.active.gap <= 0
+          ? this.banter.active.lines[this.banter.active.lineIdx]
+          : null;
+        return {
+          y: f.y,
+          draw: () => this.drawChibiActor(f.x, f.y, {
+            spriteKey: f.sprite,
+            name: f.name,
+            scale: 0.88,
+            facingX: f.facingX || 1,
+            walkPhase: f.walkPhase || 0,
+            speaking: Boolean(activeLine && activeLine.speakerId === f.id),
+            now,
+          }),
+        };
+      }),
       {
         y: this.player.y,
-        draw: () => this.drawChibiActor(this.player.x, this.player.y, {
-          spriteKey: heroCostumeForChapter(ep?.chapter, this.heroSect, ep?.id),
-          name: 'Trần Phong',
-          facingX: this.player.facingX,
-          walkPhase: this.player.walkPhase,
-          isPlayer: true,
-          speaking: this.director.speakingId === 'player',
-          z: this.player.z,
-          alpha: this.player.alpha,
-          now,
-        }),
+        draw: () => {
+          const activeLine = this.banter.active && this.banter.active.gap <= 0
+            ? this.banter.active.lines[this.banter.active.lineIdx]
+            : null;
+          this.drawChibiActor(this.player.x, this.player.y, {
+            spriteKey: heroCostumeForChapter(ep?.chapter, this.heroSect, ep?.id),
+            name: 'Trần Phong',
+            facingX: this.player.facingX,
+            walkPhase: this.player.walkPhase,
+            isPlayer: true,
+            speaking: this.director.speakingId === 'player' || Boolean(activeLine && activeLine.speakerId === 'hero'),
+            z: this.player.z,
+            alpha: this.player.alpha,
+            now,
+          });
+        },
       },
       ...this.director.actors.map((a) => {
         let marker = null;
@@ -1325,6 +1577,7 @@ export class OverworldEngine {
     ctx.restore();
 
     this.director.renderScreenOverlay(ctx, this.viewW, this.viewH);
+    this._renderPartyBanterBubble(ctx);
 
     if (this.joy.active && this.joy.moved && !this.paused && !this.director.isCutsceneActive()) {
       const dx = this.joy.curX - this.joy.startX;
@@ -1342,5 +1595,127 @@ export class OverworldEngine {
       ctx.beginPath(); ctx.arc(kx, ky, 18, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
     }
+  }
+
+  _renderPartyBanterBubble(ctx) {
+    const b = this.banter.active;
+    if (!b || b.gap > 0 || this.paused || this.director.isCutsceneActive()) return;
+    const line = b.lines[b.lineIdx];
+    if (!line) return;
+
+    let wx = this.player.x;
+    let wy = this.player.y;
+    let headOffset = 88;
+    if (line.speakerId !== 'hero') {
+      const f = this.followers.find((item) => item.id === line.speakerId);
+      if (!f) return;
+      wx = f.x;
+      wy = f.y;
+      headOffset = 78;
+    }
+
+    const sx = this.viewW / 2 + (wx - this.cam.x) * this.cam.zoom;
+    const sy = this.viewH / 2 + (wy - headOffset - this.cam.y) * this.cam.zoom;
+
+    // Fade in / fade out smoothly
+    const fadeIn = Math.min(1, b.timer / 0.22);
+    const fadeOut = Math.min(1, Math.max(0, (b.lineDuration - b.timer) / 0.28));
+    const alpha = Math.min(fadeIn, fadeOut);
+    if (alpha <= 0.02) return;
+
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    const maxW = Math.min(220, this.viewW - 28);
+    const padX = 11;
+    const padY = 8;
+    ctx.font = '500 12px "Be Vietnam Pro", system-ui, sans-serif';
+
+    // Word-wrap Vietnamese text
+    const words = String(line.text || '').split(/\s+/);
+    const wrapped = [];
+    let cur = '';
+    const innerMaxW = maxW - padX * 2;
+    for (const w of words) {
+      const test = cur ? `${cur} ${w}` : w;
+      if (ctx.measureText(test).width > innerMaxW && cur) {
+        wrapped.push(cur);
+        cur = w;
+      } else {
+        cur = test;
+      }
+    }
+    if (cur) wrapped.push(cur);
+
+    ctx.font = '700 11px "Be Vietnam Pro", system-ui, sans-serif';
+    const tierLabel = b.tier?.label ? ` · ${b.tier.label}` : '';
+    const headerTxt = `${line.speakerName}${tierLabel}`;
+    const headerW = ctx.measureText(headerTxt).width;
+
+    ctx.font = '500 12px "Be Vietnam Pro", system-ui, sans-serif';
+    let textW = headerW;
+    for (const ln of wrapped) {
+      textW = Math.max(textW, ctx.measureText(ln).width);
+    }
+    const boxW = Math.min(maxW, Math.max(108, Math.ceil(textW) + padX * 2));
+    const lineH = 16;
+    const boxH = padY * 2 + 15 + wrapped.length * lineH;
+
+    let bx = Math.round(sx - boxW / 2);
+    let by = Math.round(sy - boxH - 12);
+    bx = Math.max(10, Math.min(this.viewW - boxW - 10, bx));
+    by = Math.max(66, Math.min(this.viewH - boxH - 92, by));
+
+    const accent = b.tier?.color || '#d4a853';
+
+    // Rounded dark-wuxia bubble
+    const r = 10;
+    ctx.fillStyle = 'rgba(18, 13, 9, 0.93)';
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(bx + r, by);
+    ctx.lineTo(bx + boxW - r, by);
+    ctx.quadraticCurveTo(bx + boxW, by, bx + boxW, by + r);
+    ctx.lineTo(bx + boxW, by + boxH - r);
+    ctx.quadraticCurveTo(bx + boxW, by + boxH, bx + boxW - r, by + boxH);
+    ctx.lineTo(bx + r, by + boxH);
+    ctx.quadraticCurveTo(bx, by + boxH, bx, by + boxH - r);
+    ctx.lineTo(bx, by + r);
+    ctx.quadraticCurveTo(bx, by, bx + r, by);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Pointer triangle towards speaker head
+    const tailX = Math.max(bx + 14, Math.min(bx + boxW - 14, sx));
+    ctx.fillStyle = 'rgba(18, 13, 9, 0.93)';
+    ctx.beginPath();
+    ctx.moveTo(tailX - 6, by + boxH - 1);
+    ctx.lineTo(tailX + 6, by + boxH - 1);
+    ctx.lineTo(tailX, by + boxH + 7);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = accent;
+    ctx.beginPath();
+    ctx.moveTo(tailX - 6, by + boxH);
+    ctx.lineTo(tailX, by + boxH + 7);
+    ctx.lineTo(tailX + 6, by + boxH);
+    ctx.stroke();
+
+    // Speaker name + affinity tier
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    ctx.font = '700 11px "Be Vietnam Pro", system-ui, sans-serif';
+    ctx.fillStyle = accent;
+    ctx.fillText(headerTxt, bx + padX, by + padY - 1);
+
+    // Dialogue lines
+    ctx.font = '500 12px "Be Vietnam Pro", system-ui, sans-serif';
+    ctx.fillStyle = '#f6eedb';
+    for (let i = 0; i < wrapped.length; i++) {
+      ctx.fillText(wrapped[i], bx + padX, by + padY + 15 + i * lineH);
+    }
+
+    ctx.restore();
   }
 }

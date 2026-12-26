@@ -19,8 +19,12 @@ import {
 import { AudioEngine } from './engine/AudioEngine.js';
 import { OverworldEngine } from './engine/OverworldEngine.js';
 import { BattleEngine, HOME_COLS, GRID_ROWS } from './engine/BattleEngine.js';
+import {
+  pickPartyBanter, getPairAffinity, addPairAffinity,
+  getAffinityTier, getCharacterProfile,
+} from './data/PartyBanterData.js';
 
-const APP_VERSION = '2.8.0';
+const APP_VERSION = '2.15.0';
 const SAVE_KEY = 'daivietgame_save_v1';
 const CINEMATIC_EP_IDS = new Set(['D01H01', 'D01H04', 'D01H06', 'D01H10', 'D01H12', 'D01H14', 'D01H17', 'D01H19', 'D06H18', 'D10H19', 'D15H19', 'D20H19', 'D23H14', 'D28H08']);
 
@@ -56,6 +60,8 @@ const STAT_LABELS = {
 
 function chibiForCompanion(comp) {
   if (!comp) return 'kha_van';
+  if (comp.id === 'kha_van') return 'kha_van';
+  if (typeof comp.id === 'string' && /^companion_\d{2}$/.test(comp.id)) return comp.id;
   const n = String(comp.name || '').toLowerCase();
   if (n.includes('kha vân')) return 'kha_van';
   if (n.includes('bé na')) return 'be_na';
@@ -146,6 +152,7 @@ function defaultSave() {
     compStars: {},
     compShards: {},
     activeFollowers: ['kha_van'],
+    pairAffinity: {},
     equipped: {
       weapon: 'thieulam_weapon',
       helmet: 'starter_helmet',
@@ -178,7 +185,8 @@ function sanitizeSaveObject(p) {
     decisions: p?.decisions && typeof p.decisions === 'object' ? p.decisions : {},
     recruited: Array.isArray(p?.recruited) && p.recruited.length ? p.recruited : ['kha_van'],
     battleSquad: Array.isArray(p?.battleSquad) ? p.battleSquad.slice(0, 4) : [],
-    activeFollowers: Array.isArray(p?.activeFollowers) ? p.activeFollowers.slice(0, 3) : ['kha_van'],
+    activeFollowers: Array.isArray(p?.battleSquad) ? ['kha_van', ...p.battleSquad.slice(0, 4)].slice(0, 5) : ['kha_van'],
+    pairAffinity: (p?.pairAffinity && typeof p.pairAffinity === 'object') ? { ...p.pairAffinity } : {},
     equipped: { ...def.equipped, ...(p?.equipped || {}) },
     ownedGear: Array.isArray(p?.ownedGear) && p.ownedGear.length ? p.ownedGear : def.ownedGear,
     skills: { ...def.skills, ...(p?.skills || {}) },
@@ -327,12 +335,14 @@ function showBubble(speaker, text) {
 
 function syncFollowers() {
   if (!overworld) return;
-  const list = (save.activeFollowers || []).slice(0, 3).map((id) => {
+  const squadIds = ['kha_van', ...(save.battleSquad || []).slice(0, 4)];
+  save.activeFollowers = squadIds;
+  const list = squadIds.map((id) => {
     if (id === 'kha_van') return { id: 'kha_van', name: 'Kha Vân', sprite: 'kha_van' };
     const comp = COMPANIONS.find((c) => c.id === id);
     return {
       id,
-      name: comp?.name || 'Đồng hành',
+      name: companionDisplayName(comp),
       sprite: chibiForCompanion(comp),
     };
   });
@@ -576,6 +586,17 @@ const overworld = new OverworldEngine(el('world-canvas'), audio, {
     appRoot.classList.toggle('cutscene-mode', active);
   },
   onTriggerEpisode: () => triggerEpisodeNow(),
+  onRequestBanter: (memberIds, recentIds) => pickPartyBanter(memberIds, save, recentIds),
+  onBanterComplete: (banter) => {
+    if (!banter?.idA || !banter?.idB) return;
+    const res = addPairAffinity(save, banter.idA, banter.idB, 2);
+    writeSave(save);
+    if (res?.leveledUp) {
+      const nA = getCharacterProfile(banter.idA).name;
+      const nB = getCharacterProfile(banter.idB).name;
+      showToast(`Hữu hảo ${nA} & ${nB} đạt mức: ${res.tier.label}`);
+    }
+  },
   onNearChange: (target) => {
     nearTarget = target;
     const ep = currentEpisode();
@@ -768,6 +789,20 @@ function closeBattle(advanceStory) {
   battle.stop();
   battleOverlay.hidden = true;
   activeBattleEp = null;
+  if (won) {
+    const activeIds = ['hero', 'kha_van', ...(save.battleSquad || []).slice(0, 4)];
+    const ups = [];
+    for (let i = 0; i < activeIds.length; i++) {
+      for (let j = i + 1; j < activeIds.length; j++) {
+        const res = addPairAffinity(save, activeIds[i], activeIds[j], 3);
+        if (res?.leveledUp) {
+          ups.push(`${getCharacterProfile(activeIds[i]).shortName} & ${getCharacterProfile(activeIds[j]).shortName} (${res.tier.label})`);
+        }
+      }
+    }
+    writeSave(save);
+    if (ups.length) showToast(`Hữu hảo thăng cấp: ${ups[0]}`);
+  }
   if (advanceStory && won && ep) {
     overworld.paused = false;
     if (ep.isDungeon || ep.isWeeklyBoss || ep.isMazeBattle) {
@@ -1125,7 +1160,7 @@ function openDrawer(tab) {
             }
             save.battleSquad.push(cid);
           }
-          save.activeFollowers = ['kha_van', ...save.battleSquad].slice(0, 3);
+          save.activeFollowers = ['kha_van', ...save.battleSquad].slice(0, 5);
           writeSave(save);
           syncFollowers();
           openDrawer('party');
@@ -1137,9 +1172,55 @@ function openDrawer(tab) {
       if (save.recruited.length <= 1) {
         const empty = document.createElement('p');
         empty.className = 'prep-tip';
-        empty.textContent = 'Chưa có đồng hành mới. Ghé Quán Chủ hoặc Chú Tễu trên bản đồ để chiêu mộ thêm võ hiệp!';
+        empty.textContent = 'Chưa có đồng hành mới. Ghé Chú Tễu trên bản đồ để chiêu mộ thêm võ hiệp!';
         drawerBody.appendChild(empty);
       }
+
+      // Hữu Hảo Đội Hình (Active squad pair bonds)
+      const activeIds = ['hero', 'kha_van', ...(save.battleSquad || []).slice(0, 4)];
+      const bondHead = document.createElement('div');
+      bondHead.className = 'card-row';
+      bondHead.innerHTML = '<div><h3>Hữu Hảo Đội Hình</h3><p>Các võ hiệp trong đội hình đi cùng Trần Phong trên bản đồ sẽ trò chuyện và tăng mức hữu hảo theo thời gian &amp; trận thắng.</p></div>';
+      const chatBtn = document.createElement('button');
+      chatBtn.type = 'button';
+      chatBtn.className = 'jump-btn cinematic';
+      chatBtn.textContent = 'Gợi chuyện';
+      chatBtn.addEventListener('click', () => {
+        closeDrawer();
+        setTimeout(() => {
+          const ok = overworld.triggerPartyBanterNow();
+          if (!ok) showToast('Ra bản đồ cùng đội hình để các võ hiệp bắt chuyện.');
+        }, 120);
+      });
+      bondHead.appendChild(chatBtn);
+      drawerBody.appendChild(bondHead);
+
+      const pairRows = [];
+      for (let i = 0; i < activeIds.length; i++) {
+        for (let j = i + 1; j < activeIds.length; j++) {
+          const idA = activeIds[i];
+          const idB = activeIds[j];
+          const score = getPairAffinity(save, idA, idB);
+          pairRows.push({
+            idA,
+            idB,
+            nameA: getCharacterProfile(idA).name,
+            nameB: getCharacterProfile(idB).name,
+            score,
+            tier: getAffinityTier(score),
+          });
+        }
+      }
+      pairRows.sort((a, b) => b.score - a.score);
+      const bondGrid = document.createElement('div');
+      bondGrid.className = 'bond-affinity-list';
+      for (const pr of pairRows) {
+        const item = document.createElement('div');
+        item.className = 'bond-affinity-row';
+        item.innerHTML = `<div class="bond-affinity-top"><span class="bond-pair-names">${pr.nameA} &amp; ${pr.nameB}</span><span class="bond-tier-tag" style="color:${pr.tier.color};border-color:${pr.tier.color}55;">${pr.tier.label} · ${pr.score}/100</span></div><div class="bond-bar-track"><div class="bond-bar-fill" style="width:${pr.score}%;background:${pr.tier.color};"></div></div>`;
+        bondGrid.appendChild(item);
+      }
+      drawerBody.appendChild(bondGrid);
     }
   } else if (tab === 'quests') {
     const maxCh = getMaxChapterReached(save);
@@ -1367,7 +1448,7 @@ function openDrawer(tab) {
       let bonusS = 0; let bonusX = 0;
       out.results.forEach((r) => { bonusS += r.silver || 0; bonusX += r.xp || 0; });
       if (bonusS || bonusX) grantRewards(bonusS, bonusX, null);
-      save.activeFollowers = ['kha_van', ...save.battleSquad].slice(0, 3);
+      save.activeFollowers = ['kha_van', ...save.battleSquad].slice(0, 5);
       lastGachaResults = out.results;
       writeSave(save);
       syncFollowers();
@@ -1387,7 +1468,7 @@ function openDrawer(tab) {
       let bonusS = 0; let bonusX = 0;
       out.results.forEach((r) => { bonusS += r.silver || 0; bonusX += r.xp || 0; });
       if (bonusS || bonusX) grantRewards(bonusS, bonusX, null);
-      save.activeFollowers = ['kha_van', ...save.battleSquad].slice(0, 3);
+      save.activeFollowers = ['kha_van', ...save.battleSquad].slice(0, 5);
       lastGachaResults = out.results;
       writeSave(save);
       syncFollowers();
@@ -1578,7 +1659,7 @@ function openDrawer(tab) {
       save.silver -= cost;
       save.recruited.push(pick.id);
       if (save.battleSquad.length < 4) save.battleSquad.push(pick.id);
-      save.activeFollowers = ['kha_van', ...save.battleSquad].slice(0, 3);
+      save.activeFollowers = ['kha_van', ...save.battleSquad].slice(0, 5);
       writeSave(save);
       syncFollowers();
       syncHud();
