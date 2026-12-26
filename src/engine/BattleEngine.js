@@ -253,6 +253,7 @@ function buildAuthenticCompanion(member, level) {
     level: Math.max(1, Number(level) || 1),
   });
   unit.canon = 'dai-viet';
+  if (DAI_VIET_CAST_BY_ID[compId]?.name) unit.name = DAI_VIET_CAST_BY_ID[compId].name;
 
   const stars = Math.max(1, Number(member.stars || 1));
   if (stars > 1) {

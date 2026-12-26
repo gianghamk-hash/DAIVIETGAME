@@ -1,5 +1,6 @@
 import { ALL_EPISODES, CHAPTER_INDEX } from './data/storyAdapter.js';
 import { COMPANIONS } from './data/CompanionsData.js';
+import { DAI_VIET_CAST_BY_ID } from './data/DaiVietCast.js';
 import {
   EQUIP_SLOTS, ALL_GEAR, GEAR_BY_ID, gearPrice,
   SECT_SCHOOLS, SKILL_BRANCHES, computeHeroProgression,
@@ -471,6 +472,16 @@ function triggerEpisodeNow() {
   }
 }
 
+function companionDisplayName(comp) {
+  if (!comp) return 'Đồng hành';
+  return DAI_VIET_CAST_BY_ID[comp.id]?.name || comp.name;
+}
+function companionPortrait(comp) {
+  if (!comp) return './assets/images/portraits/tran_phong.webp';
+  const raw = comp.portrait || `assets/images/companions/${comp.id}.webp`;
+  return raw.startsWith('./') || raw.startsWith('http') ? raw : `./${raw}`;
+}
+
 function buildActiveSquadDescriptors() {
   const prog = computeHeroProgression(save);
   const list = [
@@ -486,12 +497,13 @@ function buildActiveSquadDescriptors() {
       save.formation[key] = fallbackCells[idx] || { x: 0, y: idx % 4 };
     }
     const chibi = chibiForCompanion(comp);
+    const dvName = companionDisplayName(comp);
     list.push({
       key,
       compId: cid,
-      name: comp.name,
-      shortName: comp.name.split(' ').slice(-1)[0],
-      portrait: `./assets/images/chibi/${chibi}.webp`,
+      name: dvName,
+      shortName: dvName.split(' ').slice(-1)[0],
+      portrait: companionPortrait(comp),
       chibi,
       sect: comp.sect,
       role: comp.role || 'Đồng hành',
@@ -1059,13 +1071,7 @@ function openDrawer(tab) {
     } else {
       const sub = document.createElement('div');
       sub.className = 'card-row';
-      sub.innerHTML = `<div><h3>Đồng hành đã chiêu mộ (${save.recruited.length})</h3><p>Chọn tối đa 4 người vào đội hình ra trận (tối đa 6 võ hiệp cùng Trần Phong & Kha Vân).</p></div>`;
-      const tavernBtn = document.createElement('button');
-      tavernBtn.type = 'button';
-      tavernBtn.className = 'jump-btn cinematic';
-      tavernBtn.textContent = 'Quán Trà';
-      tavernBtn.addEventListener('click', () => openDrawer('tavern'));
-      sub.appendChild(tavernBtn);
+      sub.innerHTML = `<div><h3>Đồng hành đã chiêu mộ (${save.recruited.length})</h3><p>Chọn tối đa 4 người vào đội hình (tối đa 6 võ hiệp cùng Trần Phong &amp; Kha Vân). Gặp NPC <strong>Chú Tễu</strong> trên bản đồ để chiêu mộ thêm.</p></div>`;
       drawerBody.appendChild(sub);
 
       for (const cid of save.recruited) {
@@ -1080,9 +1086,11 @@ function openDrawer(tab) {
         const pctBonus = Math.round((companionStarMultiplier(stars).statMul - 1) * 100);
         const canUp = stars < MAX_COMPANION_STARS && shards >= needShards && (save.silver || 0) >= needSilver;
 
+        const dvName = companionDisplayName(comp);
+        const portSrc = companionPortrait(comp);
         const row = document.createElement('div');
         row.className = 'card-row';
-        row.innerHTML = `<div><h3>${comp.name} · ${stars} Sao${pctBonus ? ` (+${pctBonus}%)` : ''}</h3><p>${comp.sect || 'Giang Hồ'} · ${comp.role || 'Đồng hành'} · Mảnh: ${stars >= MAX_COMPANION_STARS ? 'Tối đa' : `${shards}/${needShards}`}</p></div>`;
+        row.innerHTML = `<div style="display:flex;align-items:center;gap:10px;"><img src="${portSrc}" alt="${dvName}" style="width:44px;height:44px;border-radius:9px;object-fit:cover;object-position:center top;border:1px solid rgba(213,162,70,0.55);flex-shrink:0;" /><div><h3>${dvName} · ${stars} Sao${pctBonus ? ` (+${pctBonus}%)` : ''}</h3><p>${comp.sect || 'Giang Hồ'} · ${comp.role || 'Đồng hành'} · Mảnh: ${stars >= MAX_COMPANION_STARS ? 'Tối đa' : `${shards}/${needShards}`}</p></div></div>`;
         const btnWrap = document.createElement('div');
         btnWrap.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;';
 
@@ -1391,7 +1399,8 @@ function openDrawer(tab) {
       const row = document.createElement('div');
       row.className = 'card-row';
       if (r.rare) row.style.borderColor = '#fbbf24';
-      row.innerHTML = `<div><h3>${r.title}</h3><p>${r.sub}</p></div><span class="choice-tag">${r.rare ? 'HIẾM' : 'QUÀ'}</span>`;
+      const thumb = r.portrait ? `<img src="${r.portrait}" alt="${r.title}" style="width:42px;height:42px;border-radius:8px;object-fit:cover;object-position:center top;border:1px solid rgba(250,204,21,0.65);flex-shrink:0;" />` : '';
+      row.innerHTML = `<div style="display:flex;align-items:center;gap:10px;">${thumb}<div><h3>${r.title}</h3><p>${r.sub}</p></div></div><span class="choice-tag">${r.rare ? 'HIẾM' : 'QUÀ'}</span>`;
       drawerBody.appendChild(row);
     }
   } else if (tab === 'fishing') {

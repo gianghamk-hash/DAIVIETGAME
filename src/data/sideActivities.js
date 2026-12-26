@@ -1,3 +1,4 @@
+import { DAI_VIET_CAST_BY_ID } from './DaiVietCast.js';
 /**
  * DAIVIETGAME v2.5.0 — Wave 3 & v2.5.0 Systems
  * Pure data & deterministic logic for:
@@ -85,12 +86,16 @@ export function spinGacha(save, count = 1) {
         save.compStars = save.compStars || {};
         save.compStars[pick.id] = save.compStars[pick.id] || 1;
         if (save.battleSquad.length < 4) save.battleSquad.push(pick.id);
-        results.push({ type: 'companion', title: pick.name, sub: `Đồng hành mới (1 Sao) · ${pick.sect || 'Giang Hồ'}`, rare: true });
+        const dvName = DAI_VIET_CAST_BY_ID[pick.id]?.name || pick.name;
+        const portrait = pick.portrait ? `./${pick.portrait}` : `./assets/images/companions/${pick.id}.webp`;
+        results.push({ type: 'companion', compId: pick.id, portrait, title: dvName, sub: `Đồng hành mới (1 Sao) · ${pick.sect || 'Giang Hồ'}`, rare: true });
       } else if (recruitedComps.length > 0) {
         const pick = recruitedComps[Math.floor(Math.random() * recruitedComps.length)];
         save.compShards = save.compShards || {};
         save.compShards[pick.id] = (save.compShards[pick.id] || 0) + 20;
-        results.push({ type: 'shard', title: `${pick.name} (+20 Mảnh)`, sub: `Tướng trùng hóa Mảnh Đột Phá · Đang có ${save.compShards[pick.id]} mảnh`, rare: true });
+        const dvName = DAI_VIET_CAST_BY_ID[pick.id]?.name || pick.name;
+        const portrait = pick.portrait ? `./${pick.portrait}` : `./assets/images/companions/${pick.id}.webp`;
+        results.push({ type: 'shard', compId: pick.id, portrait, title: `${dvName} (+20 Mảnh)`, sub: `Tướng trùng hóa Mảnh Đột Phá · Đang có ${save.compShards[pick.id]} mảnh`, rare: true });
       }
     } else if (roll < 0.56 && unownedGear.length > 0) {
       const pick = unownedGear[Math.floor(Math.random() * unownedGear.length)];
