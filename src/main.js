@@ -664,7 +664,13 @@ const battle = new BattleEngine(el('battle-canvas'), overworld.maps.ch1, audio, 
   heroSub: el('skill-hero-sub'),
   kvSub: el('skill-kv-sub'),
   resultEl: el('battle-result'),
+  resultBanner: el('battle-result-banner'),
+  resultMeta: el('battle-result-meta'),
   resultMsg: el('battle-result-msg'),
+  resultMvp: el('battle-result-mvp'),
+  resultStats: el('battle-result-stats'),
+  resultTips: el('battle-result-tips'),
+  btnContinue: el('btn-battle-continue'),
 });
 
 let activeBattleEp = null;

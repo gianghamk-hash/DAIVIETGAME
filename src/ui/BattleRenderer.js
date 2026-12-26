@@ -388,8 +388,10 @@ export class BattleRenderer {
     this.afkStyle = arenaStyleAttr === 'afk';
     this.afkPortrait = this.portrait && this.afkStyle;
     const rect = this.canvas.getBoundingClientRect();
-    const cW = rect.width || cssWidth || 412;
-    const cH = rect.height || Math.round(cW * 1.77);
+    const winW = globalThis.window?.innerWidth || 0;
+    const winH = globalThis.window?.innerHeight || 0;
+    const cW = rect.width || winW || cssWidth || 412;
+    const cH = Math.max(rect.height || 0, winH || 0) || Math.round(cW * 1.77);
     if (this.afkPortrait) {
       this.width = 1080;
       this.height = Math.round(this.width * Math.min(2.25, Math.max(1.35, cH / cW)));

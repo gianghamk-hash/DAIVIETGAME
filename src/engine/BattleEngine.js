@@ -362,6 +362,8 @@ export class BattleEngine {
     this.speed = 1;
     this.autoUlt = true;
     this.skillBtnMap = new Map();
+    this.metrics = new Map();
+    this._activeSynergyCount = 0;
     this._acc = 0;
     this._lastDt = 0;
     this._uiTimer = 0;
@@ -464,6 +466,25 @@ export class BattleEngine {
       title: combat.encounterName,
     };
 
+    this.metrics.clear();
+    this._activeSynergyCount = Array.isArray(squadExtra?.synergies?.active) ? squadExtra.synergies.active.length : 0;
+    for (const u of homeUnits) {
+      this.metrics.set(u.id, {
+        id: u.id,
+        name: shortUnitName(u),
+        fullName: u.name.replace(' (hỗ trợ)', ''),
+        portrait: portraitForUnit(u),
+        role: u.role || 'Bruiser',
+        sect: u.sect || 'TuDo',
+        range: u.stats?.attackRange || 1,
+        startX: u.gridPosition?.x ?? 0,
+        dmg: 0,
+        taken: 0,
+        heal: 0,
+        kills: 0,
+        ults: 0,
+      });
+    }
     if (this.ui.resultEl) this.ui.resultEl.hidden = true;
     this._buildSkillBar(homeUnits);
 
@@ -568,7 +589,24 @@ export class BattleEngine {
       }
     }
 
+    if (ev.type === 'damage') {
+      const dmgVal = Math.max(0, Math.round((ev.amount || 0) + (ev.absorbed || 0)));
+      const srcM = this.metrics.get(ev.actorId);
+      if (srcM) srcM.dmg += dmgVal;
+      const tgtM = this.metrics.get(ev.targetId);
+      if (tgtM) tgtM.taken += dmgVal;
+    } else if (ev.type === 'heal') {
+      const healVal = Math.max(0, Math.round(ev.amount || 0));
+      const srcM = this.metrics.get(ev.actorId);
+      if (srcM) srcM.heal += healVal;
+    } else if (ev.type === 'death') {
+      const killerM = this.metrics.get(ev.actorId);
+      if (killerM && !this.metrics.has(ev.targetId)) killerM.kills += 1;
+    }
+
     if (ev.type === 'ultimate' || (ev.type === 'skill:cast' && ev.ultimate)) {
+      const castM = this.metrics.get(ev.actorId ?? ev.unitId);
+      if (castM && ev.type === 'ultimate') castM.ults += 1;
       const actor = this.combat?.units?.find((u) => u.id === (ev.actorId ?? ev.unitId));
       const skillName = ev.skillName || ev.skill?.name || actor?.skills?.ultimate?.name || 'Tuyệt Kỹ';
       if (actor) this._setLog(`${actor.name} tung [${skillName}]!`);
@@ -586,19 +624,164 @@ export class BattleEngine {
     }
   }
 
+  _buildTacticalTips(won, reason, rows, mvp) {
+    const tips = [];
+    const totalUnits = rows.length;
+    const fallen = rows.filter((r) => !r.alive);
+    const totalHeal = rows.reduce((s, r) => s + r.heal, 0);
+    const avgHpRatio = totalUnits
+      ? rows.reduce((s, r) => s + (r.alive ? r.hp / Math.max(1, r.maxHp) : 0), 0) / totalUnits
+      : 0;
+
+    if (!won) {
+      if (reason === 'timeout') {
+        tips.push('Hết giờ giao đấu: ưu tiên nâng cấp Công / Chí Mạng trong Cây Kỹ Năng hoặc thêm đồng hành sát thương (Đường Môn, Cái Bang).');
+      }
+      if (fallen.length) {
+        const tankiest = [...rows].sort((a, b) => b.taken - a.taken)[0];
+        tips.push(`${tankiest.name} chịu tới ${tankiest.taken.toLocaleString('vi-VN')} sát thương. Hãy đặt tướng Thủ/Cận chiến ở cột 3–4 (tiền tuyến) và kéo tướng tầm xa về cột 1–2.`);
+      }
+    } else if (fallen.length > 0) {
+      tips.push(`${fallen.map((f) => f.name).join(', ')} bị hạ gục trong trận. Cân nhắc kéo vị trí lùi 1 hàng hoặc bổ sung trang bị tăng Sinh Lực / Phòng Thủ.`);
+    } else if (avgHpRatio >= 0.7) {
+      tips.push(`Đội hình vận hành rất mượt (trung bình còn ${Math.round(avgHpRatio * 100)}% HP), ${mvp ? mvp.name : 'chủ lực'} kiểm soát nhịp trận tốt.`);
+    }
+
+    // Backline / squishy exposed tip
+    const exposedRanged = rows.find((r) => r.range >= 2 && r.startX >= 2 && r.taken > r.dmg * 0.6);
+    if (exposedRanged) {
+      tips.push(`${exposedRanged.name} đánh tầm xa (${exposedRanged.range} ô) nhưng đang đứng quá sát tiền tuyến — kéo về cột 1–2 sẽ tránh bị địch áp sát sớm.`);
+    }
+
+    if (totalUnits < 4) {
+      tips.push(`Đội hình hiện có ${totalUnits}/6 vị trí. Hãy ghé Đội Hình → Chiêu Mộ thêm đồng hành để tăng hỏa lực và mở Kích Duyên / Trận Pháp.`);
+    } else if (this._activeSynergyCount === 0) {
+      tips.push('Chưa kích hoạt Kích Duyên hay Trận Pháp nào — xếp 2+ đồng môn hoặc cặp phái tương hỗ (Thiếu Lâm + Võ Đang, Cái Bang + Đường Môn...) để nhận buff toàn đội.');
+    }
+
+    if (totalHeal === 0 && (!won || avgHpRatio < 0.6)) {
+      tips.push('Đội hình chưa có nguồn hồi máu — ghép thêm đồng hành phái Nga Mi sẽ giúp trụ giao tranh dài hơi trước Boss.');
+    }
+
+    return tips.slice(0, 3);
+  }
+
+  _renderBattleResult(won, reason, msg) {
+    const elapsed = Math.max(1, Math.round(this.combat?.elapsed || 0));
+    const homeUnits = (this.combat?.units || []).filter((u) => u.team === 'home');
+    const enemyUnits = (this.combat?.units || []).filter((u) => u.team === 'enemy');
+    const aliveHome = homeUnits.filter((u) => u.alive).length;
+    const aliveEnemy = enemyUnits.filter((u) => u.alive).length;
+
+    if (this.ui.resultBanner) {
+      this.ui.resultBanner.textContent = won ? 'CHIẾN THẮNG!' : 'THẤT BẠI!';
+      this.ui.resultBanner.classList.toggle('defeat', !won);
+    }
+    if (this.ui.resultMeta) {
+      this.ui.resultMeta.textContent = `Thời gian: ${elapsed}s · Ta còn ${aliveHome}/${homeUnits.length} · Địch còn ${aliveEnemy}/${enemyUnits.length}`;
+    }
+    if (this.ui.resultMsg) {
+      this.ui.resultMsg.textContent = msg;
+    }
+    if (this.ui.btnContinue) {
+      this.ui.btnContinue.hidden = !won;
+    }
+
+    const rows = homeUnits.map((u) => {
+      const m = this.metrics.get(u.id) || {
+        id: u.id, name: shortUnitName(u), fullName: u.name, portrait: portraitForUnit(u),
+        role: u.role, sect: u.sect, range: u.stats?.attackRange || 1, startX: 0,
+        dmg: 0, taken: 0, heal: 0, kills: 0, ults: 0,
+      };
+      const score = m.dmg + m.taken * 0.45 + m.heal * 0.85 + m.kills * 120;
+      return {
+        ...m,
+        alive: Boolean(u.alive),
+        hp: Math.max(0, Math.round(u.stats?.hp || 0)),
+        maxHp: Math.max(1, Math.round(u.stats?.maxHp || 1)),
+        score,
+      };
+    });
+    rows.sort((a, b) => b.score - a.score);
+    const mvp = rows[0] || null;
+    const maxDmg = Math.max(1, ...rows.map((r) => r.dmg));
+    const maxTaken = Math.max(1, ...rows.map((r) => r.taken));
+    const maxHeal = Math.max(1, ...rows.map((r) => r.heal));
+
+    // 1. MVP Card
+    if (this.ui.resultMvp && mvp) {
+      const highlights = [`Sát thương: ${mvp.dmg.toLocaleString('vi-VN')}`];
+      if (mvp.taken > 0) highlights.push(`Chống chịu: ${mvp.taken.toLocaleString('vi-VN')}`);
+      if (mvp.heal > 0) highlights.push(`Hồi phục: ${mvp.heal.toLocaleString('vi-VN')}`);
+      if (mvp.kills > 0) highlights.push(`Hạ gục: ${mvp.kills}`);
+      this.ui.resultMvp.innerHTML = `
+        <img class="mvp-avatar" src="${mvp.portrait}" alt="${mvp.name}" />
+        <div class="mvp-info">
+          <div><span class="mvp-badge">MVP</span><span class="mvp-name">${mvp.fullName}</span></div>
+          <div class="mvp-sub">${highlights.join(' · ')}</div>
+        </div>
+      `;
+    }
+
+    // 2. Per-unit Stats Table
+    if (this.ui.resultStats) {
+      this.ui.resultStats.replaceChildren();
+      for (const r of rows) {
+        const rowEl = document.createElement('div');
+        rowEl.className = 'stat-row' + (mvp && r.id === mvp.id ? ' is-mvp' : '');
+        const dmgPct = Math.round((r.dmg / maxDmg) * 100);
+        const tankPct = Math.round((r.taken / maxTaken) * 100);
+        const healPct = r.heal > 0 ? Math.round((r.heal / maxHeal) * 100) : 0;
+        const statusTag = r.alive ? '' : ' (Ngã)';
+        const healLine = r.heal > 0 ? `<div class="stat-bar-track"><div class="stat-bar-heal" style="width:${healPct}%"></div></div>` : '';
+        const numParts = [`Công ${r.dmg.toLocaleString('vi-VN')}`, `Thủ ${r.taken.toLocaleString('vi-VN')}`];
+        if (r.heal > 0) numParts.push(`Hồi ${r.heal.toLocaleString('vi-VN')}`);
+        if (r.ults > 0) numParts.push(`${r.ults} chiêu`);
+
+        rowEl.innerHTML = `
+          <img class="stat-avatar" src="${r.portrait}" alt="${r.name}" />
+          <div class="stat-body">
+            <div class="stat-top">
+              <span>${r.name}${statusTag}</span>
+              <span class="stat-nums">${numParts.join(' · ')}</span>
+            </div>
+            <div class="stat-bars">
+              <div class="stat-bar-track"><div class="stat-bar-dmg" style="width:${dmgPct}%"></div></div>
+              <div class="stat-bar-track"><div class="stat-bar-tank" style="width:${tankPct}%"></div></div>
+              ${healLine}
+            </div>
+          </div>
+        `;
+        this.ui.resultStats.appendChild(rowEl);
+      }
+    }
+
+    // 3. Tactical Tips
+    if (this.ui.resultTips) {
+      this.ui.resultTips.replaceChildren();
+      const tips = this._buildTacticalTips(won, reason, rows, mvp);
+      for (const tip of tips) {
+        const li = document.createElement('li');
+        li.textContent = tip;
+        this.ui.resultTips.appendChild(li);
+      }
+    }
+  }
+
   _finishBattle(won, reason) {
     if (!this.state || this.state.over) return;
     this.state.over = true;
     this.state.won = Boolean(won);
 
     const msg = won
-      ? 'Chiến thắng! Đội hình đã hạ gục toàn bộ đối thủ.'
+      ? 'Đội hình đã hạ gục toàn bộ đối thủ!'
       : reason === 'timeout'
         ? 'Hết giờ giao đấu. Hãy nâng cấp trang bị hoặc sắp xếp lại trận hình.'
-        : 'Thất bại! Hãy cường hóa đồng hành hoặc đổi đội hình rồi thử lại.';
+        : 'Đội hình đã gục ngã. Hãy cường hóa đồng hành hoặc xếp lại trận hình rồi thử lại.';
 
     this._setLog(msg);
-    if (this.ui.resultMsg) this.ui.resultMsg.textContent = msg;
+    this.syncButtons();
+    this._renderBattleResult(won, reason, msg);
     if (this.ui.resultEl) this.ui.resultEl.hidden = false;
     if (won && typeof this.onVictory === 'function') {
       try {

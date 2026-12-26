@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#18130e" />
   <title>Đại Việt Kỳ Hiệp Truyện — 2D Top-Down RPG</title>
   <link rel="manifest" href="./manifest.webmanifest" />
-  <link rel="stylesheet" href="./css/game.css?v=2.9.2" />
+  <link rel="stylesheet" href="./css/game.css?v=2.9.3" />
 </head>
 <body>
   <div id="app">
@@ -139,11 +139,26 @@
           </button>
         </div>
         <div class="battle-result" id="battle-result" hidden>
-          <div class="battle-result-msg" id="battle-result-msg">Chiến thắng!</div>
-          <div class="battle-result-btns">
-            <button type="button" class="dlg-btn subtle" id="btn-battle-formation">Xếp lại trận</button>
-            <button type="button" class="dlg-btn subtle" id="btn-battle-retry">Đấu lại</button>
-            <button type="button" class="dlg-btn primary" id="btn-battle-continue">Tiếp tục</button>
+          <div class="battle-result-card">
+            <div class="battle-result-head">
+              <div class="battle-result-banner" id="battle-result-banner">CHIẾN THẮNG!</div>
+              <div class="battle-result-meta" id="battle-result-meta">Thời gian: 0s · Ta 2 vs Địch 0</div>
+              <div class="battle-result-msg" id="battle-result-msg">Chiến thắng!</div>
+            </div>
+            <div class="battle-result-mvp" id="battle-result-mvp"></div>
+            <div class="battle-result-section">
+              <div class="battle-result-sec-title">Thống Kê Trận Đấu</div>
+              <div class="battle-result-stats" id="battle-result-stats"></div>
+            </div>
+            <div class="battle-result-section">
+              <div class="battle-result-sec-title">Lưu Ý Chiến Thuật Cho Trận Sau</div>
+              <ul class="battle-result-tips" id="battle-result-tips"></ul>
+            </div>
+            <div class="battle-result-btns">
+              <button type="button" class="dlg-btn subtle" id="btn-battle-formation">Xếp lại trận</button>
+              <button type="button" class="dlg-btn subtle" id="btn-battle-retry">Đấu lại</button>
+              <button type="button" class="dlg-btn primary" id="btn-battle-continue">Tiếp tục</button>
+            </div>
           </div>
         </div>
       </div>
@@ -161,6 +176,6 @@
     </section>
   </div>
 
-  <script type="module" src="./src/main.js?v=2.9.2"></script>
+  <script type="module" src="./src/main.js?v=2.9.3"></script>
 </body>
 </html>
