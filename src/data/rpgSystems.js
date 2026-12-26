@@ -7,6 +7,20 @@
 import { EQUIPMENT } from './EquipmentData.js';
 import { HERO_SKILLS } from './HeroSkillsData.js';
 import { STORY_BRANCH_CHOICES, STORY_CHOICE_REACTIONS } from './StoryChoicesData.js';
+import { DAI_VIET_QUESTS } from './DaiVietStoryData.js';
+
+const CANONICAL_MULTI_CHOICES = new Map(
+  DAI_VIET_QUESTS
+    .filter((q) => Array.isArray(q.choices) && q.choices.length >= 2)
+    .map((q) => [
+      q.id,
+      q.choices.map((c, idx) => ({
+        id: c.id || `choice_${idx + 1}`,
+        text: c.text || c.label || String(c),
+        karma: Number(c.karma) || 0,
+      })),
+    ])
+);
 import { SYNERGIES } from './SynergiesData.js';
 
 export const EQUIP_SLOTS = [
@@ -119,7 +133,8 @@ const EXTRA_CH23_REACTIONS = {
 export function getChoicesForEpisode(epId) {
   if (!epId) return null;
   if (EXTRA_CH23_CHOICES[epId]) return EXTRA_CH23_CHOICES[epId];
-  return STORY_BRANCH_CHOICES[epId] || null;
+  if (STORY_BRANCH_CHOICES[epId]) return STORY_BRANCH_CHOICES[epId];
+  return CANONICAL_MULTI_CHOICES.get(epId) || null;
 }
 
 export function getReactionForChoice(epId, choiceId) {

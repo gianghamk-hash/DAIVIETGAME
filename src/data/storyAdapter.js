@@ -4,6 +4,45 @@
  */
 import { CHAPTER_1_EPISODES } from './ch1Data.js';
 import { DAI_VIET_QUESTS } from './DaiVietStoryData.js';
+import { BATTLE_STORY_SCRIPTS } from './BattleStoryScripts.js';
+import { BESPOKE_AFTERMATH } from './BattleAftermathData.js';
+
+function normalizeLineEntry(entry) {
+  if (Array.isArray(entry)) return [String(entry[0] || 'Người kể'), String(entry[1] || '')];
+  if (entry && typeof entry === 'object') return [String(entry.speaker || 'Người kể'), String(entry.text || '')];
+  return ['Người kể', String(entry || '')];
+}
+
+function mergeUniqueLines(baseLines, extraLines) {
+  const out = [];
+  const seen = new Set();
+  const push = (entry) => {
+    const pair = normalizeLineEntry(entry);
+    const key = pair[1].trim().toLowerCase().replace(/\s+/g, ' ');
+    if (!key || seen.has(key)) return;
+    seen.add(key);
+    out.push(pair);
+  };
+  (baseLines || []).forEach(push);
+  (extraLines || []).forEach(push);
+  return out;
+}
+
+function enrichEpisodeScripts(ep) {
+  const bScript = BATTLE_STORY_SCRIPTS[ep.id];
+  const aScript = BESPOKE_AFTERMATH[ep.id];
+  const mergedLines = (Array.isArray(bScript) && bScript.length)
+    ? mergeUniqueLines(ep.lines, bScript)
+    : ep.lines;
+  const mergedAftermath = (Array.isArray(aScript) && aScript.length)
+    ? mergeUniqueLines(ep.aftermath, aScript)
+    : ep.aftermath;
+  return {
+    ...ep,
+    lines: mergedLines,
+    aftermath: mergedAftermath && mergedAftermath.length ? mergedAftermath : null,
+  };
+}
 
 function pickEnemySprite(q) {
   const hay = `${q.title || ''} ${q.location || ''} ${q.objectiveText || ''} ${q.chapterTitle || ''}`.toLowerCase();
@@ -115,7 +154,8 @@ function adaptCanonicalQuest(q) {
 }
 
 // Keep Chapter 1 bespoke cinematic episodes, append all Ch 2–28 canonical episodes (530 total)
-const ch1 = CHAPTER_1_EPISODES.map((ep) => ({
+// Enrich all episodes with canonical BattleStoryScripts & BESPOKE_AFTERMATH (zero duplicates)
+const ch1 = CHAPTER_1_EPISODES.map((ep) => enrichEpisodeScripts({
   ...ep,
   chapter: 1,
   chapterTitle: 'Sấm Chớp Tây Bắc',
@@ -123,7 +163,7 @@ const ch1 = CHAPTER_1_EPISODES.map((ep) => ({
 
 const ch2Plus = DAI_VIET_QUESTS
   .filter((q) => (Number(q.chapter) || 1) >= 2)
-  .map(adaptCanonicalQuest);
+  .map((q) => enrichEpisodeScripts(adaptCanonicalQuest(q)));
 
 export const ALL_EPISODES = [...ch1, ...ch2Plus];
 
