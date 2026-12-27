@@ -41,7 +41,7 @@ import {
 import { getChapterCutsceneByQuest } from './data/ChapterCutscenesData.js';
 import { getCompanionStory } from './data/CompanionStoriesData.js';
 
-const APP_VERSION = '2.22.0';
+const APP_VERSION = '2.23.0';
 const SAVE_KEY = 'daivietgame_save_v1';
 const CINEMATIC_EP_IDS = new Set(['D01H01', 'D01H04', 'D01H06', 'D01H10', 'D01H12', 'D01H14', 'D01H17', 'D01H19', 'D06H18', 'D10H19', 'D15H19', 'D20H19', 'D23H14', 'D28H08']);
 
@@ -687,6 +687,9 @@ const overworld = new OverworldEngine(el('world-canvas'), audio, {
         } else {
           interactCta.textContent = target.item.cta || `Mở: ${target.item.name}`;
         }
+      } else if (target.kind === 'ambient') {
+        interactCta.classList.remove('battle');
+        interactCta.textContent = `Trò chuyện · ${target.item.name}`;
       } else if (target.kind === 'prop') {
         interactCta.classList.remove('battle');
         interactCta.textContent = `Kiểm tra: ${target.item.name}`;
@@ -771,6 +774,15 @@ const overworld = new OverworldEngine(el('world-canvas'), audio, {
   onPortalLocked: (portal) => {
     const req = REGION_UNLOCK_CHAPTER[portal?.reqRegion] || 1;
     showToast(`Lối sang ${portal?.label || 'khu vực mới'} mở khóa ở Chương ${req} (hoặc bật Chế độ Tự Do trong Hệ Thống).`);
+  },
+  onInteractAmbientNpc: (npc) => {
+    if (!npc || activeDialogue || !battleOverlay.hidden) return;
+    const pool = Array.isArray(npc.dialogues) && npc.dialogues.length
+      ? npc.dialogues
+      : [[[npc.name, 'Trời hôm nay đẹp quá, chúc đại hiệp thượng lộ bình an!']]];
+    const lines = pool[npc.dialogueIdx % pool.length];
+    npc.dialogueIdx = (npc.dialogueIdx + 1) % pool.length;
+    openDialogue(lines, () => {}, 'Tạm biệt', false, null);
   },
   onInteractNpc: (npc) => {
     const ep = currentEpisode();
@@ -1113,6 +1125,7 @@ el('btn-toggle-dock').addEventListener('click', () => {
 interactCta.addEventListener('click', () => {
   if (!nearTarget) return;
   if (nearTarget.kind === 'facility') overworld.cb.onInteractFacility?.(nearTarget.item);
+  else if (nearTarget.kind === 'ambient') overworld.cb.onInteractAmbientNpc?.(nearTarget.item);
   else if (nearTarget.kind === 'prop') overworld.cb.onInteractProp?.(nearTarget.item);
   else overworld.cb.onInteractNpc?.(nearTarget.item);
 });

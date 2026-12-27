@@ -7,6 +7,7 @@ import { SceneDirector, SCENES } from './SceneDirector.js';
 import { ALL_CHIBI_KEYS, heroCostumeForChapter, regionForChapter } from './EpisodeMapDirector.js';
 import { REGION_UNLOCK_CHAPTER } from '../data/sideActivities.js';
 import { isWalkablePoint, nearestWalkablePoint, findPath, getScenePortals } from './MapNavigation.js';
+import { AMBIENT_NPCS_BY_SCENE } from '../data/AmbientNpcData.js';
 
 export const SCENE_FACILITIES = {
   inn: [
@@ -101,7 +102,7 @@ export class OverworldEngine {
 
     this.director = new SceneDirector();
     this.paused = false;
-    this.zoomLevel = 1.18; // continuous multiplier over cover zoom [1.0 .. 2.05]
+    this.zoomLevel = 1.18; // continuous multiplier over cover zoom [0.58 .. 3.10]
     this._pointers = new Map();
     this._pinchDist = 0;
     this.viewW = 412;
@@ -137,6 +138,8 @@ export class OverworldEngine {
     this._pendingFogReveals = new Set();
     this.portalCooldown = 0;
     this._lockedPortalToastCd = 0;
+    this.ambientNpcs = [];
+    this._ambientSceneId = null;
 
     this._mapUrls = {
       ch1: './assets/images/maps/map_ch1.webp',
@@ -276,6 +279,7 @@ export class OverworldEngine {
       propId: meta.propId || null,
       facilityId: meta.facilityId || null,
       portalId: meta.portalId || null,
+      ambientId: meta.ambientId || null,
     };
     this.player.clickRipple = { x: meta.rippleX ?? last.x, y: meta.rippleY ?? last.y, t: 0 };
   }
@@ -293,6 +297,7 @@ export class OverworldEngine {
         this.player.y = safe.y;
       }
     }
+    this.syncAmbientNpcs(true);
     if (opts.snapCamera || res?.sceneChanged) {
       this.cam.zoom = this.targetZoom();
       const clamped = this.clampCamera(this.player.x, this.player.y, this.cam.zoom);
@@ -335,7 +340,7 @@ export class OverworldEngine {
     const camW = cb.maxX - cb.minX;
     const camH = cb.maxY - cb.minY;
     const cover = Math.max(this.viewW / camW, this.viewH / camH);
-    const mul = Math.max(1.0, Math.min(2.05, this.zoomLevel || 1.18));
+    const mul = Math.max(0.58, Math.min(3.10, this.zoomLevel || 1.18));
     return cover * mul;
   }
 
@@ -355,7 +360,7 @@ export class OverworldEngine {
   }
 
   setZoomLevel(val) {
-    this.zoomLevel = Math.max(1.0, Math.min(2.05, Number(val) || 1.18));
+    this.zoomLevel = Math.max(0.58, Math.min(3.10, Number(val) || 1.18));
     return this.zoomLevel;
   }
 
@@ -753,6 +758,7 @@ export class OverworldEngine {
     this.player.target = null;
     this.portalCooldown = 1.25;
     this.resetFollowersNearPlayer();
+    this.syncAmbientNpcs(true);
     const clamped = this.clampCamera(this.player.x, this.player.y, this.targetZoom());
     this.cam.x = clamped.x;
     this.cam.y = clamped.y;
@@ -787,11 +793,201 @@ export class OverworldEngine {
     this.player.y = gate ? Math.min(sc.bounds.maxY - 20, gate.y + 42) : 1670;
     this.player.target = null;
     this.resetFollowersNearPlayer();
+    this.ambientNpcs = [];
+    this._ambientSceneId = 'world';
     this.cam.zoom = this.targetZoom();
     const clamped = this.clampCamera(this.player.x, this.player.y, this.cam.zoom);
     this.cam.x = clamped.x;
     this.cam.y = clamped.y;
     return true;
+  }
+
+  syncAmbientNpcs(force = false) {
+    const sc = this.getActiveScene();
+    if (!sc || sc.id === 'filmset' || sc.id === 'world') {
+      this.ambientNpcs = [];
+      this._ambientSceneId = sc?.id || null;
+      return;
+    }
+    const defs = AMBIENT_NPCS_BY_SCENE[sc.id] || [];
+    const usedSprites = new Set([
+      ...(this.director.actors || []).map((a) => a.sprite),
+      ...this.getActiveFacilities().map((f) => f.sprite),
+      ...(this.followers || []).map((f) => f.sprite),
+    ].filter(Boolean));
+
+    if (!force && this._ambientSceneId === sc.id && this.ambientNpcs.length) {
+      this.ambientNpcs = this.ambientNpcs.filter((a) => !usedSprites.has(a.sprite));
+      return;
+    }
+
+    this._ambientSceneId = sc.id;
+    const spawned = [];
+    const b = sc.bounds;
+    defs.forEach((def, idx) => {
+      if (usedSprites.has(def.sprite)) return;
+      usedSprites.add(def.sprite);
+      const wps = (def.waypoints || []).map((wp) => nearestWalkablePoint(sc.id, wp.x, wp.y, 12, 180, b));
+      if (!wps.length) return;
+      const start = wps[0];
+      spawned.push({
+        id: def.id,
+        name: def.name,
+        sprite: def.sprite,
+        speed: def.speed || 54,
+        scale: def.scale || 0.92,
+        x: start.x,
+        y: start.y,
+        facingX: 1,
+        walkPhase: 0,
+        waypoints: wps,
+        wpIdx: 0,
+        path: [],
+        pathIdx: 0,
+        pauseTimer: 0.7 + idx * 0.9,
+        barkTimer: 4.5 + idx * 3.8,
+        barkText: '',
+        barkLife: 0,
+        barks: def.barks || [],
+        dialogues: def.dialogues || [],
+        dialogueIdx: 0,
+      });
+    });
+    this.ambientNpcs = spawned;
+  }
+
+  walkToAmbientNpc(npc) {
+    if (!npc) return;
+    if (Math.hypot(this.player.x - npc.x, this.player.y - npc.y) < 92) {
+      npc.pauseTimer = 3.2;
+      npc.facingX = this.player.x >= npc.x ? 1 : -1;
+      npc.walkPhase = 0;
+      this.cb.onInteractAmbientNpc?.(npc);
+      return;
+    }
+    const ang = Math.atan2(this.player.y - npc.y, this.player.x - npc.x);
+    this.setWalkTarget(npc.x + Math.cos(ang) * 52, npc.y + Math.sin(ang) * 52, {
+      ambientId: npc.id,
+      rippleX: npc.x,
+      rippleY: npc.y,
+    });
+  }
+
+  updateAmbientNpcs(dt) {
+    if (!this.ambientNpcs.length || this.director.isCutsceneActive()) return;
+    const sc = this.getActiveScene();
+    const b = sc.bounds;
+    const anyBarkActive = this.ambientNpcs.some((a) => a.barkLife > 0);
+
+    for (const a of this.ambientNpcs) {
+      if (a.barkLife > 0) {
+        a.barkLife = Math.max(0, a.barkLife - dt);
+        if (a.barkLife <= 0) a.barkText = '';
+      } else if (a.barks.length) {
+        a.barkTimer -= dt;
+        if (a.barkTimer <= 0 && !anyBarkActive && !this.banter.active) {
+          a.barkText = a.barks[Math.floor(Math.random() * a.barks.length)];
+          a.barkLife = 3.6;
+          a.barkTimer = 10 + Math.random() * 8;
+        }
+      }
+
+      const distPlayer = Math.hypot(this.player.x - a.x, this.player.y - a.y);
+      if (distPlayer < 46) {
+        a.walkPhase = 0;
+        a.facingX = this.player.x >= a.x ? 1 : -1;
+        a.pauseTimer = Math.max(a.pauseTimer, 0.45);
+        continue;
+      }
+
+      if (a.pauseTimer > 0) {
+        a.pauseTimer -= dt;
+        a.walkPhase = 0;
+        if (a.pauseTimer <= 0 && a.waypoints.length > 1) {
+          a.wpIdx = (a.wpIdx + 1) % a.waypoints.length;
+          const nextWp = a.waypoints[a.wpIdx];
+          a.path = findPath(sc.id, a.x, a.y, nextWp.x, nextWp.y, b);
+          a.pathIdx = 0;
+        }
+        continue;
+      }
+
+      if (a.path && a.path.length) {
+        const tgt = a.path[a.pathIdx] || a.path[a.path.length - 1];
+        const dx = tgt.x - a.x;
+        const dy = tgt.y - a.y;
+        const d = Math.hypot(dx, dy);
+        if (d < 10) {
+          if (a.pathIdx < a.path.length - 1) {
+            a.pathIdx += 1;
+          } else {
+            a.path = [];
+            a.pauseTimer = 1.6 + Math.random() * 2.4;
+            a.walkPhase = 0;
+          }
+        } else {
+          const step = Math.min(d, a.speed * dt);
+          const nx = a.x + (dx / d) * step;
+          const ny = a.y + (dy / d) * step;
+          if (!this.isBlocked(nx, ny, 10)) {
+            a.x = nx; a.y = ny;
+          } else {
+            if (!this.isBlocked(nx, a.y, 10)) a.x = nx;
+            else if (!this.isBlocked(a.x, ny, 10)) a.y = ny;
+            else { a.path = []; a.pauseTimer = 1.2; }
+          }
+          if (Math.abs(dx) > 1.5) a.facingX = dx > 0 ? 1 : -1;
+          a.walkPhase += dt * 7.5;
+        }
+      } else {
+        a.pauseTimer = 1.4;
+        a.walkPhase = 0;
+      }
+    }
+  }
+
+  _renderAmbientBarkBubbles(ctx) {
+    if (this.paused || this.director.isCutsceneActive() || !this.ambientNpcs.length) return;
+    for (const a of this.ambientNpcs) {
+      if (a.barkLife <= 0 || !a.barkText) continue;
+      const sx = this.viewW / 2 + (a.x - this.cam.x) * this.cam.zoom;
+      const sy = this.viewH / 2 + (a.y - 78 - this.cam.y) * this.cam.zoom;
+      if (sx < -60 || sx > this.viewW + 60 || sy < -40 || sy > this.viewH + 40) continue;
+      const alpha = Math.min(1, a.barkLife / 0.35, (3.6 - a.barkLife + 0.25) / 0.25);
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+      ctx.font = '600 11px system-ui, sans-serif';
+      const maxW = Math.min(210, this.viewW - 40);
+      const words = a.barkText.split(' ');
+      const lines = [];
+      let cur = '';
+      for (const w of words) {
+        const test = cur ? `${cur} ${w}` : w;
+        if (ctx.measureText(test).width > maxW - 18 && cur) {
+          lines.push(cur); cur = w;
+        } else cur = test;
+      }
+      if (cur) lines.push(cur);
+      const bw = Math.min(maxW, Math.max(88, ...lines.map((l) => ctx.measureText(l).width + 20)));
+      const bh = lines.length * 15 + 14;
+      const bx = Math.max(12, Math.min(this.viewW - bw - 12, sx - bw / 2));
+      const by = Math.max(12, sy - bh - 10);
+      ctx.fillStyle = 'rgba(20, 15, 10, 0.90)';
+      ctx.strokeStyle = 'rgba(217, 179, 108, 0.72)';
+      ctx.lineWidth = 1.25;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(bx, by, bw, bh, 9);
+      else ctx.rect(bx, by, bw, bh);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#f8efd8';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      lines.forEach((l, i) => {
+        ctx.fillText(l, bx + bw / 2, by + 13 + i * 15);
+      });
+      ctx.restore();
+    }
   }
 
   findNearestTarget(maxDist = 122) {
@@ -808,6 +1004,12 @@ export class OverworldEngine {
     for (const fac of this.getActiveFacilities()) {
       const d = Math.hypot(this.player.x - fac.x, this.player.y - fac.y);
       if (d < Math.min(bestD, 102)) { bestD = d; best = { kind: 'facility', item: fac }; }
+    }
+    if (!best) {
+      for (const amb of this.ambientNpcs) {
+        const d = Math.hypot(this.player.x - amb.x, this.player.y - amb.y);
+        if (d < Math.min(bestD, 90)) { bestD = d; best = { kind: 'ambient', item: amb }; }
+      }
     }
     return best;
   }
@@ -826,7 +1028,7 @@ export class OverworldEngine {
     this.canvas.addEventListener('wheel', (e) => {
       if (this.paused || this.director.isCutsceneActive()) return;
       e.preventDefault();
-      const delta = e.deltaY < 0 ? 0.14 : -0.14;
+      const delta = e.deltaY < 0 ? 0.20 : -0.20;
       this.setZoomLevel(this.zoomLevel + delta);
     }, { passive: false });
 
@@ -891,6 +1093,8 @@ export class OverworldEngine {
       if (hitProp) { this.walkToProp(hitProp); return; }
       const hitFac = this.getActiveFacilities().find((f) => Math.hypot(w.x - f.x, w.y - (f.sprite ? f.y - 28 : f.y - 12)) < 68);
       if (hitFac) { this.walkToFacility(hitFac); return; }
+      const hitAmbient = this.ambientNpcs.find((a) => Math.hypot(w.x - a.x, w.y - (a.y - 26)) < 54);
+      if (hitAmbient) { this.walkToAmbientNpc(hitAmbient); return; }
       const hitPortal = this.getActivePortals().find((pt) => Math.hypot(w.x - pt.x, w.y - pt.y) < Math.max(54, (pt.r || 44) + 12));
       if (hitPortal) { this.walkToPortal(hitPortal); return; }
       this.setWalkTarget(w.x, w.y, { rippleX: w.x, rippleY: w.y });
@@ -945,7 +1149,7 @@ export class OverworldEngine {
         const ty = wp.y - this.player.y;
         const dist = Math.hypot(tx, ty);
         if (wpIdx === wpList.length - 1 && dist < 15) {
-          const { interactId, propId, facilityId, portalId } = tgt;
+          const { interactId, propId, facilityId, portalId, ambientId } = tgt;
           this.player.target = null;
           if (interactId) {
             const npc = this.director.getInteractableActors().find((n) => n.id === interactId);
@@ -959,6 +1163,14 @@ export class OverworldEngine {
           } else if (portalId) {
             const pt = this.getActivePortals().find((p) => p.id === portalId);
             if (pt) this.triggerPortal(pt);
+          } else if (ambientId) {
+            const amb = this.ambientNpcs.find((a) => a.id === ambientId);
+            if (amb) {
+              amb.pauseTimer = 3.2;
+              amb.facingX = this.player.x >= amb.x ? 1 : -1;
+              amb.walkPhase = 0;
+              this.cb.onInteractAmbientNpc?.(amb);
+            }
           }
         } else if (dist > 0.5) {
           dx = tx / dist;
@@ -1095,6 +1307,7 @@ export class OverworldEngine {
         this._resolveFollowerSeparation();
       }
 
+      this.updateAmbientNpcs(dt);
       this._updatePartyBanter(dt);
     }
 
@@ -1796,8 +2009,24 @@ export class OverworldEngine {
         }),
       }));
 
+    const ambientRenderItems = !this.director.isCutsceneActive()
+      ? this.ambientNpcs.map((a) => ({
+        y: a.y,
+        draw: () => this.drawChibiActor(a.x, a.y, {
+          spriteKey: a.sprite,
+          name: a.name,
+          scale: a.scale || 0.92,
+          facingX: a.facingX || 1,
+          walkPhase: a.walkPhase || 0,
+          speaking: a.barkLife > 0,
+          now,
+        }),
+      }))
+      : [];
+
     const renderList = [
       ...sideNpcRenderItems,
+      ...ambientRenderItems,
       ...visibleFollowers.map((f) => {
         const activeLine = this.banter.active && this.banter.active.gap <= 0
           ? this.banter.active.lines[this.banter.active.lineIdx]
@@ -1874,6 +2103,7 @@ export class OverworldEngine {
 
     this.director.renderScreenOverlay(ctx, this.viewW, this.viewH);
     this._renderPartyBanterBubble(ctx);
+    this._renderAmbientBarkBubbles(ctx);
 
     if (this.joy.active && this.joy.moved && !this.paused && !this.director.isCutsceneActive()) {
       const dx = this.joy.curX - this.joy.startX;
