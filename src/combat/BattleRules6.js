@@ -28,6 +28,10 @@ export const BOSS_TITLES = [
   "Tàn Quân Thiết Kỵ · Đột Phá Vòng Vây",
   "Tàn Quân Hắc Ảnh · Cản Cổng Huyết Nguyệt",
   "Tỷ Thí Giao Hữu · Quần Hùng Hội Tụ",
+  "Tỷ Thí Giao Hữu · Sân Hoa Lư",
+  "Huyết Sát Tôn Giả · Lõi Cổ Trận Hải Vân",
+  "Trại Chủ Lục Lâm · Thương Cảng Vân Đồn",
+  "Giáo Đầu Ngũ Viện · Ngũ Đại Huyền Thoại",
 ];
 export const TROOP_SKINS = [
   "troop_spear",
@@ -108,6 +112,8 @@ export function bossSkin(chapter) {
   if (chapter === 18) return "cao_le";
   if (chapter === 20 || chapter === 21) return "thiet_dien_quy";
   if (chapter === 22 || chapter === 23) return "boss_marshal";
+  if (chapter === 26) return "huyet_sat";
+  if (chapter === 27) return "boss_river";
   if (chapter >= 24) return "boss_examiner";
   return chapter <= 3
     ? "boss_examiner"
@@ -122,7 +128,7 @@ export function bossSequence(
   enemies,
   rawChapter,
   {
-    title = Math.abs((Number(rawChapter) || 1) - 21.5) < 0.01 ? "Huyễn Ảnh Kim Cang · Tượng Đồng Cổ Điện" : BOSS_TITLES[Math.max(1, Math.floor(Number(rawChapter) || 1)) - 1],
+    title = Math.abs((Number(rawChapter) || 1) - 21.5) < 0.01 ? "Huyễn Ảnh Kim Cang · Tượng Đồng Cổ Điện" : (BOSS_TITLES[Math.max(1, Math.floor(Number(rawChapter) || 1)) - 1] || BOSS_TITLES[BOSS_TITLES.length - 1]),
     skin = bossSkin(rawChapter),
     training = (Math.floor(Number(rawChapter) || 1) >= 2 && Math.floor(Number(rawChapter) || 1) <= 3) || Math.floor(Number(rawChapter) || 1) >= 24,
     waveCounts = null,
@@ -157,7 +163,7 @@ export function bossSequence(
   const minionSeeds = authoredLeader ? seeds.filter((s) => s !== authoredLeader) : seeds;
   const safeMinionSeeds = minionSeeds.length ? minionSeeds : seeds;
   const decorate = (u, phase, index) => {
-    if (normalizeWaveSize && waveCounts && phase > 1) {
+    if (normalizeWaveSize && waveCounts && phase > 1 && index > 0) {
       const ratio = waveCounts[0] / waveCounts[phase - 1];
       u.stats.maxHp = Math.round(u.stats.maxHp * ratio);
       u.stats.hp = u.stats.maxHp;

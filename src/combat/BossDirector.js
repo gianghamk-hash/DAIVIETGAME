@@ -87,6 +87,7 @@ const BOSS_SKIN_RULE_ALIAS = Object.freeze({
   boss_captain: 'doi_truong',
   boss_river: 'do_mau',
   boss_marshal: 'cao_le',
+  mech_automaton: 'son_quan',
 });
 export function resolveBossRuleId(id) {
   return BOSS_SKIN_RULE_ALIAS[id] || id;

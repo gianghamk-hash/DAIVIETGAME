@@ -72,6 +72,7 @@ const ENEMY_IDENTITY_MAP = {
 
 export function parseChapterNumber(epId, regionId) {
   if (typeof epId === 'string') {
+    if (/^D21BH/i.test(epId)) return 21.5;
     const m = epId.match(/^D(\d{2})[A-Z]?H/i);
     if (m) return Math.max(1, Math.min(28, Number(m[1])));
     if (epId.includes('wb_trinh_nghiem')) return 8;
@@ -230,7 +231,7 @@ function buildAuthenticHero(level, sectId, epId, prog) {
     id: 'hero',
     name: 'Trần Phong',
     team: 'home',
-    level: Math.max(1, Number(level) || 1),
+    level: Math.max(1, Math.floor(Number(level) || 1)),
   });
   hero.name = 'Trần Phong';
   hero.canon = 'dai-viet';
@@ -267,7 +268,7 @@ function buildAuthenticKhaVan(level) {
   const kv = new Companion(templateId, {
     id: 'kv',
     team: 'home',
-    level: Math.max(1, Number(level) || 1),
+    level: Math.max(1, Math.floor(Number(level) || 1)),
   });
   const person = DAI_VIET_CAST_BY_ID.kha_van;
   if (person) {
@@ -291,7 +292,7 @@ function buildAuthenticCompanion(member, level) {
   const unit = new Companion(compId, {
     id: member.id,
     team: 'home',
-    level: Math.max(1, Number(level) || 1),
+    level: Math.max(1, Math.floor(Number(level) || 1)),
   });
   unit.canon = 'dai-viet';
   if (DAI_VIET_CAST_BY_ID[compId]?.name) unit.name = DAI_VIET_CAST_BY_ID[compId].name;
@@ -407,12 +408,12 @@ function buildAuthenticEnemy(e, index, chapter, epNum, isWeeklyBoss, isMazeBattl
   const minionBudget = (chapter <= 2 || isBossPack)
     ? Math.min(1, 4 / Math.max(1, enemyCount))
     : Math.min(1, 4.2 / Math.max(1, enemyCount));
-  const budget = unit.isBoss ? Math.max(0.85, minionBudget) : minionBudget;
+  const budget = unit.isBoss ? 1.0 : minionBudget;
   // Protect early 2-3 unit starting party, and keep Ch.1-2 bosses challenging even vs full 5-6 unit squads
   const earlyPartyMul = homeCount <= 2 ? 0.70 : homeCount === 3 ? 0.84 : (chapter <= 2 && isBossPack && homeCount >= 5 ? 1.38 : 1.0);
-  // Bosses always have commanding HP & ATK over minions while preserving Ch.3-28 balance
-  const baseHpScale = unit.isBoss ? (isWeeklyBoss ? 1.12 : (chapter <= 2 ? 1.34 : 1.02)) : 0.56;
-  const baseAtkScale = unit.isBoss ? (isWeeklyBoss ? 0.80 : (chapter <= 2 ? 0.84 : 0.72)) : 0.48;
+  // Bosses always have commanding HP & ATK over minions across all 28 chapters & Weekly Bosses
+  const baseHpScale = unit.isBoss ? (isWeeklyBoss ? 1.12 : (chapter <= 2 ? 1.34 : 1.06)) : 0.56;
+  const baseAtkScale = unit.isBoss ? (isWeeklyBoss ? 0.78 : (chapter <= 2 ? 0.84 : 0.70)) : 0.48;
   const mazeMul = isMazeBattle ? 1.08 : 1.0;
 
   unit.stats.maxHp = Math.max(95, Math.round(unit.stats.maxHp * baseHpScale * budget * earlyPartyMul * mazeMul));
@@ -512,12 +513,12 @@ export class BattleEngine {
     const isBossPack = Boolean(
       squadExtra?.isWeeklyBoss ||
       pack?.boss ||
-      baseEnemies.some((e) => e.isBoss || /\(boss\)/i.test(e.name || '')) ||
+      baseEnemies.some((e) => e.isBoss || /\(boss\)|boss|đầu lĩnh/i.test(e.name || '')) ||
       quest?.boss ||
       quest?.kind === 'boss'
     );
     // Ensure the authored Boss unit is at index 0 so bossSequence Wave 3 inherits its real stats & name
-    const bossIdx = baseEnemies.findIndex((e) => e.isBoss || /\(boss\)/i.test(e.name || ''));
+    const bossIdx = baseEnemies.findIndex((e) => e.isBoss || /\(boss\)|boss|đầu lĩnh/i.test(e.name || ''));
     const orderedBase = bossIdx > 0
       ? [baseEnemies[bossIdx], ...baseEnemies.slice(0, bossIdx), ...baseEnemies.slice(bossIdx + 1)]
       : baseEnemies;
