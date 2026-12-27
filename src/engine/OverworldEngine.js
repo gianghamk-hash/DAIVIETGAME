@@ -7,7 +7,7 @@ import { SceneDirector, SCENES } from './SceneDirector.js';
 import { ALL_CHIBI_KEYS, heroCostumeForChapter, regionForChapter } from './EpisodeMapDirector.js';
 import { REGION_UNLOCK_CHAPTER } from '../data/sideActivities.js';
 import { isWalkablePoint, nearestWalkablePoint, findPath, getScenePortals } from './MapNavigation.js';
-import { AMBIENT_NPCS_BY_SCENE } from '../data/AmbientNpcData.js';
+import { AMBIENT_NPCS_BY_SCENE, getAmbientBarks } from '../data/AmbientNpcData.js';
 
 export const SCENE_FACILITIES = {
   inn: [
@@ -802,6 +802,10 @@ export class OverworldEngine {
     return true;
   }
 
+  setWorldContext(ctx = {}) {
+    this.worldCtx = { ...this.worldCtx, ...ctx };
+  }
+
   syncAmbientNpcs(force = false) {
     const sc = this.getActiveScene();
     if (!sc || sc.id === 'filmset' || sc.id === 'world') {
@@ -883,10 +887,11 @@ export class OverworldEngine {
       if (a.barkLife > 0) {
         a.barkLife = Math.max(0, a.barkLife - dt);
         if (a.barkLife <= 0) a.barkText = '';
-      } else if (a.barks.length) {
+      } else {
         a.barkTimer -= dt;
         if (a.barkTimer <= 0 && !anyBarkActive && !this.banter.active) {
-          a.barkText = a.barks[Math.floor(Math.random() * a.barks.length)];
+          const dynamicBarks = getAmbientBarks(a, this.worldCtx);
+          if (dynamicBarks.length) a.barkText = dynamicBarks[Math.floor(Math.random() * dynamicBarks.length)];
           a.barkLife = 3.6;
           a.barkTimer = 10 + Math.random() * 8;
         }

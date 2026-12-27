@@ -246,7 +246,7 @@ export function bossSequence(
         const u = new Companion(s.template, {
           id: `phase_${phase}_enemy_${i}`,
           team: "enemy",
-          level: enemies[i % enemies.length].level,
+          level: Math.min(30, (enemies[i % enemies.length].level || 1) + (phase === 3 && i === 0 ? 1 : 0)),
         });
         Object.assign(u, {
           ...s,

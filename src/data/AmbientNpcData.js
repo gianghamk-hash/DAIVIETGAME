@@ -535,3 +535,278 @@ export const AMBIENT_NPCS_BY_SCENE = {
     },
   ],
 };
+
+
+// === HỆ THỐNG HỘI THOẠI & BONG BÓNG THOẠI ĐỘNG THEO CỐT TRUYỆN & DANH TIẾNG (v2.25.0) ===
+export function getStoryEra(chapter = 1) {
+  const ch = Math.max(1, Number(chapter) || 1);
+  if (ch <= 5) return 'era1';   // Chương 1-5: Khởi đầu & Ngũ Viện (không nhắc phe phản diện về sau)
+  if (ch <= 11) return 'era2';  // Chương 6-11: Sông Hồng, thương hội Vạn Lợi & bóng Hắc Ảnh
+  if (ch <= 17) return 'era3';  // Chương 12-17: Đèo Hải Vân & vạch mặt Đại Hội Võ Lâm
+  if (ch <= 23) return 'era4';  // Chương 18-23: Chiến dịch biên ải & Thiết Kỵ Bắc Triều
+  return 'era5';                // Chương 24-28: Hậu chiến & Huyền thoại Đại Việt
+}
+
+export function getReputationTier(karma = 0) {
+  const k = Number(karma) || 0;
+  if (k >= 15) return 'righteous';
+  if (k <= -10) return 'ruthless';
+  return 'neutral';
+}
+
+export function inferAmbientRole(npc) {
+  const hay = `${npc?.id || ''} ${npc?.name || ''} ${npc?.sprite || ''}`.toLowerCase();
+  if (hay.includes('guard') || hay.includes('patrol') || hay.includes('scout') || hay.includes('lính') || hay.includes('hộ vệ') || hay.includes('hộ pháp') || hay.includes('tuần')) return 'guard';
+  if (hay.includes('ferry') || hay.includes('đò') || hay.includes('thuyền')) return 'ferryman';
+  if (hay.includes('merchant') || hay.includes('silk') || hay.includes('thương') || hay.includes('tơ') || hay.includes('khách') || hay.includes('lái')) return 'merchant';
+  if (hay.includes('disciple') || hay.includes('sister') || hay.includes('watcher') || hay.includes('đệ tử') || hay.includes('sư tỷ') || hay.includes('môn sinh')) return 'disciple';
+  return 'villager';
+}
+
+const ERA_BARKS = {
+  era1: {
+    villager: ['Nghe nói ngoài trấn mới có chàng trai ăn mặc lạ lùng ghé quán...', 'Dạo này đệ tử Ngũ Viện qua lại đông hơn hẳn mọi năm.'],
+    merchant: ['Đầu mùa khảo hạch, hàng hóa lên giá từng ngày đấy!', 'Khách lạ mới tới vùng này nhớ hỏi giá trước kẻo hớ nhé.'],
+    guard: ['Mùa tuyển sinh Ngũ Viện, giữ trật tự cho nghiêm!', 'Đừng gây gổ ngoài phố, có chuyện cứ lên võ đài mà phân cao thấp.'],
+    disciple: ['Sắp tới kỳ khảo lực rồi, ai cũng đang rèn quyền cước từ tờ mờ sáng.', 'Nghe nói có người mới đánh tay không mà hạ gục đám chặn đường.'],
+    ferryman: ['Nước đầu mùa còn êm, qua sông sớm cho kịp giờ chợ!', 'Bến này dạo gần đây hay có mấy gã mặt lạnh đứng dòm ngó.'],
+  },
+  era2: {
+    villager: ['Từ hôm vụ thu tô ở bến Chương Dương bị phá, dân làng mới đỡ lo!', 'Đêm xuống nhớ cài then cửa, nghe đồn có bóng áo đen lượn lờ ngoài ngõ.'],
+    merchant: ['Đám tay chân Vạn Lợi dạo này bớt hống hách hẳn từ khi đụng phải Trần Phong!', 'Hàng đường sông đang bị kiểm gắt lắm, đi đâu cũng phải cẩn thận.'],
+    guard: ['Đề cao cảnh giác! Gần đây xuất hiện nhiều kẻ lạ mặt lảng vảng ban đêm.', 'Nghe danh Trần Phong phá sổ tô ở bến sông, quả là có bản lĩnh.'],
+    disciple: ['Các sư huynh đang bàn tán xôn xao chuyện Trần Phong chặn phục kích ngoài thành.', 'Giang hồ đang dậy sóng, không còn là những trận tỷ thí nhẹ nhàng nữa rồi.'],
+    ferryman: ['Thuyền bè qua Sông Hồng nay thở phào hơn trước, ơn mấy người dám đứng ra chặn bọn thu tô!', 'Đêm qua có mấy con thuyền không đèn lướt qua bến, ta nhìn mà lạnh gáy.'],
+  },
+  era3: {
+    villager: ['Cả vùng này đang kể chuyện đại hiệp Trần Phong lật tẩy âm mưu ở Đại Hội!', 'Đèo Hải Vân nghe nói khói lửa mịt mù mấy hôm nay, mong mọi chuyện sớm yên.'],
+    merchant: ['Đường đèo vừa thông lại được đôi chút, thương đoàn ai cũng nhắc tên Trần Phong!', 'Vạn Lợi sụp đổ kéo theo cả chuỗi cửa hàng đổi chủ, thời thế thay đổi nhanh thật.'],
+    guard: ['Tăng cường chốt gác! Tàn dư kẻ địch sau Đại Hội vẫn còn lẩn khuất.', 'Trần đại hiệp đi qua đâu là trật tự ở đó ổn định ngay.'],
+    disciple: ['Tin Trần Phong đối đầu cao thủ trên đèo Hải Vân đã truyền khắp năm viện!', 'Ai nấy đều lấy trận đánh ở cổng Đại Hội làm bài học thực chiến.'],
+    ferryman: ['Khách đi đò hôm nào cũng kể chuyện Đại Hội Võ Lâm, nghe mà hả dạ!', 'Sóng lớn ngoài cửa biển mấy hôm nay chẳng bằng sóng gió giang hồ lúc này.'],
+  },
+  era4: {
+    villager: ['Dân cả làng đang góp gạo, góp thuốc chuyển ra tiền tuyến biên ải.', 'Cầu trời cho Trần Phong cùng nghĩa quân giữ vững cửa ải trước kỵ binh phương Bắc!'],
+    merchant: ['Lương thảo và sắt thép đều ưu tiên cho biên ải, buôn bán lúc này cốt giữ được nước.', 'Nghe tin quân ta phá vòng vây thiết kỵ, cả chợ vỗ tay rần rần!'],
+    guard: ['Biên ải đang căng như dây đàn! Mọi chốt trực đều sẵn sàng nghênh chiến.', 'Có Trần đại hiệp dẫn mũi tiên phong, tinh thần anh em quân sĩ lên cao lắm!'],
+    disciple: ['Năm viện đều cử đệ tử ra biên ải tiếp ứng, không ai chịu đứng nhìn!', 'Khí thế của Trần Phong ở Chi Lăng khiến cả đám thiết kỵ cũng phải chùn bước.'],
+    ferryman: ['Đò này ngày chở quân lương, đêm chở tin báo, chẳng dám nghỉ tay một khắc!', 'Thấy cờ nghĩa quân trên bờ Bắc là bà con yên tâm hẳn.'],
+  },
+  era5: {
+    villager: ['Khói lửa biên ải cuối cùng cũng tan rồi, trẻ con trong làng toàn chơi trò đóng vai Trần Phong!', 'Sống tới chừng này tuổi mới thấy ngày thanh bình đẹp đến thế.'],
+    merchant: ['Đường buôn Bắc Nam thông suốt trở lại rồi, ai cũng mang ơn đội ngũ của đại hiệp!', 'Khách phương xa tới đây hỏi mua kỷ vật về trận Chi Lăng nhiều lắm đấy.'],
+    guard: ['Biên cương yên ổn rồi, nhưng anh em vẫn giữ nếp tuần tra nghiêm ngặt như lời đại hiệp dặn.', 'Được đứng gác cùng thời với những bậc huyền thoại Đại Việt, thật đáng tự hào!'],
+    disciple: ['Ngũ Đại Huyền Thoại tụ hội luận võ, cả đời luyện võ hiếm khi được chứng kiến!', 'Đệ tử mới nhập môn đứa nào cũng muốn học cách đánh thực chiến của Trần Phong.'],
+    ferryman: ['Sông Hồng nay lại đông thuyền buôn hát đối, không còn tiếng vó ngựa ngoài bờ nữa rồi!', 'Mời đại hiệp lên đò ngắm gió sông, chuyến này lão không lấy một xu bạc!'],
+  },
+};
+
+const REP_BARKS = {
+  righteous: {
+    villager: ['Kìa, chẳng phải bậc hiệp nghĩa Trần Phong đó sao! Bà con quý mến lắm!', 'Có Trần đại hiệp ở gần, người dân chúng tôi ngủ ngon hẳn.'],
+    merchant: ['Trần đại hiệp ghé qua là vinh hạnh cho cả dãy phố này!', 'Tiếng lành của đại hiệp đồn xa khắp chín phương rồi.'],
+    guard: ['Chào đại hiệp! Danh tiếng chính nghĩa của ngài anh em trong đội ai cũng kính phục.', 'Có ngài hỗ trợ giữ an ninh, chúng tôi nhẹ gánh đi nhiều lắm.'],
+    disciple: ['Gặp đúng bậc tiền bối chính đạo rồi, xin được chỉ giáo đôi chiêu!', 'Người trong võ lâm ai cũng nể khí tiết quang minh của Trần Phong.'],
+    ferryman: ['Đại hiệp đi đâu cứ gọi một tiếng, bến đò này luôn dành chỗ tốt nhất cho ngài!'],
+  },
+  neutral: {
+    villager: ['Chàng trai kia nhìn bước đi vững chãi thật, chắc là người luyện võ lâu năm.', 'Đi đường xa nhớ nghỉ chân uống bát nước chè cho đỡ mệt nhé.'],
+    merchant: ['Lãng khách phương xa à? Cần mua trang bị hay tin tức gì cứ hỏi ta.'],
+    guard: ['Bước chân gọn gàng, ánh mắt tỉnh táo — người này không phải tay vừa đâu.'],
+    disciple: ['Phong thái thực dụng, không hoa mỹ nhưng nhìn là biết rất khó đối phó.'],
+    ferryman: ['Khách qua sông cứ ngồi vững, gió chiều nay thổi hơi mạnh đấy.'],
+  },
+  ruthless: {
+    villager: ['Suỵt... nói nhỏ thôi, vị kia nghe nói ra tay dứt khoát lạnh lùng lắm...', 'Tránh đường chút đi, khí thế của vị kiếm khách kia khiến người ta rờn rợn...'],
+    merchant: ['À... chào vị khách quý! Cần gì cứ bảo, tôi tuyệt đối không dám nói thách nửa lời!', 'Nghe đồn kẻ nào cản đường vị này đều chẳng có kết cục tốt đẹp...'],
+    guard: ['Đứng nghiêm! Vị kia là cao thủ cô độc tiếng tăm lừng lẫy, đừng gây chuyện vô cớ.', 'Ra tay không nương tình, nhưng ít ra chưa từng hại dân lành.'],
+    disciple: ['Sát khí nặng quá... cách đánh của Trần Phong đúng là sinh tử chỉ trong gang tấc.', 'Dù hơi đáng sợ, nhưng gặp kẻ ác thì phải có người cứng tay như vậy mới trị được.'],
+    ferryman: ['Vị đại hiệp muốn qua bến ngay chứ? Tôi nhổ sào liền đây, không dám chậm trễ!'],
+  },
+};
+
+function buildEraDialogue(npc, role, era) {
+  const n = npc.name;
+  const map = {
+    era1: {
+      villager: [
+        [n, 'Này chàng trai, trông bộ đồ với cái bật lửa đồng trên tay cậu lạ lắm nha. Mới từ phương xa lạc tới trấn này à?'],
+        ['Trần Phong', 'Cũng coi như đi lạc đường một chuyến dài. Ở đây có tin gì đáng chú ý về Ngũ Viện không?'],
+        [n, 'Ngũ Viện sắp mở khảo hạch rồi, người từ khắp nơi đổ về đông lắm. Cậu có võ nghệ thì nhớ giữ sức, đừng đụng độ đám thu tô ngoài cổng chợ.'],
+      ],
+      guard: [
+        [n, 'Người mới tới trấn à? Mấy hôm nay khách giang hồ kéo về dự khảo lực đông lắm, đi lại nhớ tránh gây gổ.'],
+        ['Trần Phong', 'Yên tâm, tôi không thích kiếm chuyện — trừ khi có kẻ tự chắn đường trước.'],
+        [n, 'Ha, nghe khẩu khí cũng cứng đấy. Giữ cái đầu lạnh là sống khỏe ở chốn này.'],
+      ],
+      merchant: [
+        [n, 'Khách lạ muốn mua ít lương khô hay đồ hộ thân không? Đường lên núi dạo này nhiều kẻ chặn xin tiền lắm đấy.'],
+        ['Trần Phong', 'Cảm ơn đã nhắc. Khi nào dư bạc tôi sẽ ghé xem hàng.'],
+      ],
+      disciple: [
+        [n, 'Nghe nói có người ngoài viện chỉ dùng quyền cước tay không mà đánh bật đám côn đồ ở Quán Rồng Lửa — là huynh đài đấy à?'],
+        ['Trần Phong', 'Đòn cơ bản thôi, ra tay nhanh gọn trước khi đối thủ kịp rút vũ khí là được.'],
+        [n, 'Đánh thực chiến gọn thật đấy! Kỳ khảo lực tới chắc sẽ náo nhiệt lắm đây.'],
+      ],
+      ferryman: [
+        [n, 'Cậu trẻ định qua sông à? Dạo này ngoài bến hay có mấy gã mặt mũi bặm trợn đứng thu tiền bến bãi vô cớ lắm.'],
+        ['Trần Phong', 'Nếu chúng thu đúng luật thì không sao, còn ép dân thì sớm muộn cũng có người dọn dẹp thôi.'],
+      ],
+    },
+    era2: {
+      villager: [
+        [n, 'Ơ, Trần đại hiệp! Cả xóm này đang cảm ơn vụ ngài phá sổ thu tô ở bến Chương Dương đấy. Mấy hôm nay bọn Vạn Lợi hết dám quấy nhiễu rồi!'],
+        ['Trần Phong', 'Chúng chỉ tạm rút thôi, chưa xong hẳn đâu. Bà con buổi tối vẫn nên đóng cửa sớm.'],
+        [n, 'Vâng, bà con nhớ kỹ lời ngài dặn. Ngài đi đường nhớ cẩn thận đám áo đen lảng vảng ban đêm nhé!'],
+      ],
+      guard: [
+        [n, 'Trần Phong! Nghe tin đội của cậu vừa chặn đứng toán phục kích ngoài cửa thành. Bọn Hắc Ảnh đó ra tay độc lắm, không ai bị thương nặng chứ?'],
+        ['Trần Phong', 'Trầy xước chút đỉnh thôi. Đội tuần tra các anh cũng để ý mấy ngõ tối quanh kho hàng nhé.'],
+        [n, 'Rõ! Có cậu phối hợp phía ngoài, chúng tôi cũng đỡ lo bị đánh úp.'],
+      ],
+      merchant: [
+        [n, 'Nói nhỏ với đại hiệp nhé — từ khi cậu đánh sập mấy trạm gác lậu của Vạn Lợi, thương nhân nhỏ như chúng tôi mới dám chở hàng qua sông đấy!'],
+        ['Trần Phong', 'Buôn bán sòng phẳng mới bền. Nếu thấy dấu vết hàng cấm của chúng, cứ báo cho tôi biết.'],
+      ],
+      disciple: [
+        [n, 'Trần sư huynh! Trong viện ai cũng nhắc chuyện huynh phá vòng vây của Hắc Ảnh Minh. Chiêu phản đòn của huynh lợi hại thật!'],
+        ['Trần Phong', 'Đừng ham đánh đẹp mắt, gặp thích khách thì che sườn và khóa tay chúng trước là sống.'],
+      ],
+      ferryman: [
+        [n, 'Trần đại hiệp đấy à! Hôm trước mấy tên tay sai Vạn Lợi vừa thấy bóng thuyền của ngài là chuồn thẳng một mạch.'],
+        ['Trần Phong', 'Chạy được hôm nay chứ không chạy mãi được đâu. Lão chèo đò cũng chú ý an toàn nhé.'],
+      ],
+    },
+    era3: {
+      villager: [
+        [n, 'Trời ơi, đúng là Trần Phong rồi! Nghe người đi chợ kể ngài một tay vạch mặt Trịnh Nghiêm ngay giữa Đại Hội Võ Lâm, nghe mà sướng rơn!'],
+        ['Trần Phong', 'Không phải một mình tôi đâu, có anh em đồng hành giữ lưng cả đấy.'],
+        [n, 'Dù sao cũng nhờ có ngài mà bọn gian tà không che mắt được thiên hạ nữa!'],
+      ],
+      guard: [
+        [n, 'Sau trận trên đèo Hải Vân và Đại Hội, tên tuổi Trần đại hiệp giờ lính tráng chốt nào cũng biết. Tàn quân địch nghe tới là mất nửa vía!'],
+        ['Trần Phong', 'Đừng chủ quan. Đám bị dồn vào đường cùng thường cắn trộm rất rát.'],
+      ],
+      merchant: [
+        [n, 'Đường đèo Hải Vân vừa yên trở lại là đoàn xe của tôi chạy ngay. Mạng lưới độc quyền của Trịnh Nghiêm tan rã rồi, bà con buôn bán dễ thở hẳn!'],
+        ['Trần Phong', 'Hàng hóa lưu thông được là tốt rồi. Đi qua đèo vẫn nên thuê thêm hộ tiêu phòng bất trắc.'],
+      ],
+      disciple: [
+        [n, 'Sư huynh! Nghe kể trận phá Huyết Sát trên đèo Hải Vân khốc liệt lắm, huynh đối phó với chiêu đánh lan của chúng kiểu gì vậy?'],
+        ['Trần Phong', 'Thấy chúng tụ lực thì lập tức tung đòn choáng ngắt nhịp. Để chúng ra hết chiêu là cả đội trả giá ngay.'],
+      ],
+      ferryman: [
+        [n, 'Từ Bắc vào Nam khách đi đò ai cũng bàn chuyện Đại Hội Võ Lâm. Không ngờ cậu trai năm nào mới ghé bến giờ đã làm chấn động cả giang hồ!'],
+        ['Trần Phong', 'Tôi vẫn chỉ muốn làm xong việc rồi sống yên ổn thôi, bác lái đò ạ.'],
+      ],
+    },
+    era4: {
+      villager: [
+        [n, 'Trần đại hiệp! Dân làng tôi vừa gom được mấy gánh gạo và thảo dược gửi lên Chi Lăng. Ngài ra tiền tuyến nhớ giữ mạng trở về nhé!'],
+        ['Trần Phong', 'Bà con yên tâm. Chừng nào chúng tôi còn đứng ở cửa ải, thiết kỵ phương Bắc không bước qua nổi nửa bước.'],
+      ],
+      guard: [
+        [n, 'Báo cáo đại hiệp! Thiết kỵ của Cao Lệ đang áp sát sườn đồi, nhưng anh em chốt này không ai lùi bước. Chỉ chờ hiệu lệnh phản công thôi!'],
+        ['Trần Phong', 'Giữ chặt trận tuyến, đừng ham đuổi sâu vào rừng sương. Tôi sẽ đánh thẳng vào mũi chủ lực của chúng.'],
+      ],
+      merchant: [
+        [n, 'Giờ này chẳng ai nghĩ chuyện lời lãi nữa rồi đại hiệp ạ. Xe của tôi đang chở tên gỗ và thuốc cầm máu lên ải, miễn quân ta thắng trận!'],
+        ['Trần Phong', 'Hậu cần vững thì tiền tuyến mới trụ nổi. Cảm ơn mọi người rất nhiều.'],
+      ],
+      disciple: [
+        [n, 'Năm viện đều đã tập kết quanh biên ải theo lời hiệu triệu. Được kề vai chiến đấu cùng Trần Phong trong trận này, chết cũng không hối!'],
+        ['Trần Phong', 'Đừng nói chuyện chết vội. Phối hợp giữ đội hình cho chặt để tất cả cùng sống mà về ăn mừng!'],
+      ],
+      ferryman: [
+        [n, 'Đêm nay tôi chở thêm ba chuyến lương thảo qua bến. Ngài cứ yên tâm đánh ở phía trước, đường sông phía sau để đám lái đò già này lo!'],
+        ['Trần Phong', 'Đa tạ lão bá! Xong chiến dịch này tôi nhất định mời bác một chén rượu ngon.'],
+      ],
+    },
+    era5: {
+      villager: [
+        [n, 'Trần đại hiệp về thăm trấn đấy à! Từ ngày biên ải thái bình, bọn trẻ con trong làng tối nào cũng đòi nghe kể chuyện ngài phá trận Chi Lăng.'],
+        ['Trần Phong', 'Chắc chúng kể phóng đại lên nhiều lắm rồi. Thấy làng xóm yên bình thế này là đủ đáng công rồi.'],
+      ],
+      guard: [
+        [n, 'Kính chào đại hiệp! Đường biên nay đã yên tiếng binh đao, nhưng anh em vẫn giữ kỷ luật tuần tra đúng như thời chiến dịch.'],
+        ['Trần Phong', 'Tốt lắm. Thái bình càng phải giữ vững cảnh giác để không kẻ nào dám dòm ngó nữa.'],
+      ],
+      merchant: [
+        [n, 'Chợ búa nay tấp nập gấp đôi ngày xưa rồi đại hiệp! Hôm nay ngài cần mua gì tôi xin biếu không, coi như chút lòng thành của thương nhân đất Việt.'],
+        ['Trần Phong', 'Bác cứ giữ nguyên giá cho công bằng, tôi mua bán sòng phẳng quen rồi.'],
+      ],
+      disciple: [
+        [n, 'Tiền bối Trần Phong! Nghe tin Ngũ Đại Huyền Thoại đang luận võ trên đỉnh núi, đệ tử đời sau chúng tôi ai cũng ngưỡng mộ hành trình của ngài!'],
+        ['Trần Phong', 'Võ học không có điểm dừng đâu. Cứ luyện chắc căn cơ mỗi ngày, rồi các cậu cũng sẽ vượt qua thôi.'],
+      ],
+      ferryman: [
+        [n, 'Gió sông hôm nay mát quá, đại hiệp nhỉ? Nhớ hồi mới gặp ngài còn là chàng trai lạ mặt, nay đã thành huyền thoại của cả Đại Việt rồi!'],
+        ['Trần Phong', 'Đi một vòng lớn thế này, cuối cùng điều quý nhất vẫn là nhìn thấy mọi người bình an.'],
+      ],
+    },
+  };
+  return map[era]?.[role] || map[era]?.villager;
+}
+
+function buildReputationDialogue(npc, role, repTier, title) {
+  const n = npc.name;
+  const rankLabel = title || 'Hiệp Khách Giang Hồ';
+  if (repTier === 'righteous') {
+    if (role === 'guard') {
+      return [
+        [n, `Kính chào "${rankLabel}" Trần Phong! Chuyện ngài xả thân bảo vệ dân lành đã truyền khắp các chốt gác.`],
+        ['Trần Phong', 'Việc cần làm thì làm thôi, anh em gác chốt ngày đêm cũng vất vả chẳng kém.'],
+        [n, 'Ngài khiêm tốn quá! Nếu cần tin tức hay tiếp viện quanh vùng này, cứ báo anh em một tiếng.'],
+      ];
+    }
+    return [
+      [n, `Ôi, chẳng phải "${rankLabel}" Trần Phong trong lời đồn đây sao! Người dân vùng này ai nhắc tới ngài cũng chắp tay cảm kích.`],
+      ['Trần Phong', 'Mọi người gọi quá lời rồi, tôi chỉ không chịu được cảnh kẻ mạnh bắt nạt người yếu thôi.'],
+      [n, 'Có người như ngài đi trên giang hồ, dân đen chúng tôi mới thấy ấm lòng!'],
+    ];
+  }
+  if (repTier === 'ruthless') {
+    if (role === 'guard') {
+      return [
+        [n, `Là... "${rankLabel}" Trần Phong. Nghe nói kẻ nào cản đường ngài đều bị hạ gục không kịp trở tay.`],
+        ['Trần Phong', 'Tôi chỉ giải quyết nhanh gọn để đỡ rắc rối về sau. Không đụng tới tôi thì cứ yên tâm làm nhiệm vụ.'],
+        [n, 'Hiểu rồi... Dù cách làm của ngài hơi lạnh lùng, nhưng bọn cướp quanh đây nghe tên ngài cũng tự khắc rút lui.'],
+      ];
+    }
+    return [
+      [n, `Dạ... chào "${rankLabel}"! Người ta đồn khí thế của ngài sắc như dao, kẻ xấu vừa thấy đã run cầm cập...`],
+      ['Trần Phong', 'Đừng ngại, tôi chỉ nặng tay với kẻ cầm vũ khí nhắm vào mình thôi. Bà con cứ làm ăn bình thường.'],
+      [n, 'Nghe ngài nói vậy tôi cũng yên tâm phần nào. Chúc ngài thượng lộ bình an!'],
+    ];
+  }
+  return [
+    [n, `Trông bước chân gọn gàng thế kia, hẳn là vị "${rankLabel}" đang được đồn đại gần đây?`],
+    ['Trần Phong', 'Danh xưng chỉ là người ngoài đặt thôi. Đường còn dài, cứ đi rồi tính tiếp.'],
+    [n, 'Tính cách thực tế lắm! Trên giang hồ này người biết giữ cái đầu tỉnh táo như cậu mới đi được xa.'],
+  ];
+}
+
+export function getAmbientBarks(npc, ctx = {}) {
+  const era = getStoryEra(ctx.chapter);
+  const rep = getReputationTier(ctx.karma);
+  const role = inferAmbientRole(npc);
+  const base = Array.isArray(npc?.barks) ? npc.barks : [];
+  const eraPool = ERA_BARKS[era]?.[role] || [];
+  const repPool = REP_BARKS[rep]?.[role] || [];
+  // Prioritize story-era & reputation barks so the world visibly evolves, while keeping local flavor
+  return [...eraPool, ...repPool, ...base];
+}
+
+export function getAmbientDialogue(npc, ctx = {}, idx = 0) {
+  const era = getStoryEra(ctx.chapter);
+  const rep = getReputationTier(ctx.karma);
+  const role = inferAmbientRole(npc);
+  const localPool = Array.isArray(npc?.dialogues) && npc.dialogues.length
+    ? npc.dialogues
+    : [[[npc?.name || 'Người qua đường', 'Chúc đại hiệp thượng lộ bình an!']]];
+
+  const eraDlg = buildEraDialogue(npc, role, era);
+  const repDlg = buildReputationDialogue(npc, role, rep, ctx.karmaTitle);
+  const combined = [eraDlg, repDlg, ...localPool].filter(Boolean);
+  return combined[Math.abs(Number(idx) || 0) % combined.length];
+}

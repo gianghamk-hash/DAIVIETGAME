@@ -33,7 +33,8 @@ import {
 } from './data/sideActivities.js';
 import { AudioEngine } from './engine/AudioEngine.js';
 import { OverworldEngine } from './engine/OverworldEngine.js';
-import { BattleEngine, HOME_COLS, GRID_ROWS } from './engine/BattleEngine.js';
+import { BattleEngine, HOME_COLS, GRID_ROWS, storyEnemyLevel } from './engine/BattleEngine.js';
+import { getAmbientDialogue } from './data/AmbientNpcData.js';
 import {
   pickPartyBanter, getPairAffinity, addPairAffinity,
   getAffinityTier, getCharacterProfile,
@@ -41,7 +42,7 @@ import {
 import { getChapterCutsceneByQuest } from './data/ChapterCutscenesData.js';
 import { getCompanionStory } from './data/CompanionStoriesData.js';
 
-const APP_VERSION = '2.24.0';
+const APP_VERSION = '2.25.0';
 const SAVE_KEY = 'daivietgame_save_v1';
 const CINEMATIC_EP_IDS = new Set(['D01H01', 'D01H04', 'D01H06', 'D01H10', 'D01H12', 'D01H14', 'D01H17', 'D01H19', 'D06H18', 'D10H19', 'D15H19', 'D20H19', 'D23H14', 'D28H08']);
 
@@ -372,6 +373,14 @@ function syncHud() {
   const prog = computeHeroProgression(save);
   hudLv.textContent = `Cấp ${save.level}${prog.availPoints > 0 ? ` · ${prog.availPoints}Đ` : ''}`;
   hudSilver.textContent = `${save.silver} Bạc`;
+  if (overworld?.setWorldContext) {
+    overworld.setWorldContext({
+      chapter: Math.max(getMaxChapterReached(save), currentEpisode()?.chapter || 1),
+      karma: save.karma || 0,
+      karmaTitle: karmaTitle(save.karma || 0),
+      level: save.level || 1,
+    });
+  }
   const ep = currentEpisode();
   if (ep) {
     const hasAmbush = Boolean(overworld?.director?.triggerZone && !overworld.director.triggerZone.fired);
@@ -777,11 +786,14 @@ const overworld = new OverworldEngine(el('world-canvas'), audio, {
   },
   onInteractAmbientNpc: (npc) => {
     if (!npc || activeDialogue || !battleOverlay.hidden) return;
-    const pool = Array.isArray(npc.dialogues) && npc.dialogues.length
-      ? npc.dialogues
-      : [[[npc.name, 'Trời hôm nay đẹp quá, chúc đại hiệp thượng lộ bình an!']]];
-    const lines = pool[npc.dialogueIdx % pool.length];
-    npc.dialogueIdx = (npc.dialogueIdx + 1) % pool.length;
+    const ctx = {
+      chapter: Math.max(getMaxChapterReached(save), currentEpisode()?.chapter || 1),
+      karma: save.karma || 0,
+      karmaTitle: karmaTitle(save.karma || 0),
+      level: save.level || 1,
+    };
+    const lines = getAmbientDialogue(npc, ctx, npc.dialogueIdx || 0);
+    npc.dialogueIdx = (npc.dialogueIdx || 0) + 1;
     openDialogue(lines, () => {}, 'Tạm biệt', false, null);
   },
   onInteractNpc: (npc) => {
@@ -2001,7 +2013,8 @@ function openDrawer(tab) {
         btn.disabled = true;
         row.appendChild(btn);
       } else {
-        row.innerHTML = `<div><h3>${boss.name}${slain ? ' [Đã hạ]' : ''}</h3><p>${boss.tier} · Thưởng: +${boss.silver} Bạc, +${boss.xp} KN<br/>${boss.desc}</p></div>`;
+        const bossLv = storyEnemyLevel(reqCh, 15, true, true);
+        row.innerHTML = `<div><h3>${boss.name} · Cấp ${bossLv}${slain ? ' [Đã hạ]' : ''}</h3><p>${boss.tier} · Địch Cấp ${bossLv}–${Math.min(30, bossLv + 1)} · Thưởng: +${boss.silver} Bạc, +${boss.xp} KN<br/>${boss.desc}</p></div>`;
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'jump-btn cinematic';

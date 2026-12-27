@@ -86,10 +86,20 @@ function parseChapterNumber(epId, regionId) {
   return 1;
 }
 
-// Fixed chapter-anchored enemy level (matches game gốc EncounterFactory — leveling up ALWAYS rewards the player)
-function chapterEnemyLevel(chapter) {
+function parseEpisodeNumber(epId) {
+  if (typeof epId !== 'string') return 1;
+  const m = epId.match(/H(\d{1,2})/i);
+  return m ? Math.max(1, Number(m[1])) : 1;
+}
+
+// Story-synchronized enemy level (scales smoothly by Chapter + Episode + Boss tier, never rubber-bands to heroLevel)
+export function storyEnemyLevel(chapter, epNum = 1, isBoss = false, isWeeklyBoss = false) {
   const ch = Math.max(1, Math.min(28, Number(chapter) || 1));
-  return Math.max(1, Math.min(30, Math.round(1 + (ch - 1) * 1.04)));
+  let lv = Math.round(1 + (ch - 1) * 1.04);
+  if (epNum >= 12) lv += 1;
+  if (isWeeklyBoss) lv += 1;
+  else if (isBoss && ch >= 2) lv += 1;
+  return Math.max(1, Math.min(30, lv));
 }
 
 function hashSeed(str) {
@@ -343,10 +353,11 @@ function resolveBossDirectorId(e, chapter, epId = '') {
   return chapter >= 14 ? 'trinh_nghiem' : (chapter >= 6 ? 'doc_le' : 'doi_truong');
 }
 
-function buildAuthenticEnemy(e, index, chapter, isWeeklyBoss, isMazeBattle, isBossPack, homeCount = 2, enemyCount = 2, quest = null) {
+function buildAuthenticEnemy(e, index, chapter, epNum, isWeeklyBoss, isMazeBattle, isBossPack, homeCount = 2, enemyCount = 2, quest = null) {
   const mapped = ENEMY_IDENTITY_MAP[e.sprite] || { actorId: 'tay_sai', template: 'companion_01', factionId: 'van_loi' };
   const templateId = COMPANIONS_BY_ID[e.templateId] ? e.templateId : mapped.template;
-  const enemyLevel = chapterEnemyLevel(chapter);
+  const isThisBoss = Boolean(e.isBoss || (isWeeklyBoss && index === 0));
+  const enemyLevel = storyEnemyLevel(chapter, epNum, isThisBoss, isWeeklyBoss);
   const unit = new Companion(templateId, {
     id: `enemy_${index}`,
     team: 'enemy',
@@ -446,6 +457,7 @@ export class BattleEngine {
 
     const lv = Math.max(1, Number(heroLevel) || 1);
     const chapter = parseChapterNumber(epId, squadExtra?.regionId);
+    const epNum = parseEpisodeNumber(epId);
     const quest = epId ? DAI_VIET_BY_ID[epId] : null;
     const prog = squadExtra?.prog || null;
     const sectId = prog?.sect || 'CaiBang';
@@ -518,6 +530,7 @@ export class BattleEngine {
         e,
         idx,
         chapter,
+        epNum,
         Boolean(squadExtra?.isWeeklyBoss),
         Boolean(squadExtra?.isMazeBattle),
         isBossPack,
@@ -608,7 +621,10 @@ export class BattleEngine {
     }
 
     combat.start();
-    this._setLog(`Khai chiến! ${combat.encounterName}`);
+    const minELv = Math.min(...enemyUnits.map((u) => u.level || 1));
+    const maxELv = Math.max(...enemyUnits.map((u) => u.level || 1));
+    const lvTag = minELv === maxELv ? `Cấp ${minELv}` : `Cấp ${minELv}–${maxELv}`;
+    this._setLog(`Khai chiến! ${combat.encounterName} · Địch ${lvTag}`);
     this.syncButtons();
   }
 

@@ -957,10 +957,12 @@ export class BattleRenderer {
           ctx.fillStyle='#ffe4ae';ctx.fillText(intent.short,p.x+(indicator?50:0),top-(indicator?16:7),indicator?44:140);
         }
       }
-      if (unit.team === 'enemy' && unit.factionId && !unit.isObject) {
-        const fac = unit.faction ?? getEnemyFaction(unit.factionId);
+      if (unit.team === 'enemy' && !unit.isObject) {
+        const fac = unit.faction ?? (unit.factionId ? getEnemyFaction(unit.factionId) : { shortTag: 'Địch', dark: '#1c1816', primary: '#c89b55', accent: '#f3d08a', emblem: '' });
         const roleTag = enemyRoleShortTag(unit);
-        const tag = roleTag ? `${fac.shortTag} · ${roleTag}` : fac.shortTag;
+        const lvNum = Math.max(1, Math.round(unit.level || 1));
+        const lvPrefix = unit.isBoss ? `BOSS Lv.${lvNum}` : `Lv.${lvNum}`;
+        const tag = roleTag ? `${lvPrefix} · ${fac.shortTag} · ${roleTag}` : `${lvPrefix} · ${fac.shortTag}`;
         ctx.save();
         ctx.font = '700 9px system-ui, sans-serif';
         const tw = ctx.measureText(tag).width;
