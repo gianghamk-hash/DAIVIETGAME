@@ -359,13 +359,14 @@ export function resolveEncounterBossRule(epId, battlePack, regionId = null, isWe
   const enemies = Array.isArray(battlePack?.enemies) ? battlePack.enemies : [];
   const lead = enemies.find((e) => e.isBoss) || enemies[0];
   if (isWeeklyBoss) return resolveBossDirectorId(lead, chapter, epId);
+  if (epId === 'D01H19') return 'do_mau';
   return bossSkin(chapter);
 }
 
 function buildAuthenticEnemy(e, index, chapter, epNum, isWeeklyBoss, isMazeBattle, isBossPack, homeCount = 2, enemyCount = 2, quest = null) {
   const mapped = ENEMY_IDENTITY_MAP[e.sprite] || { actorId: 'tay_sai', template: 'companion_01', factionId: 'van_loi' };
   const templateId = COMPANIONS_BY_ID[e.templateId] ? e.templateId : mapped.template;
-  const isThisBoss = Boolean(e.isBoss || (isWeeklyBoss && index === 0));
+  const isThisBoss = Boolean(e.isBoss || (isWeeklyBoss && index === 0) || /\(boss\)|boss|đầu lĩnh/i.test(e.name || ''));
   const enemyLevel = storyEnemyLevel(chapter, epNum, isThisBoss, isWeeklyBoss);
   const unit = new Companion(templateId, {
     id: `enemy_${index}`,
@@ -389,7 +390,7 @@ function buildAuthenticEnemy(e, index, chapter, epNum, isWeeklyBoss, isMazeBattl
 
   unit.canon = 'dai-viet';
   unit.name = e.name || unit.name;
-  unit.isBoss = Boolean(e.isBoss || (isWeeklyBoss && index === 0));
+  unit.isBoss = isThisBoss;
   if (mapped.factionId) unit.factionId = mapped.factionId;
 
   // Ensure every enemy resolves to a real animated fighter sprite & balanced kit
@@ -402,15 +403,16 @@ function buildAuthenticEnemy(e, index, chapter, epNum, isWeeklyBoss, isMazeBattl
     unit.storyActorId = 'tay_sai';
   }
 
-  // Apply game gốc's 4-unit power budget before strengthenEnemy & CombatEngine's modeEnemyMultiplier
-  const budget = (chapter <= 2 || isBossPack)
+  // Apply game gốc's 4-unit power budget to minions; Boss units keep commanding Boss stats
+  const minionBudget = (chapter <= 2 || isBossPack)
     ? Math.min(1, 4 / Math.max(1, enemyCount))
     : Math.min(1, 4.2 / Math.max(1, enemyCount));
-  // Protect early 2-3 unit starting party (Ch.1-Ch.2) without distorting late game
-  const earlyPartyMul = homeCount <= 2 ? 0.68 : homeCount === 3 ? 0.84 : 1.0;
-  // Normalize base curve so modeEnemyMultiplier (1.09x -> 3.45x) is the single authoritative difficulty scalar
-  const baseHpScale = unit.isBoss ? (isWeeklyBoss ? 0.98 : 0.86) : 0.56;
-  const baseAtkScale = unit.isBoss ? (isWeeklyBoss ? 0.72 : 0.64) : 0.48;
+  const budget = unit.isBoss ? Math.max(0.85, minionBudget) : minionBudget;
+  // Protect early 2-3 unit starting party, and keep Ch.1-2 bosses challenging even vs full 5-6 unit squads
+  const earlyPartyMul = homeCount <= 2 ? 0.70 : homeCount === 3 ? 0.84 : (chapter <= 2 && isBossPack && homeCount >= 5 ? 1.38 : 1.0);
+  // Bosses always have commanding HP & ATK over minions while preserving Ch.3-28 balance
+  const baseHpScale = unit.isBoss ? (isWeeklyBoss ? 1.12 : (chapter <= 2 ? 1.34 : 1.02)) : 0.56;
+  const baseAtkScale = unit.isBoss ? (isWeeklyBoss ? 0.80 : (chapter <= 2 ? 0.84 : 0.72)) : 0.48;
   const mazeMul = isMazeBattle ? 1.08 : 1.0;
 
   unit.stats.maxHp = Math.max(95, Math.round(unit.stats.maxHp * baseHpScale * budget * earlyPartyMul * mazeMul));
@@ -509,10 +511,16 @@ export class BattleEngine {
 
     const isBossPack = Boolean(
       squadExtra?.isWeeklyBoss ||
-      baseEnemies.some((e) => e.isBoss) ||
+      pack?.boss ||
+      baseEnemies.some((e) => e.isBoss || /\(boss\)/i.test(e.name || '')) ||
       quest?.boss ||
       quest?.kind === 'boss'
     );
+    // Ensure the authored Boss unit is at index 0 so bossSequence Wave 3 inherits its real stats & name
+    const bossIdx = baseEnemies.findIndex((e) => e.isBoss || /\(boss\)/i.test(e.name || ''));
+    const orderedBase = bossIdx > 0
+      ? [baseEnemies[bossIdx], ...baseEnemies.slice(0, bossIdx), ...baseEnemies.slice(bossIdx + 1)]
+      : baseEnemies;
     const waveCounts = isBossPack ? storyWaveCounts(epId, battleSeed, chapter) : null;
     const targetCount = isBossPack
       ? Math.max(baseEnemies.length, waveCounts[0])
@@ -520,10 +528,10 @@ export class BattleEngine {
 
     const expandedEnemies = [];
     for (let i = 0; i < targetCount; i++) {
-      if (i < baseEnemies.length) {
-        expandedEnemies.push(baseEnemies[i]);
+      if (i < orderedBase.length) {
+        expandedEnemies.push(orderedBase[i]);
       } else {
-        const tpl = baseEnemies[baseEnemies.length - 1];
+        const tpl = orderedBase[orderedBase.length - 1];
         expandedEnemies.push({
           ...tpl,
           isBoss: false,
@@ -557,9 +565,12 @@ export class BattleEngine {
     const isBossFight = isBossPack || enemyUnits.some((u) => u.isBoss);
     const bossSeqOpts = { normalizeWaveSize: true, waveCounts };
     if (squadExtra?.isWeeklyBoss) {
-      const lead = baseEnemies[0];
+      const lead = orderedBase[0];
       bossSeqOpts.skin = resolveBossDirectorId(lead, chapter, epId);
       bossSeqOpts.title = lead?.name || pack?.title || 'Boss Tuần';
+    } else if (epId === 'D01H19') {
+      bossSeqOpts.skin = 'do_mau';
+      bossSeqOpts.title = 'Đầu Lĩnh Hà Lập · Vạn Lợi';
     }
     const nextBossWave = isBossFight
       ? bossSequence(enemyUnits, chapter, bossSeqOpts)
