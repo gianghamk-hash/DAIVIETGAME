@@ -31,6 +31,12 @@ import {
   WEEKLY_BOSSES, buildWeeklyBossPack,
   ACHIEVEMENTS,
 } from './data/sideActivities.js';
+import {
+  BOUNTY_CONTRACTS,
+  VILLAGER_QUESTS,
+  buildBountyEpisode,
+  buildVillagerQuestEpisode,
+} from './data/bountyBoardData.js';
 import { AudioEngine } from './engine/AudioEngine.js';
 import { OverworldEngine } from './engine/OverworldEngine.js';
 import { BattleEngine, HOME_COLS, GRID_ROWS, storyEnemyLevel, parseChapterNumber, parseEpisodeNumber, resolveEncounterBossRule } from './engine/BattleEngine.js';
@@ -43,7 +49,7 @@ import {
 import { getChapterCutsceneByQuest } from './data/ChapterCutscenesData.js';
 import { getCompanionStory } from './data/CompanionStoriesData.js';
 
-const APP_VERSION = '2.26.3';
+const APP_VERSION = '2.27.0';
 const SAVE_KEY = 'daivietgame_save_v1';
 const CINEMATIC_EP_IDS = new Set(['D01H01', 'D01H04', 'D01H06', 'D01H10', 'D01H12', 'D01H14', 'D01H17', 'D01H19', 'D06H18', 'D10H19', 'D15H19', 'D20H19', 'D23H14', 'D28H08']);
 
@@ -151,6 +157,9 @@ function defaultSideStats() {
     gachaSpins: 0,
     mazeClears: 0,
     bossKills: [],
+    bountyKills: 0,
+    bountyCleared: [],
+    villagerQuestsDone: [],
     claimedAch: [],
   };
 }
@@ -422,6 +431,56 @@ function grantRewards(silver, xp, label) {
 }
 
 function completeEpisode(ep) {
+  if (ep.isBounty) {
+    save.sideStats.bountyKills = (save.sideStats.bountyKills || 0) + 1;
+    if (!Array.isArray(save.sideStats.bountyCleared)) save.sideStats.bountyCleared = [];
+    if (ep.bountyId && !save.sideStats.bountyCleared.includes(ep.bountyId)) {
+      save.sideStats.bountyCleared.push(ep.bountyId);
+    }
+    save.karma = (save.karma || 0) + (ep.karma || 3);
+    const drop = rollBonusGearDrop(save, ep.gearChance || 0.35);
+    let shardNote = '';
+    const recComps = save.recruited.filter((id) => id !== 'kha_van');
+    if (ep.shards > 0 && recComps.length) {
+      const pickId = recComps[Math.floor(Math.random() * recComps.length)];
+      save.compShards[pickId] = (save.compShards[pickId] || 0) + ep.shards;
+      const cname = COMPANIONS.find((c) => c.id === pickId)?.name || 'Đồng hành';
+      shardNote = ` & +${ep.shards} Mảnh ${cname}`;
+    }
+    grantRewards(
+      ep.silver,
+      ep.xp,
+      `Hoàn thành ${ep.title} (+${ep.karma || 3} Danh vọng)${drop ? ` · Rơi [${drop.name}]` : ''}${shardNote}`
+    );
+    return;
+  }
+  if (ep.isVillagerQuest) {
+    if (!Array.isArray(save.sideStats.villagerQuestsDone)) save.sideStats.villagerQuestsDone = [];
+    const firstTime = Boolean(ep.villagerQuestId && !save.sideStats.villagerQuestsDone.includes(ep.villagerQuestId));
+    if (firstTime) save.sideStats.villagerQuestsDone.push(ep.villagerQuestId);
+    save.karma = (save.karma || 0) + (ep.karma || 8);
+    const activeIds = ['hero', 'kha_van', ...(save.battleSquad || []).slice(0, 4)];
+    if (ep.affinityBonus > 0) {
+      for (let i = 1; i < activeIds.length; i++) {
+        addPairAffinity(save, 'hero', activeIds[i], ep.affinityBonus);
+      }
+    }
+    const drop = rollBonusGearDrop(save, ep.gearChance || 0.45);
+    let shardNote = '';
+    const recComps = save.recruited.filter((id) => id !== 'kha_van');
+    if (ep.shards > 0 && recComps.length) {
+      const pickId = recComps[Math.floor(Math.random() * recComps.length)];
+      save.compShards[pickId] = (save.compShards[pickId] || 0) + ep.shards;
+      const cname = COMPANIONS.find((c) => c.id === pickId)?.name || 'Đồng hành';
+      shardNote = ` & +${ep.shards} Mảnh ${cname}`;
+    }
+    grantRewards(
+      ep.silver,
+      ep.xp,
+      `Xong ${ep.title} (+${ep.karma || 8} Danh vọng)${drop ? ` · Rơi [${drop.name}]` : ''}${shardNote}`
+    );
+    return;
+  }
   if (ep.isWeeklyBoss) {
     if (ep.bossId && !save.sideStats.bossKills.includes(ep.bossId)) {
       save.sideStats.bossKills.push(ep.bossId);
@@ -752,6 +811,7 @@ const overworld = new OverworldEngine(el('world-canvas'), audio, {
     else if (fac.action === 'view:fishing') openDrawer('fishing');
     else if (fac.action === 'view:maze') openDrawer('maze');
     else if (fac.action === 'view:weekly_boss') openDrawer('weekly_boss');
+    else if (fac.action === 'view:bounties') openDrawer('bounties');
     else openDrawer('bag');
   },
   onPortalTransition: (portal) => {
@@ -965,8 +1025,16 @@ function closeBattle(advanceStory) {
   }
   if (advanceStory && won && ep) {
     overworld.paused = false;
-    if (ep.isDungeon || ep.isWeeklyBoss || ep.isMazeBattle) {
+    if (ep.isDungeon || ep.isWeeklyBoss || ep.isMazeBattle || ep.isBounty) {
       completeEpisode(ep);
+      return;
+    }
+    if (ep.isVillagerQuest) {
+      if (ep.aftermath && ep.aftermath.length) {
+        openDialogue(ep.aftermath, () => completeEpisode(ep), 'Hoàn thành ủy thác dân làng', false, null);
+      } else {
+        completeEpisode(ep);
+      }
       return;
     }
     overworld.playPostBattle(ep.id, () => {
@@ -1621,6 +1689,19 @@ function openDrawer(tab) {
     const maxCh = getMaxChapterReached(save);
     drawerTitle.textContent = `Nhật Ký 29 Chương (Cao nhất: Ch.${maxCh})`;
 
+    const doneVq = save.sideStats?.villagerQuestsDone || [];
+    const availVq = VILLAGER_QUESTS.filter((q) => (save.unlockAllRegions || maxCh >= q.unlockChapter) && !doneVq.includes(q.id)).length;
+    const bountyBanner = document.createElement('div');
+    bountyBanner.className = 'card-row';
+    bountyBanner.innerHTML = `<div><h3>Bảng Truy Nã &amp; Ủy Thác Dân Làng</h3><p>Ủy thác mới: <strong>${availVq}</strong> · Đã săn: <strong>${save.sideStats?.bountyKills || 0}</strong> lệnh truy nã · Tăng Bạc, Danh Vọng &amp; Trang Bị</p></div>`;
+    const bountyBtn = document.createElement('button');
+    bountyBtn.type = 'button';
+    bountyBtn.className = 'jump-btn cinematic';
+    bountyBtn.textContent = 'Mở Bảng';
+    bountyBtn.addEventListener('click', () => openDrawer('bounties'));
+    bountyBanner.appendChild(bountyBtn);
+    drawerBody.appendChild(bountyBanner);
+
     const chBar = document.createElement('div');
     chBar.className = 'card-row';
     chBar.innerHTML = '<div><h3>Chọn Chương</h3><p>Chơi lại hồi cũ không làm mất tiến độ mở vùng cao nhất</p></div>';
@@ -2072,6 +2153,94 @@ function openDrawer(tab) {
         btn.addEventListener('click', () => {
           closeDrawer();
           openBattlePrep(buildWeeklyBossPack(boss, save.level));
+        });
+        row.appendChild(btn);
+      }
+      drawerBody.appendChild(row);
+    });
+  } else if (tab === 'bounties') {
+    drawerTitle.textContent = 'Bảng Truy Nã & Ủy Thác Dân Làng';
+    const maxCh = getMaxChapterReached(save);
+    const doneVq = Array.isArray(save.sideStats.villagerQuestsDone) ? save.sideStats.villagerQuestsDone : [];
+    const clearedBounties = Array.isArray(save.sideStats.bountyCleared) ? save.sideStats.bountyCleared : [];
+
+    const head = document.createElement('div');
+    head.className = 'card-row';
+    head.innerHTML = `<div><h3>Ủy thác dân làng: ${doneVq.length}/${VILLAGER_QUESTS.length} · Lệnh truy nã đã hạ: ${save.sideStats.bountyKills || 0}</h3><p>Giúp đỡ bà con các vùng và săn truy nã để tăng <strong>Danh Vọng (${karmaTitle(save.karma || 0)})</strong>, kiếm Bạc, Trang Bị và Mảnh Đồng Hành. Mở khóa dần theo cốt truyện.</p></div>`;
+    drawerBody.appendChild(head);
+
+    const vqHdr = document.createElement('div');
+    vqHdr.className = 'card-row';
+    vqHdr.style.cssText = 'background:rgba(212,168,83,0.12);border-color:rgba(212,168,83,0.35);';
+    vqHdr.innerHTML = '<div><h3>Ủy Thác Phụ Từ Dân Làng (Nhiệm Vụ 1 Lần · Có Hội Thoại)</h3><p>Nhận lời nhờ vả của dân bản địa — tăng Danh Vọng và Hữu Hảo đồng đội.</p></div>';
+    drawerBody.appendChild(vqHdr);
+
+    VILLAGER_QUESTS.forEach((vq) => {
+      const unlocked = Boolean(save.unlockAllRegions) || maxCh >= (vq.unlockChapter || 1);
+      const isDone = doneVq.includes(vq.id);
+      const row = document.createElement('div');
+      row.className = 'card-row';
+      if (!unlocked) {
+        row.innerHTML = `<div><h3>Ủy Thác Dân Làng · Chưa Khai Mở</h3><p>Hoàn thành tới <strong>Chương ${vq.unlockChapter}</strong> để mở khóa ủy thác tại vùng đất mới.</p></div>`;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'jump-btn';
+        btn.textContent = `Mở Ch.${vq.unlockChapter}`;
+        btn.disabled = true;
+        row.appendChild(btn);
+      } else {
+        const enemyLv = storyEnemyLevel(vq.chapter, 8, false, false);
+        row.innerHTML = `<div><h3>${vq.title}${isDone ? ' [Đã xong]' : ''}</h3><p><strong>${vq.giver}</strong> (${vq.location}) · Địch Cấp ${enemyLv}<br/>${vq.desc}<br/>Thưởng: +${vq.silver} Bạc, +${vq.xp} KN, +${vq.karma} Danh vọng${vq.shards ? `, +${vq.shards} Mảnh` : ''}${vq.gearChance >= 1 ? ', +1 Trang bị' : ''}</p></div>`;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = isDone ? 'jump-btn' : 'jump-btn cinematic';
+        btn.textContent = isDone ? 'Đã xong' : 'Nhận việc';
+        btn.disabled = isDone;
+        if (!isDone) {
+          btn.addEventListener('click', () => {
+            closeDrawer();
+            const vqEp = buildVillagerQuestEpisode(vq);
+            if (vq.introLines && vq.introLines.length) {
+              openDialogue(vq.introLines, () => openBattlePrep(vqEp), `Ủy thác · ${vq.giver}`, false, null);
+            } else {
+              openBattlePrep(vqEp);
+            }
+          });
+        }
+        row.appendChild(btn);
+      }
+      drawerBody.appendChild(row);
+    });
+
+    const bHdr = document.createElement('div');
+    bHdr.className = 'card-row';
+    bHdr.style.cssText = 'background:rgba(239,68,68,0.12);border-color:rgba(239,68,68,0.35);';
+    bHdr.innerHTML = '<div><h3>Bảng Truy Nã Giang Hồ (Lặp Lại Được)</h3><p>Trừ gian diệt bạo quanh các vùng đất đã qua — đánh lặp lại tự do để cày Bạc, Trang Bị &amp; Mảnh.</p></div>';
+    drawerBody.appendChild(bHdr);
+
+    BOUNTY_CONTRACTS.forEach((b) => {
+      const unlocked = Boolean(save.unlockAllRegions) || maxCh >= (b.unlockChapter || 1);
+      const cleared = clearedBounties.includes(b.id);
+      const row = document.createElement('div');
+      row.className = 'card-row';
+      if (!unlocked) {
+        row.innerHTML = `<div><h3>Lệnh Truy Nã · Chưa Khai Mở</h3><p>Hoàn thành tới <strong>Chương ${b.unlockChapter}</strong> để nhận lệnh truy nã khu vực này.</p></div>`;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'jump-btn';
+        btn.textContent = `Mở Ch.${b.unlockChapter}`;
+        btn.disabled = true;
+        row.appendChild(btn);
+      } else {
+        const enemyLv = storyEnemyLevel(b.chapter, 10, false, false);
+        row.innerHTML = `<div><h3>${b.title} · Cấp ${enemyLv}${cleared ? ' [Đã săn]' : ''}</h3><p>${b.tier} · Người đăng: ${b.poster}<br/>${b.desc}<br/>Thưởng: +${b.silver} Bạc, +${b.xp} KN, +${b.karma} Danh vọng${b.shards ? `, +${b.shards} Mảnh` : ''} (${Math.round(b.gearChance * 100)}% rơi đồ)</p></div>`;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'jump-btn cinematic';
+        btn.textContent = 'Nhận truy nã';
+        btn.addEventListener('click', () => {
+          closeDrawer();
+          openBattlePrep(buildBountyEpisode(b));
         });
         row.appendChild(btn);
       }

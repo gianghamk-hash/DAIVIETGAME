@@ -260,4 +260,6 @@ export const ACHIEVEMENTS = [
   { id: 'ach_maze', name: 'Phá Đảo Mật Khố', desc: 'Chinh phục trọn vẹn 5 tầng Mê Cung', check: (s) => (s.sideStats?.mazeClears || 0) >= 1, silver: 140, xp: 160 },
   { id: 'ach_boss', name: 'Trảm Tướng Boss Tuần', desc: 'Hạ gục ít nhất 1 Boss Tuần', check: (s) => (s.sideStats?.bossKills?.length || 0) >= 1, silver: 180, xp: 220 },
   { id: 'ach_ch23', name: 'Quyết Định Huyết Nguyệt', desc: 'Đưa ra lựa chọn ngã rẽ Chương 23', check: (s) => Boolean(s.decisions?.D23H18), silver: 200, xp: 250 },
+  { id: 'ach_bounty', name: 'Thợ Săn Lệnh Truy Nã', desc: 'Hoàn thành 3 lệnh truy nã trên Bảng Truy Nã', check: (s) => (s.sideStats?.bountyKills || 0) >= 3, silver: 150, xp: 180 },
+  { id: 'ach_villager', name: 'Nghĩa Hiệp Dân Làng', desc: 'Hoàn thành 3 ủy thác phụ từ dân làng', check: (s) => (s.sideStats?.villagerQuestsDone?.length || 0) >= 3, silver: 180, xp: 210 },
 ];
