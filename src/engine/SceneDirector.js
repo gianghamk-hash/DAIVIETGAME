@@ -1,4 +1,5 @@
 import { buildAutoEpisodeStage, findClearSpot, SIGNATURE_BOSS_CUTSCENES } from './EpisodeMapDirector.js';
+import { isWalkablePoint, nearestWalkablePoint } from './MapNavigation.js';
 /**
  * DAIVIETGAME v0.5.0 — SceneDirector
  * Compact per-episode scenes (6 portrait-friendly stages: Film Set, Sân Hội, Quán Rồng Lửa,
@@ -762,6 +763,21 @@ export class SceneDirector {
       };
     }
 
+    if (nextScene.id !== 'filmset') {
+      const b = nextScene.bounds;
+      if (player && isWalkablePoint(nextScene.id, player.x, player.y, 12, b) === false) {
+        const sp = nearestWalkablePoint(nextScene.id, player.x, player.y, 12, 260, b);
+        player.x = sp.x;
+        player.y = sp.y;
+      }
+      for (const a of this.actors) {
+        if (isWalkablePoint(nextScene.id, a.x, a.y, 10, b) === false) {
+          const sa = nearestWalkablePoint(nextScene.id, a.x, a.y, 10, 260, b);
+          a.x = sa.x;
+          a.y = sa.y;
+        }
+      }
+    }
     this._pendingAutoCutscene = (stage.autoCutscene && !opts.skipAutoCutscene) ? stage.autoCutscene : null;
     return { sceneChanged };
   }

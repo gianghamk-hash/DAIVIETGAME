@@ -1,3 +1,4 @@
+import { getOwnerSignatureStats } from '../data/rpgSystems.js';
 // Authentic Combat Adapter (v2.9.1) — runs 100% of game gốc's real
 // CombatEngine, GridSystem, Hero, Companion, NPC_KITS7, and BattleRenderer
 // on the unified Master Dai Viet Arena with full-screen AFK Arena party HUD.
@@ -272,6 +273,16 @@ function buildAuthenticCompanion(member, level) {
         (unit.skills.ultimate.dmgMultiplier * ultMul).toFixed(3)
       );
     }
+  }
+  if (member.sigStats) {
+    const st = member.sigStats;
+    if (st.maxHp) { unit.stats.maxHp += Math.round(st.maxHp); unit.stats.hp = unit.stats.maxHp; }
+    if (st.physicalAtk) unit.stats.physicalAtk += Math.round(st.physicalAtk);
+    if (st.magicalAtk) unit.stats.magicalAtk += Math.round(st.magicalAtk);
+    if (st.physicalDef) unit.stats.physicalDef += Math.round(st.physicalDef);
+    if (st.magicalDef) unit.stats.magicalDef += Math.round(st.magicalDef);
+    if (st.critRate) unit.stats.critRate = Math.min(0.85, (unit.stats.critRate || 0) + Number(st.critRate));
+    if (st.dodgeRate) unit.stats.dodgeRate = Math.min(0.65, (unit.stats.dodgeRate || 0) + Number(st.dodgeRate));
   }
   return unit;
 }
@@ -603,7 +614,7 @@ export class BattleEngine {
     if (starred.length) {
       const chip = document.createElement('span');
       chip.className = 'buff-chip star';
-      chip.textContent = `Đột Phá Sao: ${starred.map((u) => `${shortUnitName(u)} ${u.stars}★`).join(', ')}`;
+      chip.textContent = `Đột Phá Sao: ${starred.map((u) => `${shortUnitName(u)} ${u.stars}Tầng `).join(', ')}`;
       el.appendChild(chip);
     }
   }

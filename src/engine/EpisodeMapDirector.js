@@ -1,3 +1,4 @@
+import { isWalkablePoint } from './MapNavigation.js';
 /**
  * DAIVIETGAME v2.7.0 — EpisodeMapDirector
  * Maps ALL 530 episodes across Chapters 1–28 onto the 7 compact portrait Regions
@@ -174,6 +175,8 @@ const REGION_DEFAULTS = {
 function isBlockedInScene(scene, x, y, pad = 22) {
   const b = scene.bounds;
   if (x < b.minX + pad || x > b.maxX - pad || y < b.minY + pad || y > b.maxY - pad) return true;
+  const navOk = isWalkablePoint(scene.id, x, y, Math.min(12, pad), b);
+  if (navOk !== null) return !navOk;
   for (const o of scene.obstacles || []) {
     if (x > o.x - pad && x < o.x + o.w + pad && y > o.y - pad && y < o.y + o.h + pad) return true;
   }

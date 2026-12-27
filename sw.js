@@ -1,7 +1,7 @@
-/* DAIVIETGAME v2.5.0 — Clean Full-Screen 2D Top-Down RPG Service Worker
+/* DAIVIETGAME v2.21.0 — Clean Full-Screen 2D Top-Down RPG Service Worker
  * Dual-cache: SHELL_CACHE (Network-First) + MEDIA_CACHE (Cache-First for WebP/SVG)
  */
-const SHELL_CACHE = 'daivietgame-rpg-shell-v2.20.0';
+const SHELL_CACHE = 'daivietgame-rpg-shell-v2.21.0';
 const MEDIA_CACHE = 'daivietgame-rpg-media-v9';
 const ACTIVE = new Set([SHELL_CACHE, MEDIA_CACHE]);
 
@@ -9,15 +9,24 @@ const CORE_SHELL = [
   './',
   './index.html',
   './manifest.webmanifest',
-  './css/game.css?v=2.5.0',
-  './src/main.js?v=2.5.0',
+  './css/game.css?v=2.21.0',
+  './src/main.js?v=2.21.0',
   './src/engine/OverworldEngine.js',
+  './src/engine/MapNavigation.js',
   './src/engine/SceneDirector.js',
   './src/engine/EpisodeMapDirector.js',
   './src/engine/BattleEngine.js',
+  './src/engine/AudioEngine.js',
   './src/data/storyAdapter.js',
   './src/data/rpgSystems.js',
   './src/data/sideActivities.js',
+  './src/data/PartyBanterData.js',
+  './src/data/ChapterCutscenesData.js',
+  './src/data/CompanionStoriesData.js',
+  './src/data/BondCombosData.js',
+  './src/data/SignatureWeaponsData.js',
+  './src/data/SupremeArtsData.js',
+  './src/data/StoryEndings.js',
 ];
 
 self.addEventListener('install', (e) => {

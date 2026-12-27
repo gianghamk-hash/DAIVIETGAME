@@ -22,6 +22,9 @@ const CANONICAL_MULTI_CHOICES = new Map(
     ])
 );
 import { SYNERGIES } from './SynergiesData.js';
+import { SIGNATURE_WEAPONS_BY_OWNER, SIGNATURE_COSTS, SIGNATURE_MAX_LEVEL, scaledSignatureStats, signaturePassiveDescription } from './SignatureWeaponsData.js';
+import { SUPREME_ARTS } from './SupremeArtsData.js';
+import { STORY_ENDINGS } from './StoryEndings.js';
 
 export const EQUIP_SLOTS = [
   { key: 'weapon', label: 'Vũ Khí' },
@@ -76,12 +79,15 @@ export function computeHeroProgression(save) {
   let gearDodge = 0;
 
   for (const slot of EQUIP_SLOTS) {
-    const item = GEAR_BY_ID[equipped[slot.key]];
+    const itemId = equipped[slot.key];
+    const item = GEAR_BY_ID[itemId];
     if (!item?.stats) continue;
+    const enhLv = getGearEnhanceLevel(save, itemId);
+    const mult = 1 + enhLv * 0.14;
     const st = item.stats;
-    gearHp += Number(st.maxHp || 0);
-    gearAtk += Number(st.physicalAtk || 0) + Number(st.magicalAtk || 0);
-    gearDef += Number(st.physicalDef || 0) + Number(st.magicalDef || 0);
+    gearHp += Math.round(Number(st.maxHp || 0) * mult);
+    gearAtk += Math.round((Number(st.physicalAtk || 0) + Number(st.magicalAtk || 0)) * mult);
+    gearDef += Math.round((Number(st.physicalDef || 0) + Number(st.magicalDef || 0)) * mult);
     gearCrit += Number(st.critRate || 0);
     gearDodge += Number(st.dodge || st.dodgeRate || 0);
   }
@@ -95,19 +101,34 @@ export function computeHeroProgression(save) {
   const forgeBonusHp = (save.forgeLv || 0) * 85;
   const forgeBonusDef = (save.forgeLv || 0) * 6;
 
+  const sigLv = getSignatureLevel(save, school.id);
+  const sigStats = sigLv > 0 ? getOwnerSignatureStats(save, school.id) : null;
+  const sigHp = sigStats?.maxHp || 0;
+  const sigAtk = (sigStats?.physicalAtk || 0) + (sigStats?.magicalAtk || 0);
+  const sigDef = (sigStats?.physicalDef || 0) + (sigStats?.magicalDef || 0);
+  const sigCrit = sigStats?.critRate || 0;
+  const sigDodge = sigStats?.dodgeRate || sigStats?.dodge || 0;
+
+  const arts = Array.isArray(save.supremeArts) ? save.supremeArts : [];
+  const hasPhaQuan = arts.includes('pha_quan_ban_nhuoc');
+  const hasKimCang = arts.includes('kim_cang_bat_hoai');
+
   return {
     school,
     availPoints,
     spentPoints: spent,
-    bonusHp: gearHp + forgeBonusHp,
-    bonusAtk: gearAtk + forgeBonusAtk,
-    bonusDef: gearDef + forgeBonusDef,
-    bonusCrit: gearCrit + (skills.critLv || 0) * 0.03,
-    bonusDodge: gearDodge + (skills.critLv || 0) * 0.02,
-    hpPct: 1 + (skills.hpLv || 0) * 0.08,
-    atkPct: 1 + (skills.atkLv || 0) * 0.06,
-    defPct: 1 + (skills.hpLv || 0) * 0.05,
-    ultMult: 1 + (skills.ultLv || 0) * 0.12,
+    bonusHp: gearHp + forgeBonusHp + sigHp,
+    bonusAtk: gearAtk + forgeBonusAtk + sigAtk,
+    bonusDef: gearDef + forgeBonusDef + sigDef,
+    bonusCrit: gearCrit + sigCrit + (skills.critLv || 0) * 0.03 + (hasPhaQuan ? 0.10 : 0),
+    bonusDodge: gearDodge + sigDodge + (skills.critLv || 0) * 0.02,
+    hpPct: 1 + (skills.hpLv || 0) * 0.08 + (hasKimCang ? 0.22 : 0),
+    atkPct: 1 + (skills.atkLv || 0) * 0.06 + (hasPhaQuan ? 0.16 : 0),
+    defPct: 1 + (skills.hpLv || 0) * 0.05 + (hasKimCang ? 0.15 : 0),
+    ultMult: 1 + (skills.ultLv || 0) * 0.12 + (hasPhaQuan ? 0.18 : 0),
+    sigLv,
+    hasPhaQuan,
+    hasKimCang,
   };
 }
 
@@ -271,4 +292,168 @@ export function upgradeCompanionStar(save, compId) {
   save.silver -= needSilver;
   save.compStars[compId] = cur + 1;
   return { ok: true, newStars: cur + 1, msg: `Đột phá thành công lên ${cur + 1} Sao!` };
+}
+
+
+// === v2.21.0: Equipment Enhancement (+1..+10), Sell/Dismantle, Signature Weapons, Supreme Arts & Story Endings ===
+
+export const GEAR_MAX_ENHANCE = 10;
+
+export function getGearEnhanceLevel(save, itemId) {
+  return Math.max(0, Math.min(GEAR_MAX_ENHANCE, Number(save?.gearEnhance?.[itemId] || 0)));
+}
+
+export function getGearEnhanceCost(item, curLv = 0) {
+  if (!item) return 40;
+  const r = String(item.rarity || 'common').toLowerCase();
+  const mul = (r === 'legendary' || r === 'mythic') ? 1.8 : r === 'epic' ? 1.45 : r === 'rare' ? 1.2 : 1.0;
+  return Math.round((26 + curLv * 22) * mul);
+}
+
+export function enhanceGearItem(save, itemId) {
+  const item = GEAR_BY_ID[itemId];
+  if (!item) return { ok: false, msg: 'Không tìm thấy trang bị.' };
+  const curLv = getGearEnhanceLevel(save, itemId);
+  if (curLv >= GEAR_MAX_ENHANCE) return { ok: false, msg: `${item.name} đã đạt cường hóa tối đa (+${GEAR_MAX_ENHANCE}).` };
+  const cost = getGearEnhanceCost(item, curLv);
+  if ((save.silver || 0) < cost) return { ok: false, msg: `Cần ${cost} Bạc để cường hóa lên +${curLv + 1}.` };
+  save.silver -= cost;
+  if (!save.gearEnhance) save.gearEnhance = {};
+  save.gearEnhance[itemId] = curLv + 1;
+  return { ok: true, level: curLv + 1, cost, msg: `Cường hóa thành công ${item.name} +${curLv + 1} (+${(curLv + 1) * 14}% chỉ số)!` };
+}
+
+export function getGearSellValue(item, enhLv = 0) {
+  if (!item) return 15;
+  return Math.max(12, Math.round(gearPrice(item) * 0.55 + enhLv * 18));
+}
+
+export function sellGearItem(save, itemId) {
+  const item = GEAR_BY_ID[itemId];
+  if (!item) return { ok: false, msg: 'Không tìm thấy trang bị.' };
+  const eqValues = Object.values(save.equipped || {});
+  const inv = Array.isArray(save.ownedGear) ? save.ownedGear : [];
+  const copies = inv.filter((id) => id === itemId).length;
+  if (eqValues.includes(itemId) && copies <= 1) {
+    return { ok: false, msg: 'Đang mặc trang bị này — hãy tháo ra trước khi bán.' };
+  }
+  const idx = inv.indexOf(itemId);
+  if (idx < 0) return { ok: false, msg: 'Trang bị không có trong hành trang.' };
+  const enhLv = copies <= 1 ? getGearEnhanceLevel(save, itemId) : 0;
+  const gain = getGearSellValue(item, enhLv);
+  inv.splice(idx, 1);
+  save.silver = (save.silver || 0) + gain;
+  return { ok: true, gain, msg: `Đã bán ${item.name}, thu về +${gain} Bạc.` };
+}
+
+export function sellUnusedCommonGear(save) {
+  const inv = Array.isArray(save.ownedGear) ? save.ownedGear : [];
+  const equippedSet = new Set(Object.values(save.equipped || {}).filter(Boolean));
+  const seen = new Set();
+  const kept = [];
+  let soldCount = 0;
+  let totalSilver = 0;
+
+  for (const id of inv) {
+    const item = GEAR_BY_ID[id];
+    const isDup = seen.has(id);
+    seen.add(id);
+    const isEquipped = equippedSet.has(id);
+    const isCommon = String(item?.rarity || 'common').toLowerCase() === 'common';
+    if (item && (isDup || (isCommon && !isEquipped))) {
+      soldCount += 1;
+      totalSilver += getGearSellValue(item, 0);
+    } else {
+      kept.push(id);
+    }
+  }
+  if (!soldCount) return { ok: false, count: 0, silver: 0, msg: 'Không có đồ Thường dư hoặc đồ trùng để bán nhanh.' };
+  save.ownedGear = kept;
+  save.silver = (save.silver || 0) + totalSilver;
+  return { ok: true, count: soldCount, silver: totalSilver, msg: `Đã phân giải ${soldCount} món dư, nhận +${totalSilver} Bạc.` };
+}
+
+export function getSignatureLevel(save, ownerId) {
+  return Math.max(0, Math.min(SIGNATURE_MAX_LEVEL, Number(save?.signatureWeapons?.[ownerId] || 0)));
+}
+
+export function getOwnerSignatureStats(save, ownerId) {
+  const w = SIGNATURE_WEAPONS_BY_OWNER[ownerId];
+  const lv = getSignatureLevel(save, ownerId);
+  if (!w || lv <= 0) return null;
+  return scaledSignatureStats(w, lv);
+}
+
+export function upgradeSignatureWeapon(save, ownerId) {
+  const w = SIGNATURE_WEAPONS_BY_OWNER[ownerId];
+  if (!w) return { ok: false, msg: 'Nhân vật này chưa có Vũ Khí Trấn Phái.' };
+  const curLv = getSignatureLevel(save, ownerId);
+  if (curLv >= SIGNATURE_MAX_LEVEL) return { ok: false, msg: `${w.name} đã đạt tầng tối đa (${SIGNATURE_MAX_LEVEL}).` };
+  const costDef = SIGNATURE_COSTS[curLv] || { silver: 180 };
+  const cost = Number(costDef.silver || 140);
+  if ((save.silver || 0) < cost) return { ok: false, msg: `Cần ${cost} Bạc để rèn/nâng ${w.name} lên tầng ${curLv + 1}.` };
+  save.silver -= cost;
+  if (!save.signatureWeapons) save.signatureWeapons = {};
+  save.signatureWeapons[ownerId] = curLv + 1;
+  return {
+    ok: true,
+    level: curLv + 1,
+    weapon: w,
+    passive: signaturePassiveDescription(w, curLv + 1),
+    msg: `Đã rèn ${w.name} (Tầng ${curLv + 1}/${SIGNATURE_MAX_LEVEL})!`,
+  };
+}
+
+export const SUPREME_ART_LIST = [
+  {
+    key: 'pha_quan_ban_nhuoc',
+    name: SUPREME_ARTS.pha_quan_ban_nhuoc?.name || 'Phá Quân Bàn Nhược Chưởng',
+    subtitle: SUPREME_ARTS.pha_quan_ban_nhuoc?.subtitle || 'Tuyệt Thế Công Phá · Xuyên Giáp',
+    reqChapter: 12,
+    cost: 320,
+    effect: '+16% Công kích, +10% Bạo kích, +18% Sát thương Tuyệt Kỹ cho Trần Phong.',
+  },
+  {
+    key: 'kim_cang_bat_hoai',
+    name: SUPREME_ARTS.kim_cang_bat_hoai?.name || 'Kim Cang Bất Hoại Thân',
+    subtitle: SUPREME_ARTS.kim_cang_bat_hoai?.subtitle || 'Tuyệt Thế Hộ Thể · Bất Hoại',
+    reqChapter: 15,
+    cost: 360,
+    effect: '+22% Sinh lực tối đa và +15% Phòng thủ cho Trần Phong.',
+  },
+];
+
+export function learnSupremeArt(save, artKey, maxChapter = 1) {
+  const art = SUPREME_ART_LIST.find((a) => a.key === artKey);
+  if (!art) return { ok: false, msg: 'Không tìm thấy bí kíp Tuyệt Học.' };
+  if (!Array.isArray(save.supremeArts)) save.supremeArts = [];
+  if (save.supremeArts.includes(artKey)) return { ok: false, msg: `Đã lĩnh hội ${art.name}.` };
+  if (maxChapter < art.reqChapter && !save.unlockAllRegions) {
+    return { ok: false, msg: `Cần đạt Chương ${art.reqChapter} để lĩnh hội ${art.name}.` };
+  }
+  if ((save.silver || 0) < art.cost) return { ok: false, msg: `Cần ${art.cost} Bạc để tu luyện ${art.name}.` };
+  save.silver -= art.cost;
+  save.supremeArts.push(artKey);
+  return { ok: true, art, msg: `Lĩnh hội thành công Tuyệt Học: ${art.name}!` };
+}
+
+export const ENDING_META = {
+  actor: { title: 'Kết Cục 1 · Ánh Đèn Trường Quay', subtitle: 'Trở về hiện đại sau hành trình Đại Việt' },
+  justice: { title: 'Kết Cục 2 · Chính Nghĩa Thái Bình', subtitle: 'Đạo Nghiệp Chính Nghĩa · Giữ vẹn sơn hà' },
+  wealth: { title: 'Kết Cục 3 · Bá Nghiệp Giang Hồ', subtitle: 'Đạo Nghiệp Quyền Mưu · Thống lĩnh thương hội' },
+  retire: { title: 'Kết Cục 4 · Quy Ẩn Sơn Lâm', subtitle: 'Buông kiếm giang hồ · Sớm hôm đạm bạc' },
+};
+
+export function resolveStoryEnding(save) {
+  let key = 'retire';
+  if (save?.decisions?.D23H18 === 'home') key = 'actor';
+  else if ((save?.karma || 0) >= 12) key = 'justice';
+  else if ((save?.karma || 0) <= -4) key = 'wealth';
+  const meta = ENDING_META[key] || ENDING_META.retire;
+  return {
+    key,
+    title: meta.title,
+    subtitle: meta.subtitle,
+    lines: STORY_ENDINGS[key] || [],
+  };
 }

@@ -1057,12 +1057,32 @@ export class OverworldEngine {
           const fdy = ty - f.y;
           const fd = Math.hypot(fdx, fdy);
           if (fd > 7) {
-            const speedMul = fd > 140 ? 1.18 : 0.96;
+            const speedMul = fd > 140 ? 1.22 : 0.98;
             const step = Math.min(fd, this.player.speed * speedMul * dt);
             const nx = f.x + (fdx / fd) * step;
             const ny = f.y + (fdy / fd) * step;
-            if (!this.isBlocked(nx, f.y)) f.x = nx;
-            if (!this.isBlocked(f.x, ny)) f.y = ny;
+            let fMoved = false;
+            if (!this.isBlocked(nx, ny, 10)) {
+              f.x = nx; f.y = ny; fMoved = true;
+            } else {
+              if (!this.isBlocked(nx, f.y, 10)) { f.x = nx; fMoved = true; }
+              if (!this.isBlocked(f.x, ny, 10)) { f.y = ny; fMoved = true; }
+            }
+            if (fMoved) {
+              f._stuckTime = 0;
+            } else {
+              f._stuckTime = (f._stuckTime || 0) + dt;
+              if (f._stuckTime > 0.75 || fd > 210) {
+                const safeCatch = this._clampWalkable(tx, ty);
+                f.x += (safeCatch.x - f.x) * Math.min(1, dt * 8);
+                f.y += (safeCatch.y - f.y) * Math.min(1, dt * 8);
+                if (f._stuckTime > 1.25) {
+                  f.x = safeCatch.x;
+                  f.y = safeCatch.y;
+                  f._stuckTime = 0;
+                }
+              }
+            }
             if (Math.abs(fdx) > 1.5) f.facingX = fdx > 0 ? 1 : -1;
             f.walkPhase += dt * 10.5;
           } else {
