@@ -5,7 +5,7 @@ import { getOwnerSignatureStats } from '../data/rpgSystems.js';
 
 import { CONFIG } from '../config.js';
 import { CombatEngine } from '../combat/CombatEngine.js';
-import { bossSequence, strengthenEnemy } from '../combat/BattleRules6.js';
+import { bossSequence, strengthenEnemy, bossSkin } from '../combat/BattleRules6.js';
 import { modeEnemyMultiplier } from '../combat/EnemyDifficulty.js';
 import { GridSystem } from '../combat/GridSystem.js';
 import { BattleRenderer } from '../ui/BattleRenderer.js';
@@ -70,7 +70,7 @@ const ENEMY_IDENTITY_MAP = {
   kha_van: { actorId: 'kha_van', template: 'companion_01', fighterId: 'kha_van' },
 };
 
-function parseChapterNumber(epId, regionId) {
+export function parseChapterNumber(epId, regionId) {
   if (typeof epId === 'string') {
     const m = epId.match(/^D(\d{2})[A-Z]?H/i);
     if (m) return Math.max(1, Math.min(28, Number(m[1])));
@@ -86,7 +86,7 @@ function parseChapterNumber(epId, regionId) {
   return 1;
 }
 
-function parseEpisodeNumber(epId) {
+export function parseEpisodeNumber(epId) {
   if (typeof epId !== 'string') return 1;
   const m = epId.match(/H(\d{1,2})/i);
   return m ? Math.max(1, Number(m[1])) : 1;
@@ -351,6 +351,15 @@ function resolveBossDirectorId(e, chapter, epId = '') {
   if (hay.includes('son_quan') || hay.includes('sơn quân')) return 'son_quan';
   if (hay.includes('ha_lap') || hay.includes('hà lập') || hay.includes('vạn lợi')) return 'do_mau';
   return chapter >= 14 ? 'trinh_nghiem' : (chapter >= 6 ? 'doc_le' : 'doi_truong');
+}
+
+
+export function resolveEncounterBossRule(epId, battlePack, regionId = null, isWeeklyBoss = false) {
+  const chapter = parseChapterNumber(epId, regionId);
+  const enemies = Array.isArray(battlePack?.enemies) ? battlePack.enemies : [];
+  const lead = enemies.find((e) => e.isBoss) || enemies[0];
+  if (isWeeklyBoss) return resolveBossDirectorId(lead, chapter, epId);
+  return bossSkin(chapter);
 }
 
 function buildAuthenticEnemy(e, index, chapter, epNum, isWeeklyBoss, isMazeBattle, isBossPack, homeCount = 2, enemyCount = 2, quest = null) {
@@ -850,6 +859,10 @@ export class BattleEngine {
     }
     if (this.ui.btnContinue) {
       this.ui.btnContinue.hidden = !won;
+    }
+    if (this.ui.btnRetry) {
+      this.ui.btnRetry.classList.toggle('primary', !won);
+      this.ui.btnRetry.classList.toggle('subtle', Boolean(won));
     }
 
     const rows = homeUnits.map((u) => {

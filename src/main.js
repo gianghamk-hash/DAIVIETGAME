@@ -33,7 +33,8 @@ import {
 } from './data/sideActivities.js';
 import { AudioEngine } from './engine/AudioEngine.js';
 import { OverworldEngine } from './engine/OverworldEngine.js';
-import { BattleEngine, HOME_COLS, GRID_ROWS, storyEnemyLevel } from './engine/BattleEngine.js';
+import { BattleEngine, HOME_COLS, GRID_ROWS, storyEnemyLevel, parseChapterNumber, parseEpisodeNumber, resolveEncounterBossRule } from './engine/BattleEngine.js';
+import { bossGuide } from './combat/BossDirector.js';
 import { getAmbientDialogue } from './data/AmbientNpcData.js';
 import {
   pickPartyBanter, getPairAffinity, addPairAffinity,
@@ -42,7 +43,7 @@ import {
 import { getChapterCutsceneByQuest } from './data/ChapterCutscenesData.js';
 import { getCompanionStory } from './data/CompanionStoriesData.js';
 
-const APP_VERSION = '2.25.0';
+const APP_VERSION = '2.26.0';
 const SAVE_KEY = 'daivietgame_save_v1';
 const CINEMATIC_EP_IDS = new Set(['D01H01', 'D01H04', 'D01H06', 'D01H10', 'D01H12', 'D01H14', 'D01H17', 'D01H19', 'D06H18', 'D10H19', 'D15H19', 'D20H19', 'D23H14', 'D28H08']);
 
@@ -837,6 +838,7 @@ const battle = new BattleEngine(el('battle-canvas'), overworld.maps.ch1, audio, 
   resultStats: el('battle-result-stats'),
   resultTips: el('battle-result-tips'),
   btnContinue: el('btn-battle-continue'),
+  btnRetry: el('btn-battle-retry'),
 });
 
 let activeBattleEp = null;
@@ -859,18 +861,44 @@ function openBattlePrep(ep) {
   pendingPrepEp = ep;
   selectedUnitKey = 'hero';
   overworld.paused = true;
-  prepTitle.textContent = ep.battlePack.title;
+  const ch = parseChapterNumber(ep.id, ep.regionId || overworld.currentMapId || null);
+  const epNum = parseEpisodeNumber(ep.id);
+  const isWeekly = Boolean(ep.isWeeklyBoss);
+  const enemies = Array.isArray(ep.battlePack?.enemies) ? ep.battlePack.enemies : [];
+  const isBossFight = Boolean(isWeekly || ep.kind === 'boss' || enemies.some((e) => e.isBoss));
+  const baseLv = storyEnemyLevel(ch, epNum, isBossFight, isWeekly);
+  const maxLv = isBossFight ? Math.min(30, baseLv + 1) : baseLv;
+  prepTitle.textContent = `${ep.battlePack.title} · Địch Cấp ${baseLv === maxLv ? baseLv : `${baseLv}–${maxLv}`}`;
   renderFormationBoard(prepGrid);
   renderSynergyBox(prepGrid);
   prepEnemies.replaceChildren();
-  for (const e of ep.battlePack.enemies) {
+
+  if (isBossFight) {
+    const ruleId = resolveEncounterBossRule(ep.id, ep.battlePack, ep.regionId || overworld.currentMapId || null, isWeekly);
+    const guide = bossGuide(ruleId, 'dai-viet');
+    const intel = document.createElement('div');
+    intel.className = 'enemy-pill';
+    intel.style.borderColor = '#d4a24c';
+    intel.style.background = 'rgba(212, 162, 76, 0.12)';
+    intel.innerHTML = `
+      <div>
+        <h4 style="color:#f5c86b">Cảnh Báo Boss 3 Phase (2 Mini Boss + Boss Trùm Cuối)</h4>
+        <p style="color:#efe3c6">${guide ? guide.text : 'Boss gồm 3 đợt liên tiếp và tung tuyệt kỹ ở mốc 65–70% HP cùng pha Cuồng Nộ 35% HP. Nên mang tướng Choáng và Nga Mi hồi phục.'}</p>
+      </div>
+    `;
+    prepEnemies.appendChild(intel);
+  }
+
+  for (const [idx, e] of enemies.entries()) {
+    const isThisBoss = Boolean(e.isBoss || (isWeekly && idx === 0));
+    const eLv = storyEnemyLevel(ch, epNum, isThisBoss, isWeekly);
     const row = document.createElement('div');
     row.className = 'enemy-pill';
     row.innerHTML = `
       <img src="${portraitForEnemySprite(e.sprite)}" alt="${e.name}" />
       <div>
-        <h4>${e.name}</h4>
-        <p>Sinh lực: ${e.hp} · Công: ${e.atk} · Thủ: ${e.def ?? 30}</p>
+        <h4>${e.name} <span style="color:#f5c86b">· Cấp ${eLv}</span>${isThisBoss ? ' <span style="color:#ff8b7b">[BOSS]</span>' : ''}</h4>
+        <p>${isThisBoss ? 'Thủ lĩnh 3 Phase · Kích hoạt kỹ năng theo % HP' : `Đội hình phe địch Chương ${ch} · Cấp ${eLv}`}</p>
       </div>
     `;
     prepEnemies.appendChild(row);
@@ -1062,9 +1090,14 @@ el('skill-kv').addEventListener('click', () => battle.castUltimate('kv'));
 el('btn-battle-auto').addEventListener('click', (e) => {
   const on = battle.toggleAutoUltimate();
   e.target.textContent = on ? 'Tự chiêu: Bật' : 'Tự chiêu: Tắt';
+  uiPrefs.autoUlt = on;
+  saveUiPrefs(uiPrefs);
 });
 el('btn-battle-speed').addEventListener('click', (e) => {
-  e.target.textContent = `${battle.toggleSpeed()}x`;
+  const spd = battle.toggleSpeed();
+  e.target.textContent = `${spd}x`;
+  uiPrefs.battleSpeed = spd;
+  saveUiPrefs(uiPrefs);
 });
 el('btn-battle-flee').addEventListener('click', () => closeBattle(false));
 el('btn-battle-formation').addEventListener('click', () => {
@@ -1098,14 +1131,31 @@ const hudBottomEl = el('hud-bottom');
 function applyUiPrefs() {
   questTrackerEl.classList.toggle('collapsed', Boolean(uiPrefs.questCollapsed));
   hudBottomEl.classList.toggle('dock-collapsed', Boolean(uiPrefs.dockCollapsed));
+  if ([1, 2, 3].includes(Number(uiPrefs.battleSpeed))) {
+    battle.speed = Number(uiPrefs.battleSpeed);
+    const spdBtn = el('btn-battle-speed');
+    if (spdBtn) spdBtn.textContent = `${battle.speed}x`;
+  }
+  if (typeof uiPrefs.autoUlt === 'boolean') {
+    battle.autoUlt = uiPrefs.autoUlt;
+    const autoBtn = el('btn-battle-auto');
+    if (autoBtn) autoBtn.textContent = battle.autoUlt ? 'Tự chiêu: Bật' : 'Tự chiêu: Tắt';
+  }
+  if (Number.isFinite(Number(uiPrefs.zoomLevel)) && overworld?.setZoomLevel) {
+    overworld.setZoomLevel(Number(uiPrefs.zoomLevel));
+  }
 }
 applyUiPrefs();
 
 el('btn-zoom-in').addEventListener('click', () => {
   overworld.zoomIn();
+  uiPrefs.zoomLevel = overworld.zoomLevel;
+  saveUiPrefs(uiPrefs);
 });
 el('btn-zoom-out').addEventListener('click', () => {
   overworld.zoomOut();
+  uiPrefs.zoomLevel = overworld.zoomLevel;
+  saveUiPrefs(uiPrefs);
 });
 el('btn-system').addEventListener('click', () => openDrawer('save'));
 el('btn-region-npcs').addEventListener('click', () => openDrawer('region_npcs'));
