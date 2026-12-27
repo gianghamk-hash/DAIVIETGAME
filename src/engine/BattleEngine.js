@@ -5,7 +5,7 @@ import { getOwnerSignatureStats } from '../data/rpgSystems.js';
 
 import { CONFIG } from '../config.js';
 import { CombatEngine } from '../combat/CombatEngine.js';
-import { bossSequence } from '../combat/BattleRules6.js';
+import { bossSequence, strengthenEnemy } from '../combat/BattleRules6.js';
 import { modeEnemyMultiplier } from '../combat/EnemyDifficulty.js';
 import { GridSystem } from '../combat/GridSystem.js';
 import { BattleRenderer } from '../ui/BattleRenderer.js';
@@ -33,35 +33,63 @@ const REGION_CHAPTER_FALLBACK = {
   ch1: 1,
   ch2: 2,
   ch6: 6,
+  ch8: 8,
   ch10: 10,
   ch15: 15,
   ch20: 20,
   ch23: 23,
   ch28: 28,
+  inn: 1,
+  arena: 1,
+  forge: 1,
+  bamboo: 1,
+  east_pass: 2,
+  free_roam: 1,
+  region2: 3,
+  region3: 7,
+  region4: 11,
+  region5: 15,
+  region6: 19,
+  region7: 23,
 };
 
-// Map DAIVIETGAME enemy sprite keys -> game gốc authentic faction/boss fighters
-// Ensures EVERY enemy renders with an authentic animated combat sprite (never a portrait box)
+// Map ALL 9 DAIVIETGAME enemy sprites -> balanced game gốc faction/boss templates
+// Non-boss troops use balanced Bruiser/SubTank/Tank bases + strengthenEnemy() for mixed archetypes
 const ENEMY_IDENTITY_MAP = {
-  ha_lap: { actorId: 'ha_lap', template: 'companion_02', fighterId: 'boss_captain', factionId: 'van_loi' },
-  van_loi: { actorId: 'tay_sai', template: 'companion_03', factionId: 'van_loi' },
-  son_tac: { actorId: 'tay_sai', template: 'companion_05', factionId: 'son_tac' },
-  hac_anh: { actorId: 'hac_anh', template: 'companion_04', factionId: 'hac_anh' },
-  ngu_vien: { actorId: 'doc_le', template: 'companion_06', factionId: 'ngu_vien' },
-  doc_le: { actorId: 'doc_le', template: 'companion_06', fighterId: 'doc_le', factionId: 'bac_trieu' },
+  ha_lap: { actorId: 'ha_lap', template: 'companion_01', fighterId: 'boss_captain', factionId: 'van_loi' },
+  van_loi: { actorId: 'tay_sai', template: 'companion_01', factionId: 'van_loi' },
+  son_tac: { actorId: 'tay_sai', template: 'companion_01', factionId: 'son_tac' },
+  hac_anh: { actorId: 'tay_sai', template: 'companion_01', factionId: 'hac_anh' },
+  ngu_vien: { actorId: 'tay_sai', template: 'companion_02', factionId: 'ngu_vien' },
+  thiet_ky: { actorId: 'tay_sai', template: 'companion_05', factionId: 'bac_trieu' },
+  cao_le: { actorId: 'doc_le', template: 'companion_05', fighterId: 'cao_le', factionId: 'bac_trieu' },
+  huyet_sat_linh: { actorId: 'tay_sai', template: 'companion_01', factionId: 'huyet_sat' },
+  huyet_sat_ton_gia: { actorId: 'huyet_sat', template: 'companion_01', fighterId: 'huyet_sat', factionId: 'huyet_sat' },
+  doc_le: { actorId: 'doc_le', template: 'companion_02', fighterId: 'doc_le', factionId: 'bac_trieu' },
   tran_phong: { actorId: 'tay_sai', template: 'companion_01', factionId: 'van_loi' },
   kha_van: { actorId: 'kha_van', template: 'companion_01', fighterId: 'kha_van' },
 };
 
 function parseChapterNumber(epId, regionId) {
   if (typeof epId === 'string') {
-    const m = epId.match(/^D(\d{2})H/i);
+    const m = epId.match(/^D(\d{2})[A-Z]?H/i);
     if (m) return Math.max(1, Math.min(28, Number(m[1])));
+    if (epId.includes('wb_trinh_nghiem')) return 8;
+    if (epId.includes('wb_cao_le')) return 10;
+    if (epId.includes('wb_huyet_sat')) return 20;
   }
-  if (regionId && REGION_CHAPTER_FALLBACK[regionId]) {
-    return REGION_CHAPTER_FALLBACK[regionId];
+  if (typeof regionId === 'string') {
+    const mCh = regionId.match(/^ch(\d+)$/i);
+    if (mCh) return Math.max(1, Math.min(28, Number(mCh[1])));
+    if (REGION_CHAPTER_FALLBACK[regionId]) return REGION_CHAPTER_FALLBACK[regionId];
   }
   return 1;
+}
+
+// Fixed chapter-anchored enemy level (matches game gốc EncounterFactory — leveling up ALWAYS rewards the player)
+function chapterEnemyLevel(chapter) {
+  const ch = Math.max(1, Math.min(28, Number(chapter) || 1));
+  return Math.max(1, Math.min(30, Math.round(1 + (ch - 1) * 1.04)));
 }
 
 function hashSeed(str) {
@@ -301,8 +329,8 @@ function storyWaveCounts(epId, seed, chapter = 1) {
   return [1, 2, 3].map((p) => storyEnemyCount(epId, seed, p, chapter));
 }
 
-function resolveBossDirectorId(e, chapter) {
-  const hay = `${e?.sprite || ''} ${e?.name || ''}`.toLowerCase();
+function resolveBossDirectorId(e, chapter, epId = '') {
+  const hay = `${epId || ''} ${e?.sprite || ''} ${e?.name || ''}`.toLowerCase();
   if (hay.includes('huyet_sat') || hay.includes('huyết sát') || hay.includes('huyết nguyệt')) return 'huyet_sat';
   if (hay.includes('cao_le') || hay.includes('cao lệ') || hay.includes('bắc triều')) return 'cao_le';
   if (hay.includes('trinh_nghiem') || hay.includes('trịnh nghiêm')) return 'trinh_nghiem';
@@ -315,10 +343,10 @@ function resolveBossDirectorId(e, chapter) {
   return chapter >= 14 ? 'trinh_nghiem' : (chapter >= 6 ? 'doc_le' : 'doi_truong');
 }
 
-function buildAuthenticEnemy(e, index, level, chapter, isWeeklyBoss, isMazeBattle, homeCount = 2, enemyCount = 2) {
-  const mapped = ENEMY_IDENTITY_MAP[e.sprite] || { actorId: 'tay_sai', template: 'companion_03', factionId: 'van_loi' };
+function buildAuthenticEnemy(e, index, chapter, isWeeklyBoss, isMazeBattle, isBossPack, homeCount = 2, enemyCount = 2, quest = null) {
+  const mapped = ENEMY_IDENTITY_MAP[e.sprite] || { actorId: 'tay_sai', template: 'companion_01', factionId: 'van_loi' };
   const templateId = COMPANIONS_BY_ID[e.templateId] ? e.templateId : mapped.template;
-  const enemyLevel = Math.max(1, Math.round(level));
+  const enemyLevel = chapterEnemyLevel(chapter);
   const unit = new Companion(templateId, {
     id: `enemy_${index}`,
     team: 'enemy',
@@ -342,54 +370,42 @@ function buildAuthenticEnemy(e, index, level, chapter, isWeeklyBoss, isMazeBattl
   unit.canon = 'dai-viet';
   unit.name = e.name || unit.name;
   unit.isBoss = Boolean(e.isBoss || (isWeeklyBoss && index === 0));
+  if (mapped.factionId) unit.factionId = mapped.factionId;
 
-  // Ensure every enemy resolves to a real animated fighter sprite (never a square portrait fallback)
-  if (mapped.fighterId) {
-    unit.storyActorId = mapped.fighterId;
-    unit.characterId = mapped.fighterId;
-  } else if (mapped.factionId) {
-    unit.factionId = mapped.factionId;
+  // Ensure every enemy resolves to a real animated fighter sprite & balanced kit
+  if (unit.isBoss) {
+    const bossRuleId = resolveBossDirectorId(e, chapter);
+    unit.characterId = mapped.fighterId && mapped.fighterId !== 'boss_captain' ? mapped.fighterId : bossRuleId;
+    unit.storyActorId = unit.characterId;
+  } else {
     unit.characterId = 'tay_sai';
     unit.storyActorId = 'tay_sai';
-    if (unit.isBoss) {
-      const bossRuleId = resolveBossDirectorId(e, chapter);
-      unit.characterId = bossRuleId;
-      unit.storyActorId = bossRuleId;
-    }
-  } else if (unit.isBoss) {
-    const bossRuleId = resolveBossDirectorId(e, chapter);
-    unit.characterId = bossRuleId;
-    if (!unit.storyActorId) unit.storyActorId = bossRuleId;
   }
 
-  // Early-chapter & headcount scaling matching game gốc's modeEnemyMultiplier + budget
-  let chHpMul = 0.85;
-  let chAtkMul = 0.84;
-  if (chapter <= 2) {
-    chHpMul = unit.isBoss ? 0.78 : 0.46;
-    chAtkMul = unit.isBoss ? 0.64 : 0.48;
-  } else if (chapter <= 5) {
-    chHpMul = unit.isBoss ? 1.02 : 0.62;
-    chAtkMul = unit.isBoss ? 0.80 : 0.62;
-  } else if (chapter <= 12) {
-    chHpMul = unit.isBoss ? 1.24 : 0.74;
-    chAtkMul = unit.isBoss ? 0.94 : 0.74;
-  } else if (unit.isBoss) {
-    chHpMul = 1.42;
-    chAtkMul = 1.06;
-  }
-  if (isWeeklyBoss && unit.isBoss) {
-    chHpMul = 2.05;
-    chAtkMul = 1.15;
-  }
-  const mazeMul = isMazeBattle ? 1.12 : 1.0;
-  // Prevent early 2v3 / 2v4 encounters from overwhelming a 2-unit starting party
-  const headcountBudget = enemyCount > homeCount ? Math.min(1, (homeCount / enemyCount) * 1.08) : 1.0;
+  // Apply game gốc's 4-unit power budget before strengthenEnemy & CombatEngine's modeEnemyMultiplier
+  const budget = (chapter <= 2 || isBossPack)
+    ? Math.min(1, 4 / Math.max(1, enemyCount))
+    : Math.min(1, 4.2 / Math.max(1, enemyCount));
+  // Protect early 2-3 unit starting party (Ch.1-Ch.2) without distorting late game
+  const earlyPartyMul = homeCount <= 2 ? 0.68 : homeCount === 3 ? 0.84 : 1.0;
+  // Normalize base curve so modeEnemyMultiplier (1.09x -> 3.45x) is the single authoritative difficulty scalar
+  const baseHpScale = unit.isBoss ? (isWeeklyBoss ? 0.98 : 0.86) : 0.56;
+  const baseAtkScale = unit.isBoss ? (isWeeklyBoss ? 0.72 : 0.64) : 0.48;
+  const mazeMul = isMazeBattle ? 1.08 : 1.0;
 
-  unit.stats.maxHp = Math.max(95, Math.round(unit.stats.maxHp * chHpMul * mazeMul * headcountBudget));
+  unit.stats.maxHp = Math.max(95, Math.round(unit.stats.maxHp * baseHpScale * budget * earlyPartyMul * mazeMul));
   unit.stats.hp = unit.stats.maxHp;
-  unit.stats.physicalAtk = Math.max(10, Math.round(unit.stats.physicalAtk * chAtkMul * mazeMul * headcountBudget));
-  unit.stats.magicalAtk = Math.max(10, Math.round(unit.stats.magicalAtk * chAtkMul * mazeMul * headcountBudget));
+  unit.stats.physicalAtk = Math.max(10, Math.round(unit.stats.physicalAtk * baseAtkScale * budget * earlyPartyMul * mazeMul));
+  unit.stats.magicalAtk = Math.max(10, Math.round(unit.stats.magicalAtk * baseAtkScale * budget * earlyPartyMul * mazeMul));
+
+  // Assign mixed EnemyArchetypes (troop_spear/saber/archer/heavy/shadow) matching game gốc EncounterFactory
+  if (!unit.isBoss) {
+    const customName = e.name;
+    strengthenEnemy(unit, { chapter, index, quest, drill: false });
+    if (customName && !unit.name.startsWith('[Tinh Anh')) {
+      unit.name = customName;
+    }
+  }
 
   return unit;
 }
@@ -501,12 +517,13 @@ export class BattleEngine {
       const enemy = buildAuthenticEnemy(
         e,
         idx,
-        lv,
         chapter,
         Boolean(squadExtra?.isWeeklyBoss),
         Boolean(squadExtra?.isMazeBattle),
+        isBossPack,
         homeUnits.length,
-        expandedEnemies.length
+        expandedEnemies.length,
+        quest
       );
       const ex = typeof e.x === 'number' ? (e.x >= HOME_COLS ? e.x : HOME_COLS + e.x) : HOME_COLS + (idx % 4);
       const ey = typeof e.y === 'number' ? e.y : idx % GRID_ROWS;
@@ -516,8 +533,14 @@ export class BattleEngine {
     });
 
     const isBossFight = isBossPack || enemyUnits.some((u) => u.isBoss);
+    const bossSeqOpts = { normalizeWaveSize: true, waveCounts };
+    if (squadExtra?.isWeeklyBoss) {
+      const lead = baseEnemies[0];
+      bossSeqOpts.skin = resolveBossDirectorId(lead, chapter, epId);
+      bossSeqOpts.title = lead?.name || pack?.title || 'Boss Tuần';
+    }
     const nextBossWave = isBossFight
-      ? bossSequence(enemyUnits, chapter, { normalizeWaveSize: true, waveCounts })
+      ? bossSequence(enemyUnits, chapter, bossSeqOpts)
       : null;
 
     const diffMode = squadExtra?.isMazeBattle

@@ -82,7 +82,16 @@ const RULES = {
     threshold: 0.68
   }
 };
-const ruleFor=(id,canon)=>canon==='dai-viet'&&id==='doc_le'?{...RULES[id],name:'Chiến Lệnh Khóa Tuyến'}:RULES[id];
+const BOSS_SKIN_RULE_ALIAS = Object.freeze({
+  boss_examiner: 'dao_tinh',
+  boss_captain: 'doi_truong',
+  boss_river: 'do_mau',
+  boss_marshal: 'cao_le',
+});
+export function resolveBossRuleId(id) {
+  return BOSS_SKIN_RULE_ALIAS[id] || id;
+}
+const ruleFor=(id,canon)=>{const rid=resolveBossRuleId(id);return canon==='dai-viet'&&rid==='doc_le'?{...RULES[rid],name:'Chiến Lệnh Khóa Tuyến'}:RULES[rid];};
 export const PHASE2_DIALOGUES = Object.freeze({
   doi_truong: 'Đội hình giữ chặt! Toàn quân dốc sức đè bẹp chúng!',
   doc_le: 'Khóa chặt trận tuyến! Không để một tên nào lọt qua khe đá này!',
@@ -115,15 +124,17 @@ const PHASE2_NAMES = {
   van_khach: 'Thiên La Địa Võng Cơ Quan Vạn Tiễn'
 };
 export function bossNextThreshold(b) {
-  const rule = RULES[b?.unit?.characterId];
+  const rid = resolveBossRuleId(b?.unit?.characterId);
+  const rule = RULES[rid];
   if (!rule) return null;
   if (b.phase === 0) return rule.threshold;
-  if (b.phase === 1 && PHASE2_NAMES[b.unit.characterId]) return 0.35;
+  if (b.phase === 1 && PHASE2_NAMES[rid]) return 0.35;
   return null;
 }
 export function bossGuide(id,canon) {
-  const rule=ruleFor(id,canon);
-  const p2=PHASE2_NAMES[id];
+  const rid=resolveBossRuleId(id);
+  const rule=ruleFor(rid,canon);
+  const p2=PHASE2_NAMES[rid];
   return rule?{id,text:'Ở '+Math.round(rule.threshold*100)+'% HP, chuẩn bị '+rule.name+' trong 3 giây. '+rule.counter+(p2?' Pha 35% HP kích hoạt '+p2+'.':'')}:null;
 }
 /** Story-only encounter scripts. Ordinary arena and benchmark units have no characterId. */
@@ -132,7 +143,7 @@ export class BossDirector {
     this.combat = combat;
     this.serial = 0;
     this.bosses = combat.units
-      .filter((u) => RULES[u.characterId] && u.team === 'enemy')
+      .filter((u) => RULES[resolveBossRuleId(u.characterId)] && u.team === 'enemy')
       .map((unit) => ({ unit, phase: 0, tell: null, next: 0, sealId: null }));
   }
   update() {
@@ -158,10 +169,11 @@ export class BossDirector {
         }
         continue;
       }
-      const rule = ruleFor(b.unit.characterId,b.unit.canon),
-        repeat = b.unit.characterId === 'doc_le' && b.phase > 0;
+      const rid = resolveBossRuleId(b.unit.characterId);
+      const rule = ruleFor(rid,b.unit.canon),
+        repeat = rid === 'doc_le' && b.phase > 0;
       const second =
-        Boolean(PHASE2_NAMES[b.unit.characterId]) &&
+        Boolean(PHASE2_NAMES[rid]) &&
         b.phase === 1 &&
         b.unit.hpRatio <= 0.35;
       if (
@@ -174,7 +186,7 @@ export class BossDirector {
         b.phase++;
         const aliveHome = c.units.filter((u) => u.team === 'home' && u.alive);
         const sortedTargets = [...aliveHome].sort((a, z) =>
-          b.unit.characterId === 'doc_le'
+          rid === 'doc_le'
             ? z.gridPosition.x - a.gridPosition.x || a.id.localeCompare(z.id)
             : a.hpRatio - z.hpRatio || a.id.localeCompare(z.id)
         );
@@ -185,10 +197,10 @@ export class BossDirector {
             targets[targets.length - 1] = backliner;
           }
         }
-        const phaseDialogue = second ? (b.unit.duelBoss ? 'Phá Quân Bàn Nhược? Để xem ngươi xuyên nổi lớp Kim Cang Bất Hoại của bản tướng không!' : (PHASE2_DIALOGUES[b.unit.characterId] ?? null)) : (b.unit.characterId === 'doc_le' && b.phase >= 2 ? PHASE2_DIALOGUES.doc_le : null);
+        const phaseDialogue = second ? (b.unit.duelBoss ? 'Phá Quân Bàn Nhược? Để xem ngươi xuyên nổi lớp Kim Cang Bất Hoại của bản tướng không!' : (PHASE2_DIALOGUES[rid] ?? null)) : (rid === 'doc_le' && b.phase >= 2 ? PHASE2_DIALOGUES.doc_le : null);
         b.tell = {
           until: c.elapsed + 3,
-          name: b.unit.duelBoss ? (second ? 'Kim Cang Bất Hoại · Chấn Thiên Thuẫn' : 'Kim Cang Bất Hoại · Hộ Thể') : (second ? (PHASE2_NAMES[b.unit.characterId] ?? rule.name) : rule.name),
+          name: b.unit.duelBoss ? (second ? 'Kim Cang Bất Hoại · Chấn Thiên Thuẫn' : 'Kim Cang Bất Hoại · Hộ Thể') : (second ? (PHASE2_NAMES[rid] ?? rule.name) : rule.name),
           counter: rule.counter,
           targets: targets.map((u) => u.id),
           dialogue: phaseDialogue
@@ -265,7 +277,7 @@ export class BossDirector {
     const tell=b.tell, origin={...b.unit.gridPosition};
     if(!tell)return;
     const c = this.combat,
-      id = b.unit.characterId;
+      id = resolveBossRuleId(b.unit.characterId);
     const targets = b.tell.targets
       .map((id) => c.units.find((u) => u.id === id))
       .filter((u) => u?.alive);
