@@ -370,9 +370,18 @@ function makeEnemy(id, name, sprite, x, y, extra = {}) {
   };
 }
 
-function matchSpeakerToActorId(speaker) {
-  const s = String(speaker || '').toLowerCase();
-  if (s.includes('trần phong')) return 'player';
+function matchSpeakerToActorId(speaker, actors = []) {
+  const s = String(speaker || '').trim().toLowerCase();
+  if (!s) return null;
+  if (s.includes('trần phong') || s === 'bạn') return 'player';
+  // Dynamic match against any active actor on stage (covers all 107 characters across Ch.1–28!)
+  if (Array.isArray(actors) && actors.length) {
+    const exact = actors.find((a) => {
+      const n = String(a.name || '').toLowerCase();
+      return n && (s === n || s.includes(n) || n.includes(s));
+    });
+    if (exact) return exact.id;
+  }
   if (s.includes('kha vân')) return 'kha_van';
   if (s.includes('quán chủ')) return 'quan_chu';
   if (s.includes('bé na')) return 'be_na';
@@ -784,7 +793,7 @@ export class SceneDirector {
 
   onDialogueSpeaker(speakerName, player) {
     this.actors.forEach((a) => { a.speaking = false; });
-    const key = matchSpeakerToActorId(speakerName);
+    const key = matchSpeakerToActorId(speakerName, this.actors);
     this.speakingId = key;
     if (!key) {
       this.dialogueFocus = null;
@@ -1463,6 +1472,85 @@ export class SceneDirector {
         });
         this.spawnDust(mp.x, mp.y, 64);
         this.triggerShake(7, 0.22);
+      });
+    } else if (key === 'auto_duel_salute') {
+      // MARTIAL ARTS DUEL / VÕ VIỆN SPARRING CHOREOGRAPHY
+      const meta = this.stageMeta || {};
+      const mp = meta.mainPos || { x: player.x, y: player.y - 140 };
+      const foeName = meta.primary?.name || 'Đối thủ';
+      cs.dur = 1.95;
+      cs.camFocus = { x: (mp.x + player.x) * 0.5, y: (mp.y + player.y) * 0.5 };
+      at(0.05, () => {
+        cs.caption = `${foeName} bước ra giữa sân chắp tay thỉnh giáo — nội kình cuộn trào!`;
+        const foe = this.actors.find((a) => a.isEnemy);
+        if (foe) {
+          foe.alert = '!';
+          const dst = findClearSpot(this.scene, foe.x, foe.y + 34, 22);
+          this.addTween(foe, { x: dst.x, y: dst.y }, 0.55, 'out');
+        }
+        this.spawnDust(mp.x, mp.y, 78, 'rgba(255, 224, 130, 0.88)');
+        this.triggerFlash('#fff0b3', 0.38);
+      });
+      at(0.85, () => {
+        this.spawnDust(player.x, player.y, 58, 'rgba(244, 201, 107, 0.78)');
+      });
+    } else if (key === 'auto_night_ambush') {
+      // HẮC ẢNH / STEALTH NIGHT AMBUSH (Chapter 1 D01H14-grade smoke ambush!)
+      const meta = this.stageMeta || {};
+      const mp = meta.mainPos || { x: player.x, y: player.y - 130 };
+      cs.dur = 2.05;
+      cs.camFocus = { x: player.x, y: player.y - 45 };
+      at(0.05, () => {
+        cs.caption = 'Làn khói đen bất ngờ phủ xuống — sát thủ ẩn mình đồng loạt lộ diện!';
+        this.triggerFlash('#1e293b', 0.45);
+        this.triggerShake(9, 0.28);
+        const enemies = this.actors.filter((a) => a.isEnemy);
+        enemies.forEach((e, idx) => {
+          e.alert = '!';
+          e.alpha = 0.05;
+          e.z = 95 + idx * 14;
+          this.spawnSmoke(e.x, e.y, 14, 'dark');
+          this.addTween(e, { alpha: 1, z: 0 }, 0.48, 'out');
+        });
+      });
+      at(0.95, () => {
+        this.spawnDust(mp.x, mp.y, 72, 'rgba(148, 163, 184, 0.78)');
+      });
+    } else if (key === 'auto_siege_clash') {
+      // BORDER WAR / THIẾT KỴ / RED CANYON CLASH CHOREOGRAPHY
+      const meta = this.stageMeta || {};
+      const mp = meta.mainPos || { x: player.x, y: player.y - 140 };
+      const foeName = meta.primary?.name || 'Quân địch';
+      cs.dur = 2.05;
+      cs.camFocus = { x: mp.x, y: mp.y };
+      at(0.05, () => {
+        cs.caption = `Tiếng tù và vang rền — ${foeName} thúc quân áp sát đội hình!`;
+        this.triggerFlash('#ff9e66', 0.46);
+        this.triggerShake(11, 0.34);
+        const enemies = this.actors.filter((a) => a.isEnemy);
+        enemies.forEach((e) => {
+          e.alert = '!';
+          const origY = e.y;
+          e.y = Math.max(this.scene.bounds.minY + 14, origY - 62);
+          this.addTween(e, { y: origY }, 0.52, 'out');
+        });
+        this.spawnSmoke(mp.x, mp.y, 14, 'crimson');
+      });
+      at(0.9, () => {
+        this.spawnDust(mp.x, mp.y, 88, 'rgba(251, 146, 60, 0.85)');
+      });
+    } else if (key === 'auto_stealth_clue') {
+      // INVESTIGATION / ESPIONAGE STORY DISCOVERY CHOREOGRAPHY
+      const meta = this.stageMeta || {};
+      const mp = meta.mainPos || { x: player.x, y: player.y - 130 };
+      cs.dur = 1.85;
+      cs.camFocus = { x: mp.x, y: mp.y };
+      at(0.08, () => {
+        cs.caption = `${meta.title || 'Dấu vết khả nghi'} — có ánh mắt đang dõi theo từ trong bóng tối...`;
+        this.spawnDust(mp.x, mp.y, 64, 'rgba(124, 232, 255, 0.75)');
+      });
+      at(0.95, () => {
+        cs.camFocus = { x: player.x, y: player.y - 30 };
       });
     } else if (key === 'post_climax_victory') {
       // POST-BATTLE FOR SIGNATURE BOSSES (Ch.6, 10, 15, 20, 23)
