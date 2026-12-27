@@ -414,7 +414,8 @@ const EPISODE_STAGES = {
     sceneId: 'arena',
     lighting: 'day',
     playerStart: { x: 1330, y: 585 },
-    trackerHint: 'Đối diện nữ kiếm khách Kha Vân bên bệ Thạch Ấn vừa nứt đôi',
+    trackerHint: 'Rơi thẳng từ không trung xuống lễ khai hội Ngũ Đại Võ Viện — đối diện Kha Vân!',
+    autoCutscene: 'd01h02_arena_crash',
     cast: [
       cloneActor(BASE_CAST.kha_van, { x: 1245, y: 588, facingX: 1 }),
       cloneActor(BASE_CAST.bau_rach, { x: 1120, y: 665, facingX: 1 }),
@@ -491,14 +492,16 @@ const EPISODE_STAGES = {
     props: [],
   },
   D01H08: {
-    sceneId: 'bamboo',
+    sceneId: 'inn',
     lighting: 'night',
-    playerStart: { x: 1185, y: 375 },
-    trackerHint: 'Đêm xuống — vào Rừng Trúc tìm Huyền Cơ Tử hỏi về vết sáng lòng bàn tay',
+    playerStart: { x: 440, y: 535 },
+    trackerHint: 'Đêm đầu ở chái củi sau bếp Quán Rồng Lửa — gặp Huyền Cơ Tử giải mã ấn Lôi Quang',
     cast: [
-      cloneActor(BASE_CAST.huyen_co_tu, { x: 1472, y: 256 }),
+      cloneActor(BASE_CAST.huyen_co_tu, { x: 365, y: 518, facingX: 1, ambient: 'Đừng dụi mắt nữa, ấn ký trong lòng bàn tay ngươi đang phát sáng kìa.' }),
     ],
-    props: [],
+    props: [
+      { id: 'chai_cui', name: 'Chái Củi Sau Bếp', x: 358, y: 528, hint: 'Chái củi sau bếp Quán Rồng Lửa nơi Trần Phong tá túc đêm đầu tiên.' },
+    ],
   },
   D01H09: {
     sceneId: 'inn',
@@ -749,6 +752,10 @@ export class SceneDirector {
     this.ambientTrigger = stage.ambientTrigger ? { ...stage.ambientTrigger, fired: false } : null;
 
     if (player) {
+      player.z = 0;
+      player.alpha = 1;
+      player.knocked = false;
+      player.alert = null;
       const b = nextScene.bounds;
       const outOfBounds = player.x < b.minX || player.x > b.maxX || player.y < b.minY || player.y > b.maxY;
       if (stage.playerStart && (opts.reposition || sceneChanged || outOfBounds || ep.id === 'D01H01' || ep.id === 'D01H14')) {
@@ -943,6 +950,56 @@ export class SceneDirector {
         this.triggerShake(12, 0.4);
         player.alpha = 0.2;
         cs.caption = 'Vầng sáng trắng xóa nuốt trọn trường quay — cuốn Trần Phong vào đất cổ Đại Việt!';
+      });
+    } else if (key === 'd01h02_arena_crash') {
+      cs.dur = 3.15;
+      cs.camFocus = { x: 1300, y: 575 };
+      player.x = 1330;
+      player.y = 562;
+      player.z = 265;
+      player.alpha = 0;
+      player.knocked = true;
+      player.facingX = -1;
+      const kv = this.getActor('kha_van');
+      const br = this.getActor('bau_rach');
+      if (kv) { kv.x = 1095; kv.y = 588; kv.facingX = 1; kv.alert = null; }
+      if (br) { br.x = 1190; br.y = 652; br.facingX = 1; br.alert = null; }
+
+      at(0.12, () => {
+        cs.caption = 'Vết nứt xanh tím xé toạc bầu trời Sân Hội Ngũ Đại Võ Viện!';
+        this.spawnLightning(1330, 562, '#9ce8ff', 280, 240);
+        this.spawnSmoke(1330, 440, 12, 'cyan');
+        this.triggerFlash('#d8f4ff', 0.85);
+        player.alpha = 1;
+        this.addTween(player, { z: 0 }, 0.56, 'in');
+      });
+      at(0.70, () => {
+        cs.caption = 'RẦM! Trần Phong rơi thẳng từ trên trời xuống đạp vỡ bệ Thạch Ấn và lăn vào mái bạt sập!';
+        this.triggerShake(16, 0.52);
+        this.triggerFlash('#fff6e0', 0.65);
+        this.spawnDust(1330, 565, 118, 'rgba(232, 206, 152, 0.92)');
+        this.spawnSmoke(1330, 562, 16, 'light');
+        player.alert = '!';
+        this.addTween(player, { x: 1352, y: 592 }, 0.34, 'out');
+      });
+      at(1.18, () => {
+        cs.caption = 'Dân làng kinh hãi lùi dạt — nữ kiếm khách Kha Vân rút kiếm lao vút tới chặn trước mặt!';
+        if (br) {
+          br.alert = '!';
+          this.addTween(br, { x: 1110, y: 668 }, 0.48, 'out');
+        }
+        if (kv) {
+          kv.alert = '!';
+          this.addTween(kv, { x: 1245, y: 588 }, 0.55, 'out');
+        }
+      });
+      at(2.05, () => {
+        player.knocked = false;
+        player.alert = null;
+        this.addTween(player, { x: 1330, y: 585 }, 0.4, 'out');
+        if (kv) kv.alert = null;
+        if (br) br.alert = null;
+        cs.caption = 'Trần Phong lồm cồm đứng dậy giữa đống bạt rách, đối diện mũi kiếm lạnh toát của Kha Vân!';
       });
     } else if (key === 'd01h04_ha_lap_flare') {
       cs.dur = 2.6;

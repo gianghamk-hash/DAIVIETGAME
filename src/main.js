@@ -43,7 +43,7 @@ import {
 import { getChapterCutsceneByQuest } from './data/ChapterCutscenesData.js';
 import { getCompanionStory } from './data/CompanionStoriesData.js';
 
-const APP_VERSION = '2.26.2';
+const APP_VERSION = '2.26.3';
 const SAVE_KEY = 'daivietgame_save_v1';
 const CINEMATIC_EP_IDS = new Set(['D01H01', 'D01H04', 'D01H06', 'D01H10', 'D01H12', 'D01H14', 'D01H17', 'D01H19', 'D06H18', 'D10H19', 'D15H19', 'D20H19', 'D23H14', 'D28H08']);
 
@@ -759,7 +759,7 @@ const overworld = new OverworldEngine(el('world-canvas'), audio, {
     const ep = currentEpisode();
     const epSceneId = ep ? overworld.director.getEpisodeSceneId(ep) : null;
     if (ep && epSceneId === portal.toScene) {
-      overworld.syncEpisode(ep, { reposition: false, snapCamera: true, forceBanner: true });
+      overworld.syncEpisode(ep, { reposition: false, snapCamera: true, forceBanner: true, skipAutoCutscene: true });
       if (Number.isFinite(portal.spawnX) && Number.isFinite(portal.spawnY)) {
         const sc = overworld.getActiveScene();
         const b = sc.bounds;
@@ -1294,7 +1294,7 @@ function openDrawer(tab) {
     }
     const curScene = overworld.getActiveScene()?.id;
     if (curScene === 'world') {
-      overworld.syncEpisode(currentEpisode(), { reposition: true, snapCamera: true, forceBanner: true });
+      overworld.syncEpisode(currentEpisode(), { reposition: true, snapCamera: true, forceBanner: true, skipAutoCutscene: true });
       syncFollowers();
       syncHud();
     } else {

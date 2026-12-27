@@ -287,6 +287,8 @@ export class OverworldEngine {
   syncEpisode(ep, opts = {}) {
     this.player.z = 0;
     this.player.alpha = 1;
+    this.player.knocked = false;
+    this.player.alert = null;
     const res = this.director.setupEpisode(ep, this.player, opts);
     if (res?.sceneChanged) this.portalCooldown = 1.1;
     if (!this.director.isCutsceneActive()) {
@@ -2064,6 +2066,8 @@ export class OverworldEngine {
             speaking: this.director.speakingId === 'player' || Boolean(activeLine && activeLine.speakerId === 'hero'),
             z: this.player.z,
             alpha: this.player.alpha,
+            knocked: Boolean(this.player.knocked),
+            alert: this.player.alert || null,
             now,
           });
         },
