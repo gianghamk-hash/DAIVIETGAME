@@ -25,7 +25,7 @@ export const SCENES = {
     label: 'Sân Hội Tây Bắc',
     worldW: 1920,
     worldH: 1080,
-    bounds: { minX: 970, maxX: 1680, minY: 325, maxY: 840 },
+    bounds: { minX: 930, maxX: 1715, minY: 325, maxY: 865 },
     camBounds: { minX: 930, maxX: 1720, minY: 260, maxY: 885 },
     obstacles: [
       { x: 1275, y: 355, w: 115, h: 95 },
@@ -38,7 +38,7 @@ export const SCENES = {
     label: 'Sân Quán Rồng Lửa',
     worldW: 1920,
     worldH: 1080,
-    bounds: { minX: 150, maxX: 870, minY: 380, maxY: 830 },
+    bounds: { minX: 105, maxX: 870, minY: 350, maxY: 960 },
     camBounds: { minX: 95, maxX: 920, minY: 225, maxY: 880 },
     obstacles: [
       { x: 40, y: 20, w: 620, h: 350 },
@@ -53,7 +53,7 @@ export const SCENES = {
     label: 'Lò Rèn Thợ Bảy',
     worldW: 756,
     worldH: 1344,
-    bounds: { minX: 120, maxX: 640, minY: 520, maxY: 1165 },
+    bounds: { minX: 110, maxX: 640, minY: 330, maxY: 1320 },
     camBounds: { minX: 0, maxX: 756, minY: 0, maxY: 1344 },
     obstacles: [
       { x: 100, y: 300, w: 170, h: 250 },
@@ -92,7 +92,7 @@ export const SCENES = {
     label: 'Ngũ Đại Võ Viện · Rừng Trúc Thất Sơn',
     worldW: 756,
     worldH: 1344,
-    bounds: { minX: 115, maxX: 645, minY: 410, maxY: 1155 },
+    bounds: { minX: 95, maxX: 720, minY: 315, maxY: 1320 },
     camBounds: { minX: 0, maxX: 756, minY: 0, maxY: 1344 },
     obstacles: [
       { x: 0, y: 0, w: 500, h: 385 },
@@ -107,7 +107,7 @@ export const SCENES = {
     label: 'Kinh Thành Thăng Long · Bến Chương Dương',
     worldW: 756,
     worldH: 1344,
-    bounds: { minX: 110, maxX: 645, minY: 330, maxY: 980 },
+    bounds: { minX: 25, maxX: 735, minY: 150, maxY: 1265 },
     camBounds: { minX: 0, maxX: 756, minY: 0, maxY: 1344 },
     obstacles: [
       { x: 0, y: 0, w: 325, h: 350 },
@@ -123,7 +123,7 @@ export const SCENES = {
     label: 'Sông Hồng · Mật Khố & Đèo Hải Vân',
     worldW: 756,
     worldH: 1344,
-    bounds: { minX: 120, maxX: 610, minY: 360, maxY: 1180 },
+    bounds: { minX: 55, maxX: 625, minY: 20, maxY: 1320 },
     camBounds: { minX: 0, maxX: 756, minY: 0, maxY: 1344 },
     obstacles: [
       { x: 0, y: 180, w: 410, h: 390 },
@@ -138,7 +138,7 @@ export const SCENES = {
     label: 'Biên Ải Phía Bắc · Doanh Trại Thiết Giáp Quân',
     worldW: 756,
     worldH: 1344,
-    bounds: { minX: 115, maxX: 650, minY: 425, maxY: 1125 },
+    bounds: { minX: 115, maxX: 710, minY: 295, maxY: 1320 },
     camBounds: { minX: 0, maxX: 756, minY: 0, maxY: 1344 },
     obstacles: [
       { x: 0, y: 0, w: 756, h: 405 },
@@ -154,7 +154,7 @@ export const SCENES = {
     label: 'Hẻm Núi Đỏ · Tử Địa Chi Lăng',
     worldW: 756,
     worldH: 1344,
-    bounds: { minX: 155, maxX: 600, minY: 385, maxY: 1210 },
+    bounds: { minX: 155, maxX: 600, minY: 285, maxY: 1320 },
     camBounds: { minX: 0, maxX: 756, minY: 0, maxY: 1344 },
     obstacles: [
       { x: 0, y: 0, w: 250, h: 380 },
@@ -170,7 +170,7 @@ export const SCENES = {
     label: 'Đỉnh Tây Bắc · Đêm Huyết Nguyệt',
     worldW: 756,
     worldH: 1344,
-    bounds: { minX: 145, maxX: 610, minY: 345, maxY: 1185 },
+    bounds: { minX: 115, maxX: 645, minY: 200, maxY: 1320 },
     camBounds: { minX: 0, maxX: 756, minY: 0, maxY: 1344 },
     obstacles: [
       { x: 265, y: 170, w: 225, h: 145 },
@@ -673,6 +673,12 @@ export class SceneDirector {
 
   isCutsceneActive() {
     return Boolean(this.cutscene);
+  }
+
+  getEpisodeSceneId(ep) {
+    if (!ep) return 'free_roam';
+    const stage = EPISODE_STAGES[ep.id] || buildAutoEpisodeStage(ep, SCENES);
+    return stage?.sceneId || 'inn';
   }
 
   setupEpisode(ep, player, opts = {}) {

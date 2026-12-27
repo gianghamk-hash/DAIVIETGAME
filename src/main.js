@@ -26,7 +26,7 @@ import {
 import { getChapterCutsceneByQuest } from './data/ChapterCutscenesData.js';
 import { getCompanionStory } from './data/CompanionStoriesData.js';
 
-const APP_VERSION = '2.19.0';
+const APP_VERSION = '2.20.0';
 const SAVE_KEY = 'daivietgame_save_v1';
 const CINEMATIC_EP_IDS = new Set(['D01H01', 'D01H04', 'D01H06', 'D01H10', 'D01H12', 'D01H14', 'D01H17', 'D01H19', 'D06H18', 'D10H19', 'D15H19', 'D20H19', 'D23H14', 'D28H08']);
 
@@ -703,6 +703,37 @@ const overworld = new OverworldEngine(el('world-canvas'), audio, {
     else if (fac.action === 'view:weekly_boss') openDrawer('weekly_boss');
     else openDrawer('bag');
   },
+  onPortalTransition: (portal) => {
+    if (!portal) return;
+    const ep = currentEpisode();
+    const epSceneId = ep ? overworld.director.getEpisodeSceneId(ep) : null;
+    if (ep && epSceneId === portal.toScene) {
+      overworld.syncEpisode(ep, { reposition: false, snapCamera: true, forceBanner: true });
+      if (Number.isFinite(portal.spawnX) && Number.isFinite(portal.spawnY)) {
+        const sc = overworld.getActiveScene();
+        const b = sc.bounds;
+        overworld.player.x = Math.max(b.minX + 10, Math.min(b.maxX - 10, portal.spawnX));
+        overworld.player.y = Math.max(b.minY + 10, Math.min(b.maxY - 10, portal.spawnY));
+        overworld.portalCooldown = 1.25;
+        overworld.resetFollowersNearPlayer();
+        const clamped = overworld.clampCamera(overworld.player.x, overworld.player.y, overworld.cam.zoom);
+        overworld.cam.x = clamped.x;
+        overworld.cam.y = clamped.y;
+      }
+    } else {
+      overworld.teleportToScene(portal.toScene, {
+        spawnX: portal.spawnX,
+        spawnY: portal.spawnY,
+        fromPortal: true,
+      });
+    }
+    syncFollowers();
+    syncHud();
+  },
+  onPortalLocked: (portal) => {
+    const req = REGION_UNLOCK_CHAPTER[portal?.reqRegion] || 1;
+    showToast(`Lối sang ${portal?.label || 'khu vực mới'} mở khóa ở Chương ${req} (hoặc bật Chế độ Tự Do trong Hệ Thống).`);
+  },
   onInteractNpc: (npc) => {
     const ep = currentEpisode();
     const tz = overworld.director.triggerZone;
@@ -1167,7 +1198,7 @@ function openDrawer(tab) {
     const sc = overworld.getActiveScene();
     const isWorld = sc?.id === 'world';
     drawerTitle.textContent = isWorld ? 'Địa Danh Trên Đại Bản Đồ' : `NPC & Điểm Hoạt Động · ${sc?.label || ''}`;
-    const facs = overworld.getActiveFacilities();
+    const facs = overworld.getActiveFacilities({ includeHidden: true });
     if (!facs.length) {
       const empty = document.createElement('p');
       empty.className = 'prep-tip';

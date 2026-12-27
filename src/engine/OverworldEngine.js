@@ -6,13 +6,14 @@
 import { SceneDirector, SCENES } from './SceneDirector.js';
 import { ALL_CHIBI_KEYS, heroCostumeForChapter, regionForChapter } from './EpisodeMapDirector.js';
 import { REGION_UNLOCK_CHAPTER } from '../data/sideActivities.js';
+import { isWalkablePoint, nearestWalkablePoint, findPath, getScenePortals } from './MapNavigation.js';
 
 export const SCENE_FACILITIES = {
   inn: [
-    { id: 'npc_baucua', sprite: 'quan_chu', name: 'Quán Chủ · Bầu Cua', badge: 'BẦU CUA', cta: 'Gặp Quán Chủ · Sới Bầu Cua & Quán Trà', action: 'view:baucua', color: '#f59e0b', x: 300, y: 415 },
-    { id: 'npc_forge', sprite: 'tho_bay', name: 'Thợ Bảy · Lò Rèn', badge: 'LÒ RÈN', cta: 'Gặp Thợ Bảy · Rèn & Trang Bị 6 Ô', action: 'view:equipment', color: '#fb923c', x: 760, y: 505 },
-    { id: 'npc_gacha', sprite: 'chu_teu', name: 'Chú Tễu · Vòng Quay', badge: 'VÒNG QUAY', cta: 'Gặp Chú Tễu · Vòng Quay Rối Nước', action: 'view:gacha', color: '#38bdf8', x: 205, y: 745 },
-    { id: 'fac_portal', name: 'Cổng Ra Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 815, y: 745 },
+    { id: 'npc_baucua', sprite: 'quan_chu', name: 'Quán Chủ · Bầu Cua', badge: 'BẦU CUA', cta: 'Gặp Quán Chủ · Sới Bầu Cua & Quán Trà', action: 'view:baucua', color: '#f59e0b', x: 325, y: 435 },
+    { id: 'npc_forge', sprite: 'tho_bay', name: 'Thợ Bảy · Lò Rèn', badge: 'LÒ RÈN', cta: 'Gặp Thợ Bảy · Rèn & Trang Bị 6 Ô', action: 'view:equipment', color: '#fb923c', x: 565, y: 455 },
+    { id: 'npc_gacha', sprite: 'chu_teu', name: 'Chú Tễu · Vòng Quay', badge: 'VÒNG QUAY', cta: 'Gặp Chú Tễu · Vòng Quay Rối Nước', action: 'view:gacha', color: '#38bdf8', x: 265, y: 755 },
+    { id: 'fac_portal', name: 'Cổng Ra Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 355, y: 905 },
   ],
   arena: [
     { id: 'npc_sect', sprite: 'son_quan', name: 'Sơn Quân · Tâm Pháp', badge: 'TÂM PHÁP', cta: 'Gặp Chưởng Môn · Ngũ Đại Tâm Pháp', action: 'view:sect_master', color: '#34d399', x: 1045, y: 410 },
@@ -21,39 +22,39 @@ export const SCENE_FACILITIES = {
   ],
   forge: [
     { id: 'npc_forge', sprite: 'tho_bay', name: 'Thợ Bảy · Lò Rèn', badge: 'LÒ RÈN', cta: 'Gặp Thợ Bảy · Rèn & Trang Bị 6 Ô', action: 'view:equipment', color: '#fb923c', x: 470, y: 600 },
-    { id: 'fac_portal', name: 'Cổng Ra Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 185, y: 1085 },
+    { id: 'fac_portal', name: 'Cổng Ra Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 265, y: 865 },
   ],
   bamboo: [
-    { id: 'npc_maze', sprite: 'van_khach', name: 'Vân Khách · Mê Cung', badge: 'MÊ CUNG', cta: 'Gặp Vân Khách · Thám Hiểm Mê Cung', action: 'view:maze', color: '#38bdf8', x: 1365, y: 175 },
+    { id: 'npc_maze', sprite: 'van_khach', name: 'Vân Khách · Mê Cung', badge: 'MÊ CUNG', cta: 'Gặp Vân Khách · Thám Hiểm Mê Cung', action: 'view:maze', color: '#38bdf8', x: 1545, y: 215 },
     { id: 'fac_portal', name: 'Cổng Ra Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 1750, y: 380 },
   ],
   east_pass: [
     { id: 'npc_boss', sprite: 'thiet_giap_linh', name: 'Tướng Quân · Boss Tuần', badge: 'BOSS TUẦN', cta: 'Mở Đài Khiêu Chiến Boss Tuần', action: 'view:weekly_boss', color: '#f87171', x: 1275, y: 740 },
-    { id: 'fac_portal', name: 'Cổng Ra Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 1775, y: 785 },
+    { id: 'fac_portal', name: 'Cổng Ra Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 1705, y: 695 },
   ],
   region2: [
-    { id: 'npc_sect', sprite: 'son_quan', name: 'Sơn Quân · Ngũ Viện', badge: 'TÂM PHÁP', cta: 'Gặp Chưởng Môn · Ngũ Đại Tâm Pháp', action: 'view:sect_master', color: '#34d399', x: 205, y: 500 },
+    { id: 'npc_sect', sprite: 'son_quan', name: 'Sơn Quân · Ngũ Viện', badge: 'TÂM PHÁP', cta: 'Gặp Chưởng Môn · Ngũ Đại Tâm Pháp', action: 'view:sect_master', color: '#34d399', x: 255, y: 515 },
     { id: 'npc_forge', sprite: 'tho_bay', name: 'Thợ Bảy · Lò Rèn', badge: 'LÒ RÈN', cta: 'Gặp Thợ Bảy · Rèn & Trang Bị 6 Ô', action: 'view:equipment', color: '#fb923c', x: 565, y: 560 },
-    { id: 'npc_codex', sprite: 'vu_binh', name: 'Vũ Bình · Sổ Án', badge: 'SỔ ÁN', cta: 'Gặp Sứ Giả Vũ Bình · Sổ Án & Đồ Giám', action: 'view:codex', color: '#38bdf8', x: 225, y: 980 },
-    { id: 'fac_portal', name: 'Cổng Ra Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 565, y: 1030 },
+    { id: 'npc_codex', sprite: 'vu_binh', name: 'Vũ Bình · Sổ Án', badge: 'SỔ ÁN', cta: 'Gặp Sứ Giả Vũ Bình · Sổ Án & Đồ Giám', action: 'view:codex', color: '#38bdf8', x: 275, y: 855 },
+    { id: 'fac_portal', name: 'Cổng Ra Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 455, y: 1120 },
   ],
   region3: [
-    { id: 'npc_gacha', sprite: 'chu_teu', name: 'Chú Tễu · Vòng Quay', badge: 'VÒNG QUAY', cta: 'Gặp Chú Tễu · Vòng Quay Rối Nước', action: 'view:gacha', color: '#fbbf24', x: 515, y: 635 },
-    { id: 'npc_baucua', sprite: 'quan_chu', name: 'Quán Chủ · Bầu Cua', badge: 'BẦU CUA', cta: 'Gặp Quán Chủ · Sới Bầu Cua & Quán Trà', action: 'view:baucua', color: '#f59e0b', x: 225, y: 425 },
+    { id: 'npc_gacha', sprite: 'chu_teu', name: 'Chú Tễu · Vòng Quay', badge: 'VÒNG QUAY', cta: 'Gặp Chú Tễu · Vòng Quay Rối Nước', action: 'view:gacha', color: '#fbbf24', x: 445, y: 585 },
+    { id: 'npc_baucua', sprite: 'quan_chu', name: 'Quán Chủ · Bầu Cua', badge: 'BẦU CUA', cta: 'Gặp Quán Chủ · Sới Bầu Cua & Quán Trà', action: 'view:baucua', color: '#f59e0b', x: 305, y: 445 },
     { id: 'npc_codex', sprite: 'vu_binh', name: 'Sứ Giả · Sổ Án', badge: 'SỔ ÁN', cta: 'Gặp Sứ Giả · Sổ Án & Đồ Giám', action: 'view:codex', color: '#38bdf8', x: 195, y: 845 },
     { id: 'fac_portal', name: 'Bến Thuyền Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 425, y: 920 },
   ],
   region4: [
     { id: 'npc_fishing', sprite: 'bau_rach', name: 'Lão Ngư · Câu Cá', badge: 'CÂU CÁ', cta: 'Gặp Lão Ngư · Câu Cá Sông Hồng', action: 'view:fishing', color: '#38bdf8', x: 475, y: 525 },
-    { id: 'npc_maze', sprite: 'van_khach', name: 'Vân Khách · Mê Cung', badge: 'MÊ CUNG', cta: 'Gặp Vân Khách · Mê Cung Mật Khố', action: 'view:maze', color: '#c084fc', x: 235, y: 640 },
+    { id: 'npc_maze', sprite: 'van_khach', name: 'Vân Khách · Mê Cung', badge: 'MÊ CUNG', cta: 'Gặp Vân Khách · Mê Cung Mật Khố', action: 'view:maze', color: '#c084fc', x: 255, y: 475 },
     { id: 'npc_forge', sprite: 'tho_bay', name: 'Thợ Bảy · Quân Nhu', badge: 'LÒ RÈN', cta: 'Gặp Thợ Bảy · Rèn & Trang Bị 6 Ô', action: 'view:equipment', color: '#fb923c', x: 245, y: 1065 },
-    { id: 'fac_portal', name: 'Bến Đá Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 530, y: 950 },
+    { id: 'fac_portal', name: 'Bến Đá Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 545, y: 875 },
   ],
   region5: [
-    { id: 'npc_forge', sprite: 'tho_bay', name: 'Thợ Bảy · Quân Khí', badge: 'LÒ RÈN', cta: 'Gặp Thợ Bảy · Rèn & Trang Bị 6 Ô', action: 'view:equipment', color: '#fb923c', x: 265, y: 550 },
+    { id: 'npc_forge', sprite: 'tho_bay', name: 'Thợ Bảy · Quân Khí', badge: 'LÒ RÈN', cta: 'Gặp Thợ Bảy · Rèn & Trang Bị 6 Ô', action: 'view:equipment', color: '#fb923c', x: 335, y: 535 },
     { id: 'npc_sect', sprite: 'lien_su', name: 'Liên Sư · Tâm Pháp', badge: 'TÂM PHÁP', cta: 'Gặp Chưởng Môn · Ngũ Đại Tâm Pháp', action: 'view:sect_master', color: '#34d399', x: 570, y: 500 },
     { id: 'npc_boss', sprite: 'thiet_giap_linh', name: 'Tướng Quân · Boss Tuần', badge: 'BOSS TUẦN', cta: 'Mở Đài Khiêu Chiến Boss Tuần', action: 'view:weekly_boss', color: '#f87171', x: 205, y: 965 },
-    { id: 'fac_portal', name: 'Cổng Ra Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 575, y: 1055 },
+    { id: 'fac_portal', name: 'Cổng Ra Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 525, y: 1055 },
   ],
   region6: [
     { id: 'npc_maze', sprite: 'dao_tinh', name: 'Đạo Tĩnh · Mê Cung', badge: 'MÊ CUNG', cta: 'Gặp Đạo Tĩnh · Thám Hiểm Mê Cung', action: 'view:maze', color: '#c084fc', x: 235, y: 630 },
@@ -63,8 +64,8 @@ export const SCENE_FACILITIES = {
   region7: [
     { id: 'npc_codex', sprite: 'huyen_co_tu', name: 'Huyền Cơ · Sổ Án', badge: 'SỔ ÁN', cta: 'Gặp Huyền Cơ Tử · Sổ Án & Đồ Giám', action: 'view:codex', color: '#38bdf8', x: 225, y: 495 },
     { id: 'npc_forge', sprite: 'tho_bay', name: 'Thợ Bảy · Thần Binh', badge: 'LÒ RÈN', cta: 'Gặp Thợ Bảy · Rèn & Trang Bị 6 Ô', action: 'view:equipment', color: '#fb923c', x: 530, y: 495 },
-    { id: 'npc_boss', sprite: 'thiet_giap_linh', name: 'Đài Boss Huyết Nguyệt', badge: 'BOSS TUẦN', cta: 'Mở Đài Khiêu Chiến Boss Tuần', action: 'view:weekly_boss', color: '#f87171', x: 225, y: 890 },
-    { id: 'fac_portal', name: 'Cổng Ra Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 530, y: 890 },
+    { id: 'npc_boss', sprite: 'thiet_giap_linh', name: 'Đài Boss Huyết Nguyệt', badge: 'BOSS TUẦN', cta: 'Mở Đài Khiêu Chiến Boss Tuần', action: 'view:weekly_boss', color: '#f87171', x: 255, y: 845 },
+    { id: 'fac_portal', name: 'Cổng Ra Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 495, y: 845 },
   ],
   world: [
     { id: 'gate_r1', name: 'Quán Rồng Lửa · Bầu Cua · Vòng Quay', badge: 'VÙNG 1 · CH.1', cta: 'Vào Vùng 1 (Bầu Cua · Lò Rèn · Chú Tễu)', action: 'enter:inn', regionId: 'inn', color: '#f59e0b', x: 238, y: 1632 },
@@ -82,10 +83,10 @@ export const SCENE_FACILITIES = {
     { id: 'fac_portal', name: 'Cổng Ra Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 735, y: 755 },
   ],
   free_roam: [
-    { id: 'npc_baucua', sprite: 'quan_chu', name: 'Quán Chủ · Bầu Cua', badge: 'BẦU CUA', cta: 'Gặp Quán Chủ · Sới Bầu Cua & Quán Trà', action: 'view:baucua', color: '#f59e0b', x: 300, y: 415 },
-    { id: 'npc_forge', sprite: 'tho_bay', name: 'Thợ Bảy · Lò Rèn', badge: 'LÒ RÈN', cta: 'Gặp Thợ Bảy · Rèn & Trang Bị 6 Ô', action: 'view:equipment', color: '#fb923c', x: 760, y: 505 },
-    { id: 'npc_gacha', sprite: 'chu_teu', name: 'Chú Tễu · Vòng Quay', badge: 'VÒNG QUAY', cta: 'Gặp Chú Tễu · Vòng Quay Rối Nước', action: 'view:gacha', color: '#38bdf8', x: 205, y: 745 },
-    { id: 'fac_portal', name: 'Cổng Ra Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 815, y: 745 },
+    { id: 'npc_baucua', sprite: 'quan_chu', name: 'Quán Chủ · Bầu Cua', badge: 'BẦU CUA', cta: 'Gặp Quán Chủ · Sới Bầu Cua & Quán Trà', action: 'view:baucua', color: '#f59e0b', x: 325, y: 435 },
+    { id: 'npc_forge', sprite: 'tho_bay', name: 'Thợ Bảy · Lò Rèn', badge: 'LÒ RÈN', cta: 'Gặp Thợ Bảy · Rèn & Trang Bị 6 Ô', action: 'view:equipment', color: '#fb923c', x: 565, y: 455 },
+    { id: 'npc_gacha', sprite: 'chu_teu', name: 'Chú Tễu · Vòng Quay', badge: 'VÒNG QUAY', cta: 'Gặp Chú Tễu · Vòng Quay Rối Nước', action: 'view:gacha', color: '#38bdf8', x: 265, y: 755 },
+    { id: 'fac_portal', name: 'Cổng Ra Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 355, y: 905 },
   ],
 };
 
@@ -134,6 +135,8 @@ export class OverworldEngine {
     };
     this.fogReveals = new Map();
     this._pendingFogReveals = new Set();
+    this.portalCooldown = 0;
+    this._lockedPortalToastCd = 0;
 
     this._mapUrls = {
       ch1: './assets/images/maps/map_ch1.webp',
@@ -245,20 +248,51 @@ export class OverworldEngine {
     return this.maps[key];
   }
 
-  isBlocked(x, y) {
+  isBlocked(x, y, footRadius = 14) {
     const sc = this.getActiveScene();
     const b = sc.bounds;
     if (x < b.minX || x > b.maxX || y < b.minY || y > b.maxY) return true;
+    const navOk = isWalkablePoint(sc.id, x, y, footRadius, b);
+    if (navOk !== null) return !navOk;
     for (const o of sc.obstacles || []) {
-      if (x > o.x && x < o.x + o.w && y > o.y && y < o.y + o.h) return true;
+      if (x + footRadius > o.x && x - footRadius < o.x + o.w && y + footRadius > o.y && y - footRadius < o.y + o.h) return true;
     }
     return false;
+  }
+
+  setWalkTarget(gx, gy, meta = {}) {
+    const sc = this.getActiveScene();
+    const b = sc.bounds;
+    const clampedX = Math.max(b.minX + 6, Math.min(b.maxX - 6, gx));
+    const clampedY = Math.max(b.minY + 6, Math.min(b.maxY - 6, gy));
+    const waypoints = findPath(sc.id, this.player.x, this.player.y, clampedX, clampedY, b);
+    const last = waypoints[waypoints.length - 1] || { x: clampedX, y: clampedY };
+    this.player.target = {
+      x: last.x,
+      y: last.y,
+      waypoints,
+      idx: 0,
+      interactId: meta.interactId || null,
+      propId: meta.propId || null,
+      facilityId: meta.facilityId || null,
+      portalId: meta.portalId || null,
+    };
+    this.player.clickRipple = { x: meta.rippleX ?? last.x, y: meta.rippleY ?? last.y, t: 0 };
   }
 
   syncEpisode(ep, opts = {}) {
     this.player.z = 0;
     this.player.alpha = 1;
     const res = this.director.setupEpisode(ep, this.player, opts);
+    if (res?.sceneChanged) this.portalCooldown = 1.1;
+    if (!this.director.isCutsceneActive()) {
+      const sc = this.getActiveScene();
+      if (this.isBlocked(this.player.x, this.player.y, 12)) {
+        const safe = nearestWalkablePoint(sc.id, this.player.x, this.player.y, 12, 220, sc.bounds);
+        this.player.x = safe.x;
+        this.player.y = safe.y;
+      }
+    }
     if (opts.snapCamera || res?.sceneChanged) {
       this.cam.zoom = this.targetZoom();
       const clamped = this.clampCamera(this.player.x, this.player.y, this.cam.zoom);
@@ -356,8 +390,7 @@ export class OverworldEngine {
     if (goal.kind === 'npc') {
       this.walkToNpc(goal.npcId);
     } else {
-      this.player.target = { x: goal.x, y: goal.y, interactId: null, propId: goal.propId || null };
-      this.player.clickRipple = { x: goal.x, y: goal.y, t: 0 };
+      this.setWalkTarget(goal.x, goal.y, { propId: goal.propId || null, rippleX: goal.x, rippleY: goal.y });
     }
   }
 
@@ -369,14 +402,11 @@ export class OverworldEngine {
       return;
     }
     const ang = Math.atan2(this.player.y - npc.y, this.player.x - npc.x);
-    const b = this.getActiveScene().bounds;
-    this.player.target = {
-      x: Math.max(b.minX + 6, Math.min(b.maxX - 6, npc.x + Math.cos(ang) * 68)),
-      y: Math.max(b.minY + 6, Math.min(b.maxY - 6, npc.y + Math.sin(ang) * 68)),
+    this.setWalkTarget(npc.x + Math.cos(ang) * 62, npc.y + Math.sin(ang) * 62, {
       interactId: npc.id,
-      propId: null,
-    };
-    this.player.clickRipple = { x: npc.x, y: npc.y, t: 0 };
+      rippleX: npc.x,
+      rippleY: npc.y,
+    });
   }
 
   walkToProp(prop) {
@@ -385,8 +415,7 @@ export class OverworldEngine {
       this.cb.onInteractProp?.(prop);
       return;
     }
-    this.player.target = { x: prop.x, y: prop.y, interactId: null, propId: prop.id };
-    this.player.clickRipple = { x: prop.x, y: prop.y, t: 0 };
+    this.setWalkTarget(prop.x, prop.y, { propId: prop.id, rippleX: prop.x, rippleY: prop.y });
   }
 
   setHeroSect(sect, ep = null) {
@@ -619,10 +648,63 @@ export class OverworldEngine {
     }
   }
 
-  getActiveFacilities() {
+  getActiveFacilities(opts = {}) {
     const sc = this.getActiveScene();
     if (!sc || sc.id === 'filmset') return [];
-    return SCENE_FACILITIES[sc.id] || [];
+    const list = SCENE_FACILITIES[sc.id] || [];
+    const seenSprites = new Set();
+    const actorSprites = opts.includeHidden
+      ? new Set()
+      : new Set((this.director.actors || []).map((a) => a.sprite).filter(Boolean));
+    return list.filter((f) => {
+      if (!f.sprite) return true;
+      if (actorSprites.has(f.sprite)) return false;
+      if (seenSprites.has(f.sprite)) return false;
+      seenSprites.add(f.sprite);
+      return true;
+    });
+  }
+
+  getActivePortals() {
+    const sc = this.getActiveScene();
+    if (!sc || this.director.isCutsceneActive()) return [];
+    return getScenePortals(sc.id);
+  }
+
+  walkToPortal(portal) {
+    if (!portal) return;
+    if (portal.reqRegion && !this.isRegionUnlocked(portal.reqRegion)) {
+      this.cb.onPortalLocked?.(portal);
+      return;
+    }
+    if (Math.hypot(this.player.x - portal.x, this.player.y - portal.y) < (portal.r || 44) + 18) {
+      this.triggerPortal(portal);
+      return;
+    }
+    this.setWalkTarget(portal.x, portal.y, {
+      portalId: portal.id,
+      rippleX: portal.x,
+      rippleY: portal.y,
+    });
+  }
+
+  triggerPortal(portal) {
+    if (!portal || this.portalCooldown > 0 || this.director.isCutsceneActive()) return false;
+    if (portal.reqRegion && !this.isRegionUnlocked(portal.reqRegion)) {
+      if (this._lockedPortalToastCd <= 0) {
+        this._lockedPortalToastCd = 2.6;
+        this.cb.onPortalLocked?.(portal);
+      }
+      return false;
+    }
+    this.portalCooldown = 1.25;
+    this.player.target = null;
+    if (this.cb.onPortalTransition) {
+      this.cb.onPortalTransition(portal);
+    } else {
+      this.teleportToScene(portal.toScene, { spawnX: portal.spawnX, spawnY: portal.spawnY });
+    }
+    return true;
   }
 
   walkToFacility(fac) {
@@ -631,34 +713,45 @@ export class OverworldEngine {
       this.cb.onInteractFacility?.(fac);
       return;
     }
-    if (Math.hypot(this.player.x - fac.x, this.player.y - fac.y) < 96) {
+    // If this facility's NPC is currently a story actor on screen, walk to that actor instead of an empty spot
+    const storyMatch = fac.sprite
+      ? (this.director.actors || []).find((a) => a.sprite === fac.sprite)
+      : null;
+    const tx = storyMatch ? storyMatch.x : fac.x;
+    const ty = storyMatch ? storyMatch.y : fac.y;
+    if (Math.hypot(this.player.x - tx, this.player.y - ty) < 96) {
       this.cb.onInteractFacility?.(fac);
       return;
     }
-    const b = this.getActiveScene().bounds;
-    this.player.target = {
-      x: Math.max(b.minX + 6, Math.min(b.maxX - 6, fac.x)),
-      y: Math.max(b.minY + 6, Math.min(b.maxY - 6, fac.y + 24)),
-      interactId: null,
-      propId: null,
+    this.setWalkTarget(tx, ty + 24, {
       facilityId: fac.id,
-    };
-    this.player.clickRipple = { x: fac.x, y: fac.y, t: 0 };
+      rippleX: tx,
+      rippleY: ty,
+    });
   }
 
-  teleportToScene(sceneId) {
+  teleportToScene(sceneId, opts = {}) {
     const sc = SCENES[sceneId];
     if (!sc) return false;
     this.director.scene = sc;
     this.director.actors = [];
     this.director.props = [];
     this.director.triggerZone = null;
-    this.director.sceneFade = 0.85;
-    this.director.sceneBanner = { text: sc.label, sub: 'Tự do khám phá · Gặp NPC Hoạt Động Phụ', t: 0, dur: 2.0 };
+    this.director.sceneFade = opts.fromPortal ? 0.65 : 0.85;
+    this.director.sceneBanner = {
+      text: sc.label,
+      sub: opts.bannerSub || 'Tự do khám phá · Di chuyển qua cầu & cổng nối vùng',
+      t: 0,
+      dur: 1.9,
+    };
     const b = sc.bounds;
-    this.player.x = (b.minX + b.maxX) * 0.5;
-    this.player.y = b.minY + (b.maxY - b.minY) * 0.62;
+    const rawX = Number.isFinite(opts.spawnX) ? opts.spawnX : (b.minX + b.maxX) * 0.5;
+    const rawY = Number.isFinite(opts.spawnY) ? opts.spawnY : b.minY + (b.maxY - b.minY) * 0.62;
+    const safe = nearestWalkablePoint(sc.id, rawX, rawY, 12, 240, b);
+    this.player.x = safe.x;
+    this.player.y = safe.y;
     this.player.target = null;
+    this.portalCooldown = 1.25;
     this.resetFollowersNearPlayer();
     const clamped = this.clampCamera(this.player.x, this.player.y, this.targetZoom());
     this.cam.x = clamped.x;
@@ -798,14 +891,9 @@ export class OverworldEngine {
       if (hitProp) { this.walkToProp(hitProp); return; }
       const hitFac = this.getActiveFacilities().find((f) => Math.hypot(w.x - f.x, w.y - (f.sprite ? f.y - 28 : f.y - 12)) < 68);
       if (hitFac) { this.walkToFacility(hitFac); return; }
-      const b = this.getActiveScene().bounds;
-      this.player.target = {
-        x: Math.max(b.minX + 6, Math.min(b.maxX - 6, w.x)),
-        y: Math.max(b.minY + 6, Math.min(b.maxY - 6, w.y)),
-        interactId: null,
-        propId: null,
-      };
-      this.player.clickRipple = { x: this.player.target.x, y: this.player.target.y, t: 0 };
+      const hitPortal = this.getActivePortals().find((pt) => Math.hypot(w.x - pt.x, w.y - pt.y) < Math.max(54, (pt.r || 44) + 12));
+      if (hitPortal) { this.walkToPortal(hitPortal); return; }
+      this.setWalkTarget(w.x, w.y, { rippleX: w.x, rippleY: w.y });
     };
     this.canvas.addEventListener('pointerup', endPtr);
     this.canvas.addEventListener('pointercancel', endPtr);
@@ -845,11 +933,19 @@ export class OverworldEngine {
         const len = Math.hypot(jx, jy);
         if (len > 8) { dx = jx / len; dy = jy / len; }
       } else if (dx === 0 && dy === 0 && this.player.target) {
-        const tx = this.player.target.x - this.player.x;
-        const ty = this.player.target.y - this.player.y;
+        const tgt = this.player.target;
+        const wpList = tgt.waypoints && tgt.waypoints.length ? tgt.waypoints : [{ x: tgt.x, y: tgt.y }];
+        let wpIdx = tgt.idx || 0;
+        while (wpIdx < wpList.length - 1 && Math.hypot(wpList[wpIdx].x - this.player.x, wpList[wpIdx].y - this.player.y) < 16) {
+          wpIdx += 1;
+        }
+        tgt.idx = wpIdx;
+        const wp = wpList[wpIdx];
+        const tx = wp.x - this.player.x;
+        const ty = wp.y - this.player.y;
         const dist = Math.hypot(tx, ty);
-        if (dist < 14) {
-          const { interactId, propId, facilityId } = this.player.target;
+        if (wpIdx === wpList.length - 1 && dist < 15) {
+          const { interactId, propId, facilityId, portalId } = tgt;
           this.player.target = null;
           if (interactId) {
             const npc = this.director.getInteractableActors().find((n) => n.id === interactId);
@@ -858,27 +954,50 @@ export class OverworldEngine {
             const prop = this.director.props.find((p) => p.id === propId);
             if (prop) this.cb.onInteractProp?.(prop);
           } else if (facilityId) {
-            const fac = this.getActiveFacilities().find((f) => f.id === facilityId);
+            const fac = this.getActiveFacilities({ includeHidden: true }).find((f) => f.id === facilityId);
             if (fac) this.cb.onInteractFacility?.(fac);
+          } else if (portalId) {
+            const pt = this.getActivePortals().find((p) => p.id === portalId);
+            if (pt) this.triggerPortal(pt);
           }
-        } else {
+        } else if (dist > 0.5) {
           dx = tx / dist;
           dy = ty / dist;
         }
       }
 
+      if (this.portalCooldown > 0) this.portalCooldown = Math.max(0, this.portalCooldown - dt);
+      if (this._lockedPortalToastCd > 0) this._lockedPortalToastCd = Math.max(0, this._lockedPortalToastCd - dt);
+
       const mag = Math.hypot(dx, dy);
       if (mag > 0.01) {
         dx /= mag; dy /= mag;
-        const nx = this.player.x + dx * this.player.speed * dt;
-        const ny = this.player.y + dy * this.player.speed * dt;
+        const step = this.player.speed * dt;
+        const nx = this.player.x + dx * step;
+        const ny = this.player.y + dy * step;
         let moved = false;
-        if (!this.isBlocked(nx, this.player.y)) { this.player.x = nx; moved = true; }
-        if (!this.isBlocked(this.player.x, ny)) { this.player.y = ny; moved = true; }
+        if (!this.isBlocked(nx, ny)) {
+          this.player.x = nx;
+          this.player.y = ny;
+          moved = true;
+        } else {
+          if (!this.isBlocked(nx, this.player.y)) { this.player.x = nx; moved = true; }
+          if (!this.isBlocked(this.player.x, ny)) { this.player.y = ny; moved = true; }
+        }
         if (!moved && this.player.target) this.player.target = null;
         if (Math.abs(dx) > 0.15) this.player.facingX = dx > 0 ? 1 : -1;
         this.player.walkPhase += dt * 11;
         this._playerIdleTime = 0;
+
+        if (moved && this.portalCooldown <= 0) {
+          const portals = this.getActivePortals();
+          for (let i = 0; i < portals.length; i++) {
+            const pt = portals[i];
+            if (Math.hypot(this.player.x - pt.x, this.player.y - pt.y) <= (pt.r || 42)) {
+              if (this.triggerPortal(pt)) break;
+            }
+          }
+        }
       } else {
         this.player.walkPhase = 0;
         this._playerIdleTime += dt;
@@ -1494,6 +1613,51 @@ export class OverworldEngine {
     }
   }
 
+  renderZonePortals(ctx, now) {
+    if (this.director.isCutsceneActive()) return;
+    const portals = this.getActivePortals();
+    if (!portals.length) return;
+    for (const pt of portals) {
+      const locked = Boolean(pt.reqRegion && !this.isRegionUnlocked(pt.reqRegion));
+      const reqCh = pt.reqRegion ? (REGION_UNLOCK_CHAPTER[pt.reqRegion] || 1) : 1;
+      const pulse = 0.5 + 0.5 * Math.sin(now * 0.005 + pt.x * 0.03);
+      ctx.save();
+      // Subtle glowing ground ring
+      ctx.fillStyle = locked ? 'rgba(20, 24, 32, 0.45)' : 'rgba(22, 16, 10, 0.42)';
+      ctx.beginPath();
+      ctx.ellipse(pt.x, pt.y + 4, 24, 10, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = locked ? '#64748b' : (pt.color || '#f59e0b');
+      ctx.globalAlpha = locked ? 0.5 : (0.45 + pulse * 0.45);
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(pt.x, pt.y + 4, 22 + (locked ? 0 : pulse * 6), 9 + (locked ? 0 : pulse * 2.5), 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Pill sign above portal
+      ctx.globalAlpha = 1;
+      const label = locked ? `Ch.${reqCh} · ${pt.label}` : `↳ ${pt.label}`;
+      ctx.font = '700 10px system-ui, sans-serif';
+      const tw = Math.max(76, ctx.measureText(label).width + 18);
+      const py = pt.y - 18 - (locked ? 0 : pulse * 2.5);
+      ctx.fillStyle = locked ? 'rgba(18, 22, 30, 0.88)' : 'rgba(22, 15, 9, 0.88)';
+      ctx.strokeStyle = locked ? '#64748b' : (pt.color || '#f59e0b');
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(pt.x - tw / 2, py - 10, tw, 20, 7);
+      else ctx.rect(pt.x - tw / 2, py - 10, tw, 20);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = locked ? '#cbd5e1' : '#fef3c7';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, pt.x, py + 0.5);
+      ctx.restore();
+    }
+  }
+
   renderFacilities(ctx, now) {
     if (this.director.isCutsceneActive()) return;
     const facs = this.getActiveFacilities();
@@ -1568,6 +1732,7 @@ export class OverworldEngine {
 
     this.director.renderProps(ctx, now);
     this.renderWorldRoutesAndFog(ctx, sc, now);
+    this.renderZonePortals(ctx, now);
     this.renderFacilities(ctx, now);
 
     if (this.player.clickRipple) {
@@ -1587,13 +1752,18 @@ export class OverworldEngine {
     const hasUnfiredTrigger = Boolean(this.director.triggerZone && !this.director.triggerZone.fired);
     const hasTargetProp = Boolean(this.director.getTargetProp());
 
-    const actorSprites = new Set(this.director.actors.map((a) => a.sprite));
+    const activeSideFacilities = !this.director.isCutsceneActive()
+      ? this.getActiveFacilities().filter((f) => Boolean(f.sprite))
+      : [];
+    const actorSprites = new Set([
+      ...this.director.actors.map((a) => a.sprite),
+      ...activeSideFacilities.map((f) => f.sprite),
+    ]);
     const visibleFollowers = (!this.director.isCutsceneActive() && sc.id !== 'filmset')
       ? this.followers.filter((f) => !actorSprites.has(f.sprite))
       : [];
 
-    const sideNpcRenderItems = !this.director.isCutsceneActive()
-      ? this.getActiveFacilities().filter((f) => Boolean(f.sprite)).map((f) => ({
+    const sideNpcRenderItems = activeSideFacilities.map((f) => ({
         y: f.y,
         draw: () => this.drawChibiActor(f.x, f.y, {
           spriteKey: f.sprite,
@@ -1604,8 +1774,7 @@ export class OverworldEngine {
           badgeColor: f.color,
           now,
         }),
-      }))
-      : [];
+      }));
 
     const renderList = [
       ...sideNpcRenderItems,
