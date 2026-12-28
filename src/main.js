@@ -59,8 +59,16 @@ import {
 } from './data/PartyBanterData.js';
 import { getChapterCutsceneByQuest } from './data/ChapterCutscenesData.js';
 import { getCompanionStory } from './data/CompanionStoriesData.js';
+import {
+  ESCORT_TIERS, ESCORT_EVENTS, buildEscortBattlePack,
+  TEAM_FORMATIONS, formationUpgradeCost, computeActiveFormationBuff,
+  CAMP_RECIPES,
+  ARENA_RANKS, currentArenaRule, arenaRankFor, buildArenaBattlePack,
+  TOWER_MAX_FLOOR, TOWER_MILESTONES, buildTowerBattlePack,
+  ELEMENTAL_TOWERS, isElementalTowerOpen, buildElemTowerBattlePack,
+} from './data/expandedActivities.js';
 
-const APP_VERSION = '2.32.1';
+const APP_VERSION = '2.33.0';
 const SAVE_KEY = 'daivietgame_save_v1';
 const CINEMATIC_EP_IDS = new Set(['D01H01', 'D01H04', 'D01H06', 'D01H10', 'D01H12', 'D01H14', 'D01H17', 'D01H19', 'D06H18', 'D10H19', 'D15H19', 'D20H19', 'D23H14', 'D28H08']);
 
@@ -164,6 +172,8 @@ function normalizeFormation(raw) {
 function defaultSideStats() {
   return {
     fishCaught: [],
+    fishStock: 0,
+    herbs: 2,
     bauCuaWins: 0,
     gachaSpins: 0,
     mazeClears: 0,
@@ -172,6 +182,15 @@ function defaultSideStats() {
     bountyCleared: [],
     villagerQuestsDone: [],
     claimedAch: [],
+    escortClears: 0,
+    activeFormation: null,
+    formationLevels: {},
+    activeMeal: null,
+    arenaPoints: 0,
+    arenaWins: 0,
+    towerFloor: 1,
+    towerMilestonesClaimed: [],
+    elemFloors: { Kim: 1, Moc: 1, Thuy: 1, Hoa: 1, Tho: 1 },
   };
 }
 
@@ -255,7 +274,17 @@ function sanitizeSaveObject(p) {
     attributes: { ...defaultHeroAttributes(), ...(p?.attributes || {}) },
     allocatedSkills: Array.isArray(p?.allocatedSkills) ? p.allocatedSkills.filter((x) => typeof x === 'string') : [],
     formation: normalizeFormation(p?.formation),
-    sideStats: { ...defaultSideStats(), ...(p?.sideStats || {}) },
+    sideStats: (() => {
+      const ds = defaultSideStats();
+      const ps = p?.sideStats || {};
+      return {
+        ...ds,
+        ...ps,
+        formationLevels: { ...(ps.formationLevels || {}) },
+        towerMilestonesClaimed: Array.isArray(ps.towerMilestonesClaimed) ? ps.towerMilestonesClaimed.slice() : [],
+        elemFloors: { ...ds.elemFloors, ...(ps.elemFloors || {}) },
+      };
+    })(),
   };
 }
 
@@ -378,6 +407,8 @@ let lastBauCuaResult = null;
 let lastGachaResults = [];
 let lastFishCatch = null;
 let mazeState = { floor: 1, lastLog: 'Chọn một lối đi trong Mật Khố để tiến sâu vào tầng 5.' };
+let campSubTab = 'cook';
+let escortRunState = null;
 
 function currentEpisode() {
   return ALL_EPISODES[save.epIndex] || null;
@@ -584,6 +615,54 @@ function completeEpisode(ep) {
     grantRewards(ep.silver, ep.xp, drop ? `Phá đảo Mê Cung · Rơi [${drop.name}]` : `Thắng Mê Cung Tầng ${ep.mazeFloor}`);
     writeSave(save);
     openDrawer('maze');
+    return;
+  }
+  if (ep.isEscort) {
+    save.sideStats.escortClears = (save.sideStats.escortClears || 0) + 1;
+    const addH = Math.max(1, Number(ep.bonusHerb) || 1);
+    save.sideStats.herbs = (save.sideStats.herbs || 0) + addH;
+    const drop = rollBonusGearDrop(save, 0.35);
+    escortRunState = null;
+    grantRewards(
+      ep.silver,
+      ep.xp,
+      `Áp tiêu thành công! +${addH} Thảo Dược${drop ? ` · Rơi [${drop.name}]` : ''}`
+    );
+    writeSave(save);
+    openDrawer('escort');
+    return;
+  }
+  if (ep.isArena) {
+    const prevRank = arenaRankFor(save.sideStats.arenaPoints || 0);
+    const gain = Number(ep.arenaPointsGain) || 35;
+    save.sideStats.arenaPoints = (save.sideStats.arenaPoints || 0) + gain;
+    save.sideStats.arenaWins = (save.sideStats.arenaWins || 0) + 1;
+    const nextRank = arenaRankFor(save.sideStats.arenaPoints);
+    const rankMsg = nextRank.id !== prevRank.id ? ` · Thăng hạng [${nextRank.name}]!` : '';
+    grantRewards(ep.silver, ep.xp, `Thắng Lôi Đài (+${gain} Điểm)${rankMsg}`);
+    writeSave(save);
+    openDrawer('arena');
+    return;
+  }
+  if (ep.isTower) {
+    const fl = Number(ep.towerFloor) || 1;
+    save.sideStats.towerFloor = Math.min(TOWER_MAX_FLOOR + 1, Math.max(save.sideStats.towerFloor || 1, fl + 1));
+    const drop = fl % 5 === 0 ? rollBonusGearDrop(save, 0.5) : null;
+    grantRewards(ep.silver, ep.xp, `Vượt Tháp Tầng ${fl}${drop ? ` · Rơi [${drop.name}]` : ''}`);
+    writeSave(save);
+    openDrawer('tower');
+    return;
+  }
+  if (ep.isElemTower) {
+    const ek = ep.elemKey || 'Kim';
+    const fl = Number(ep.elemFloor) || 1;
+    if (!save.sideStats.elemFloors) save.sideStats.elemFloors = { Kim: 1, Moc: 1, Thuy: 1, Hoa: 1, Tho: 1 };
+    save.sideStats.elemFloors[ek] = Math.min(51, Math.max(save.sideStats.elemFloors[ek] || 1, fl + 1));
+    const addH = Math.max(1, Number(ep.bonusHerb) || 1);
+    save.sideStats.herbs = (save.sideStats.herbs || 0) + addH;
+    grantRewards(ep.silver, ep.xp, `Vượt ${ep.title} (+${addH} Thảo Dược)`);
+    writeSave(save);
+    openDrawer('elem_tower');
     return;
   }
   if (ep.isDungeon) {
@@ -888,6 +967,11 @@ const overworld = new OverworldEngine(el('world-canvas'), audio, {
     else if (fac.action === 'view:maze') openDrawer('maze');
     else if (fac.action === 'view:weekly_boss') openDrawer('weekly_boss');
     else if (fac.action === 'view:bounties') openDrawer('bounties');
+    else if (fac.action === 'view:escort') openDrawer('escort');
+    else if (fac.action === 'view:camp') openDrawer('camp');
+    else if (fac.action === 'view:arena') openDrawer('arena');
+    else if (fac.action === 'view:tower') openDrawer('tower');
+    else if (fac.action === 'view:elem_tower') openDrawer('elem_tower');
     else openDrawer('bag');
   },
   onPortalTransition: (portal) => {
@@ -1022,6 +1106,20 @@ function renderSynergyBox(container) {
     bRow.innerHTML = `<div class="bond-combo-avatars"><img src="${activeBond.portraitA}" alt="" /><img src="${activeBond.portraitB}" alt="" /></div><div style="flex:1;min-width:0;"><div style="font-size:11.5px;font-weight:800;color:#fde68a;">Hợp Kích: ${activeBond.name}${bonusTxt}</div><p>${activeBond.description}</p></div>`;
     box.appendChild(bRow);
   }
+  const activeForm = computeActiveFormationBuff(save.sideStats);
+  if (activeForm) {
+    const fDiv = document.createElement('div');
+    fDiv.className = 'synergy-pill';
+    fDiv.innerHTML = `<strong>[Trận Pháp] ${activeForm.name} Lv.${activeForm.level}:</strong> Đang kích hoạt cho toàn đội.`;
+    box.appendChild(fDiv);
+  }
+  if (save.sideStats?.activeMeal) {
+    const mDiv = document.createElement('div');
+    mDiv.className = 'synergy-pill';
+    mDiv.style.color = '#86efac';
+    mDiv.innerHTML = `<strong>[Lửa Trại] ${save.sideStats.activeMeal.name}:</strong> ${save.sideStats.activeMeal.label}`;
+    box.appendChild(mDiv);
+  }
   container.appendChild(box);
 }
 
@@ -1113,6 +1211,9 @@ function openBattle(ep) {
     decisions: save.decisions || null,
     isWeeklyBoss: Boolean(ep.isWeeklyBoss),
     isMazeBattle: Boolean(ep.isMazeBattle),
+    formationBuff: computeActiveFormationBuff(save.sideStats),
+    mealBuff: save.sideStats?.activeMeal || null,
+    battleModifiers: ep.battleModifiers || null,
   });
 }
 
@@ -1122,6 +1223,10 @@ function closeBattle(advanceStory) {
   battle.stop();
   battleOverlay.hidden = true;
   activeBattleEp = null;
+  if (save.sideStats?.activeMeal) {
+    save.sideStats.activeMeal = null;
+    writeSave(save);
+  }
   if (won) {
     const activeIds = ['hero', 'kha_van', ...(save.battleSquad || []).slice(0, 4)];
     const ups = [];
@@ -1138,7 +1243,7 @@ function closeBattle(advanceStory) {
   }
   if (advanceStory && won && ep) {
     overworld.paused = false;
-    if (ep.isDungeon || ep.isWeeklyBoss || ep.isMazeBattle) {
+    if (ep.isDungeon || ep.isWeeklyBoss || ep.isMazeBattle || ep.isEscort || ep.isArena || ep.isTower || ep.isElemTower) {
       completeEpisode(ep);
       return;
     }
@@ -1530,6 +1635,11 @@ function facilityIconPath(action, locked = false) {
     case 'view:maze': return UI_ICONS.tower[0];
     case 'view:weekly_boss': return UI_ICONS.boss;
     case 'view:bounties': return UI_ICONS.ambush;
+    case 'view:escort': return UI_ICONS.flag;
+    case 'view:camp': return './assets/images/icons/camp.webp';
+    case 'view:arena': return UI_ICONS.sword;
+    case 'view:tower': return UI_ICONS.tower[0];
+    case 'view:elem_tower': return './assets/images/v900/tower_kim.webp';
     default: return UI_ICONS.flag;
   }
 }
@@ -2176,6 +2286,34 @@ function openDrawer(tab) {
     bountyBanner.appendChild(bountyBtn);
     drawerBody.appendChild(bountyBanner);
 
+    const actHub = document.createElement('div');
+    actHub.className = 'card-row';
+    actHub.style.cssText = 'flex-direction:column;align-items:stretch;gap:8px;background:rgba(212,168,83,0.08);border-color:rgba(212,168,83,0.34);';
+    const actRank = arenaRankFor(save.sideStats?.arenaPoints || 0);
+    const curFl = Math.min(TOWER_MAX_FLOOR, save.sideStats?.towerFloor || 1);
+    actHub.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;"><strong style="color:#f6d98c;font-size:13px;">Hoạt Động Giang Hồ</strong><span style="font-size:11px;color:#cbd5e1;">Lôi Đài: ${actRank.name} · Tháp T.${curFl}</span></div>`;
+    const actGrid = document.createElement('div');
+    actGrid.style.cssText = 'display:grid;grid-template-columns:repeat(3,1fr);gap:6px;';
+    const hubItems = [
+      ['escort', 'Áp Tiêu', UI_ICONS.flag],
+      ['camp', 'Lửa Trại', './assets/images/icons/camp.webp'],
+      ['arena', 'Lôi Đài', UI_ICONS.sword],
+      ['tower', 'Tháp 100', UI_ICONS.tower[0]],
+      ['elem_tower', 'Ngũ Hành', './assets/images/v900/tower_kim.webp'],
+      ['weekly_boss', 'Boss Tuần', UI_ICONS.boss],
+    ];
+    for (const [tKey, tLbl, tIc] of hubItems) {
+      const hb = document.createElement('button');
+      hb.type = 'button';
+      hb.className = 'dlg-btn subtle';
+      hb.style.cssText = 'display:flex;align-items:center;justify-content:center;gap:5px;padding:7px 6px;font-size:11.5px;';
+      hb.innerHTML = `<img src="${tIc}" class="ui-ic-xs" alt="" /><span>${tLbl}</span>`;
+      hb.addEventListener('click', () => openDrawer(tKey));
+      actGrid.appendChild(hb);
+    }
+    actHub.appendChild(actGrid);
+    drawerBody.appendChild(actHub);
+
     const chBar = document.createElement('div');
     chBar.className = 'card-row';
     chBar.innerHTML = `<div class="card-visual-lead"><img src="${UI_ICONS.scroll}" class="card-thumb-ic" alt="" /><div><h3>Chương</h3></div></div>`;
@@ -2488,7 +2626,13 @@ function openDrawer(tab) {
     const caught = save.sideStats.fishCaught || [];
     const head = document.createElement('div');
     head.className = 'card-row';
-    head.innerHTML = `<div class="card-visual-lead"><img src="${UI_ICONS.fish}" class="card-thumb-ic" alt="" /><div><h3>Sổ Cá: ${caught.length}/${FISH_TABLE.length}</h3><div class="stat-chip-row">${statChip(UI_ICONS.coin, `${save.silver} Bạc`)}</div></div></div>`;
+    head.innerHTML = `<div class="card-visual-lead"><img src="${UI_ICONS.fish}" class="card-thumb-ic" alt="" /><div><h3>Sổ Cá: ${caught.length}/${FISH_TABLE.length}</h3><div class="stat-chip-row">${statChip(UI_ICONS.coin, `${save.silver}B`)}${statChip(UI_ICONS.fish, `Kho cá: ${save.sideStats.fishStock || 0}`)}${statChip('./assets/images/v900/loot_herb.webp', `Thảo: ${save.sideStats.herbs || 0}`)}</div></div></div>`;
+    const campGo = document.createElement('button');
+    campGo.type = 'button';
+    campGo.className = 'jump-btn cinematic';
+    campGo.textContent = 'Nấu Ăn';
+    campGo.addEventListener('click', () => { campSubTab = 'cook'; openDrawer('camp'); });
+    head.appendChild(campGo);
     drawerBody.appendChild(head);
 
     const bar = document.createElement('div');
@@ -2501,6 +2645,7 @@ function openDrawer(tab) {
     bNorm.addEventListener('click', () => {
       const fish = castFishingLine('normal');
       if (!save.sideStats.fishCaught.includes(fish.id)) save.sideStats.fishCaught.push(fish.id);
+      save.sideStats.fishStock = (save.sideStats.fishStock || 0) + 1;
       lastFishCatch = fish;
       grantRewards(fish.silver, fish.xp, `Câu được ${fish.name}`);
       openDrawer('fishing');
@@ -2515,6 +2660,8 @@ function openDrawer(tab) {
       save.silver -= 15;
       const fish = castFishingLine('premium');
       if (!save.sideStats.fishCaught.includes(fish.id)) save.sideStats.fishCaught.push(fish.id);
+      save.sideStats.fishStock = (save.sideStats.fishStock || 0) + 2;
+      save.sideStats.herbs = (save.sideStats.herbs || 0) + 1;
       lastFishCatch = fish;
       grantRewards(fish.silver, fish.xp, `Câu được ${fish.name}`);
       openDrawer('fishing');
@@ -2821,6 +2968,320 @@ function openDrawer(tab) {
     });
     restRow.appendChild(restBtn);
     drawerBody.appendChild(restRow);
+  } else if (tab === 'escort') {
+    drawerTitle.textContent = 'Áp Tiêu Đường Dài';
+    const maxCh = getMaxChapterReached(save);
+    const head = document.createElement('div');
+    head.className = 'card-row';
+    head.innerHTML = `<div class="card-visual-lead"><img src="${UI_ICONS.flag}" class="card-thumb-ic" alt="" /><div><h3>Tiêu Cục Đại Việt</h3><div class="stat-chip-row">${statChip(UI_ICONS.coin, `${save.silver} Bạc`)}${statChip(UI_ICONS.trophy, `Hoàn thành: ${save.sideStats.escortClears || 0}`)}${statChip('./assets/images/v900/loot_herb.webp', `Thảo: ${save.sideStats.herbs || 0}`)}</div></div></div>`;
+    drawerBody.appendChild(head);
+
+    if (escortRunState) {
+      const { tier, event } = escortRunState;
+      const evBox = document.createElement('div');
+      evBox.className = 'card-row';
+      evBox.style.cssText = 'flex-direction:column;align-items:stretch;gap:8px;border-color:#eab308;background:rgba(234,179,8,0.1);';
+      evBox.innerHTML = `<div style="font-size:13.5px;font-weight:800;color:#fde68a;">Biến Cố · ${tier.name}: ${event.title}</div><p style="margin:0;font-size:12px;color:#e2e8f0;line-height:1.45;">${event.desc}</p>`;
+      for (const ch of event.choices) {
+        const cRow = document.createElement('div');
+        cRow.className = 'card-row';
+        cRow.style.margin = '0';
+        cRow.innerHTML = `<div><h3 style="font-size:12.5px;">${ch.label}</h3><p style="font-size:11.5px;">${ch.desc}</p></div>`;
+        const cBtn = document.createElement('button');
+        cBtn.type = 'button';
+        cBtn.className = 'jump-btn cinematic';
+        cBtn.textContent = 'Chọn';
+        cBtn.addEventListener('click', () => {
+          const cost = Number(ch.silverCost) || 0;
+          if (cost > 0 && save.silver < cost) { showToast(`Cần ${cost} Bạc.`); return; }
+          if (cost > 0) { save.silver -= cost; writeSave(save); syncHud(); }
+          const pack = buildEscortBattlePack(tier, ch, save.level);
+          closeDrawer();
+          openBattlePrep(pack);
+        });
+        cRow.appendChild(cBtn);
+        evBox.appendChild(cRow);
+      }
+      const abortBtn = document.createElement('button');
+      abortBtn.type = 'button';
+      abortBtn.className = 'dlg-btn subtle';
+      abortBtn.textContent = 'Quay Lại Chọn Tuyến';
+      abortBtn.addEventListener('click', () => { escortRunState = null; openDrawer('escort'); });
+      evBox.appendChild(abortBtn);
+      drawerBody.appendChild(evBox);
+    } else {
+      for (const t of ESCORT_TIERS) {
+        const unlocked = Boolean(save.unlockAllRegions) || maxCh >= t.minChapter;
+        const row = document.createElement('div');
+        row.className = 'card-row';
+        row.innerHTML = `<div class="card-visual-lead"><img src="${unlocked ? UI_ICONS.flag : UI_ICONS.lock}" class="card-thumb-ic" alt="" /><div><h3>${t.name}</h3><p>${t.desc}</p><div class="stat-chip-row">${statChip(UI_ICONS.coin, `+${t.silver}B`)}${statChip(UI_ICONS.xp, `+${t.xp} KN`)}${statChip('./assets/images/v900/loot_herb.webp', '+Thảo')}</div></div></div>`;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `jump-btn${unlocked ? ' cinematic' : ''}`;
+        btn.textContent = unlocked ? 'Xuất Phát' : `Ch.${t.minChapter}`;
+        btn.disabled = !unlocked;
+        btn.addEventListener('click', () => {
+          const ev = ESCORT_EVENTS[Math.floor(Math.random() * ESCORT_EVENTS.length)];
+          escortRunState = { tier: t, event: ev };
+          openDrawer('escort');
+        });
+        row.appendChild(btn);
+        drawerBody.appendChild(row);
+      }
+    }
+  } else if (tab === 'camp') {
+    drawerTitle.textContent = 'Lửa Trại & Trận Pháp';
+    const subBar = document.createElement('div');
+    subBar.className = 'subtab-bar';
+    for (const [k, lbl] of [['cook', 'Nấu Ăn Lửa Trại'], ['formation', 'Trận Pháp Đội Hình']]) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = `subtab-btn${campSubTab === k ? ' active' : ''}`;
+      b.textContent = lbl;
+      b.addEventListener('click', () => { campSubTab = k; openDrawer('camp'); });
+      subBar.appendChild(b);
+    }
+    drawerBody.appendChild(subBar);
+
+    if (campSubTab === 'cook') {
+      const stockRow = document.createElement('div');
+      stockRow.className = 'card-row';
+      stockRow.innerHTML = `<div class="card-visual-lead"><img src="./assets/images/icons/camp.webp" class="card-thumb-ic" alt="" /><div><h3>Bếp Lửa Doanh Trại</h3><div class="stat-chip-row">${statChip(UI_ICONS.fish, `Cá: ${save.sideStats.fishStock || 0}`)}${statChip('./assets/images/v900/loot_herb.webp', `Thảo: ${save.sideStats.herbs || 0}`)}${statChip(UI_ICONS.coin, `${save.silver}B`)}</div></div></div>`;
+      drawerBody.appendChild(stockRow);
+
+      if (save.sideStats.activeMeal) {
+        const mealBar = document.createElement('div');
+        mealBar.className = 'card-row';
+        mealBar.style.cssText = 'border-color:#22c55e;background:rgba(34,197,94,0.12);';
+        mealBar.innerHTML = `<div class="card-visual-lead"><img src="${UI_ICONS.check}" class="card-thumb-ic" alt="" /><div><h3>Đang Hưởng Buff: ${save.sideStats.activeMeal.name}</h3><p>${save.sideStats.activeMeal.label}</p></div></div>`;
+        drawerBody.appendChild(mealBar);
+      }
+
+      const canAffordDish = (cost) =>
+        (save.sideStats.fishStock || 0) >= (cost.fish || 0) &&
+        (save.sideStats.herbs || 0) >= (cost.herb || 0) &&
+        save.silver >= (cost.silver || 0);
+      const payDish = (cost) => {
+        if (cost.fish) save.sideStats.fishStock -= cost.fish;
+        if (cost.herb) save.sideStats.herbs -= cost.herb;
+        if (cost.silver) save.silver -= cost.silver;
+      };
+
+      for (const r of CAMP_RECIPES) {
+        const ok = canAffordDish(r.cost);
+        const costParts = [];
+        if (r.cost.fish) costParts.push(`${r.cost.fish} Cá`);
+        if (r.cost.herb) costParts.push(`${r.cost.herb} Thảo`);
+        if (r.cost.silver) costParts.push(`${r.cost.silver}B`);
+        const row = document.createElement('div');
+        row.className = 'card-row';
+        row.style.flexDirection = 'column';
+        row.style.alignItems = 'stretch';
+        row.innerHTML = `<div class="card-visual-lead"><img src="${r.icon}" class="card-thumb-ic" alt="" /><div><h3>${r.name}</h3><p>${r.mealBuff.label} · Chi phí: ${costParts.join(' + ')}</p></div></div>`;
+        const btns = document.createElement('div');
+        btns.className = 'subtab-bar';
+        btns.style.marginTop = '6px';
+        const bEat = document.createElement('button');
+        bEat.type = 'button';
+        bEat.className = 'dlg-btn primary';
+        bEat.style.flex = '1';
+        bEat.textContent = 'Ăn (+Buff Trận)';
+        bEat.disabled = !ok;
+        bEat.addEventListener('click', () => {
+          if (!canAffordDish(r.cost)) { showToast('Chưa đủ nguyên liệu!'); return; }
+          payDish(r.cost);
+          save.sideStats.activeMeal = { ...r.mealBuff };
+          writeSave(save);
+          syncHud();
+          showToast(`Đã dùng ${r.name}: ${r.mealBuff.label}`);
+          openDrawer('camp');
+        });
+        const bTreat = document.createElement('button');
+        bTreat.type = 'button';
+        bTreat.className = 'dlg-btn subtle';
+        bTreat.style.flex = '1';
+        bTreat.textContent = `Mời Đội (+${r.affinity} HH)`;
+        bTreat.disabled = !ok;
+        bTreat.addEventListener('click', () => {
+          if (!canAffordDish(r.cost)) { showToast('Chưa đủ nguyên liệu!'); return; }
+          payDish(r.cost);
+          const mates = ['kha_van', ...(save.battleSquad || []).slice(0, 4)];
+          for (const cid of mates) addPairAffinity(save, 'hero', cid, r.affinity);
+          writeSave(save);
+          syncHud();
+          showToast(`Cả đội thưởng thức ${r.name} (+${r.affinity} Hữu Hảo)!`);
+          openDrawer('camp');
+        });
+        btns.append(bEat, bTreat);
+        row.appendChild(btns);
+        drawerBody.appendChild(row);
+      }
+    } else {
+      const activeF = computeActiveFormationBuff(save.sideStats);
+      const head = document.createElement('div');
+      head.className = 'card-row';
+      head.innerHTML = `<div class="card-visual-lead"><img src="${UI_ICONS.focus}" class="card-thumb-ic" alt="" /><div><h3>${activeF ? `Đang Bày: ${activeF.name} Lv.${activeF.level}` : 'Chưa Bày Trận Pháp'}</h3><div class="stat-chip-row">${statChip(UI_ICONS.coin, `${save.silver} Bạc`)}</div></div></div>`;
+      drawerBody.appendChild(head);
+
+      for (const f of TEAM_FORMATIONS) {
+        const curLv = Number(save.sideStats.formationLevels?.[f.id]) || 0;
+        const isActive = save.sideStats.activeFormation === f.id && curLv > 0;
+        const cost = formationUpgradeCost(f, curLv);
+        const maxed = curLv >= f.maxLevel;
+        const row = document.createElement('div');
+        row.className = 'card-row';
+        if (isActive) row.style.borderColor = '#fbbf24';
+        row.style.flexDirection = 'column';
+        row.style.alignItems = 'stretch';
+        row.innerHTML = `<div class="card-visual-lead"><img src="${f.icon}" class="card-thumb-ic" alt="" /><div><h3>${f.name} · Lv.${curLv}/${f.maxLevel}</h3><p>${f.desc}</p></div></div>`;
+        const btns = document.createElement('div');
+        btns.className = 'subtab-bar';
+        btns.style.marginTop = '6px';
+        const bUpg = document.createElement('button');
+        bUpg.type = 'button';
+        bUpg.className = 'dlg-btn primary';
+        bUpg.style.flex = '1';
+        bUpg.textContent = maxed ? 'Đã Tối Đa' : curLv === 0 ? `Mở (${cost}B)` : `Nâng Lv.${curLv + 1} (${cost}B)`;
+        bUpg.disabled = maxed || save.silver < cost;
+        bUpg.addEventListener('click', () => {
+          if (save.silver < cost) { showToast(`Cần ${cost} Bạc.`); return; }
+          save.silver -= cost;
+          if (!save.sideStats.formationLevels) save.sideStats.formationLevels = {};
+          save.sideStats.formationLevels[f.id] = curLv + 1;
+          if (!save.sideStats.activeFormation) save.sideStats.activeFormation = f.id;
+          writeSave(save);
+          syncHud();
+          showToast(`${f.name} đạt Lv.${curLv + 1}!`);
+          openDrawer('camp');
+        });
+        const bUse = document.createElement('button');
+        bUse.type = 'button';
+        bUse.className = `dlg-btn ${isActive ? 'danger' : 'subtle'}`;
+        bUse.style.flex = '1';
+        bUse.textContent = isActive ? 'Đang Dùng' : 'Bày Trận';
+        bUse.disabled = curLv <= 0 || isActive;
+        bUse.addEventListener('click', () => {
+          save.sideStats.activeFormation = f.id;
+          writeSave(save);
+          showToast(`Đã bày ${f.name} Lv.${curLv}!`);
+          openDrawer('camp');
+        });
+        btns.append(bUpg, bUse);
+        row.appendChild(btns);
+        drawerBody.appendChild(row);
+      }
+    }
+  } else if (tab === 'arena') {
+    drawerTitle.textContent = 'Lôi Đài Luận Võ';
+    const pts = save.sideStats.arenaPoints || 0;
+    const rank = arenaRankFor(pts);
+    const nextRank = ARENA_RANKS.find((r) => r.minPoints > pts) || null;
+    const rule = currentArenaRule();
+
+    const head = document.createElement('div');
+    head.className = 'card-row';
+    head.style.borderColor = '#f59e0b';
+    head.innerHTML = `<div class="card-visual-lead"><img src="${UI_ICONS.trophy}" class="card-thumb-ic" alt="" /><div><h3>Hạng: ${rank.name} · ${rank.title}</h3><div class="stat-chip-row">${statChip(UI_ICONS.star, `${pts} Điểm`)}${statChip(UI_ICONS.sword, `Thắng: ${save.sideStats.arenaWins || 0}`)}${nextRank ? statChip(UI_ICONS.flag, `Mốc kế: ${nextRank.minPoints}`) : statChip(UI_ICONS.trophy, 'Đỉnh Phong')}</div></div></div>`;
+    drawerBody.appendChild(head);
+
+    const ruleCard = document.createElement('div');
+    ruleCard.className = 'card-row';
+    ruleCard.style.background = 'rgba(245,158,11,0.12)';
+    ruleCard.innerHTML = `<div class="card-visual-lead"><img src="${UI_ICONS.scroll}" class="card-thumb-ic" alt="" /><div><h3>Luật Tuần: ${rule.name}</h3><p>${rule.desc}</p></div></div>`;
+    drawerBody.appendChild(ruleCard);
+
+    const fightBtn = document.createElement('button');
+    fightBtn.type = 'button';
+    fightBtn.className = 'dlg-btn primary';
+    fightBtn.style.marginBottom = '10px';
+    fightBtn.innerHTML = `<img src="${UI_ICONS.sword}" class="ui-ic-xs" alt="" /> Khiêu Chiến Lôi Đài (+${rank.silver}B &amp; Điểm Hạng)`;
+    fightBtn.addEventListener('click', () => {
+      closeDrawer();
+      openBattlePrep(buildArenaBattlePack(pts, save.level));
+    });
+    drawerBody.appendChild(fightBtn);
+
+    for (const r of ARENA_RANKS) {
+      const reached = pts >= r.minPoints;
+      const row = document.createElement('div');
+      row.className = 'card-row';
+      if (r.id === rank.id) row.style.borderColor = '#fbbf24';
+      row.innerHTML = `<div class="card-visual-lead"><img src="${reached ? UI_ICONS.check : UI_ICONS.lock}" class="card-thumb-ic" alt="" /><div><h3>${r.name} (${r.minPoints}+ Điểm)</h3><p>${r.title} · Thưởng +${r.silver}B/trận</p></div></div><span class="choice-tag">${r.id === rank.id ? 'HIỆN TẠI' : reached ? 'ĐẠT' : 'CHƯA'}</span>`;
+      drawerBody.appendChild(row);
+    }
+  } else if (tab === 'tower') {
+    const curFl = Math.max(1, save.sideStats.towerFloor || 1);
+    const clearedAll = curFl > TOWER_MAX_FLOOR;
+    drawerTitle.textContent = `Tháp Thí Luyện · ${Math.min(curFl, TOWER_MAX_FLOOR)}/${TOWER_MAX_FLOOR}`;
+    const isBossFl = !clearedAll && curFl % 5 === 0;
+    const claimed = save.sideStats.towerMilestonesClaimed || [];
+
+    const head = document.createElement('div');
+    head.className = 'card-row';
+    head.style.borderColor = isBossFl ? '#ef4444' : '#c084fc';
+    head.innerHTML = `<div class="card-visual-lead"><img src="${isBossFl ? UI_ICONS.boss : UI_ICONS.tower[0]}" class="card-thumb-ic" alt="" /><div><h3>${clearedAll ? 'Đã Chinh Phục 100 Tầng!' : `Tầng ${curFl}${isBossFl ? ' · TẦNG BOSS' : ''}`}</h3><p>Mỗi 5 tầng gặp Boss · Vượt mốc nhận Rương Bạc &amp; Thảo Dược.</p></div></div>`;
+    if (!clearedAll) {
+      const goBtn = document.createElement('button');
+      goBtn.type = 'button';
+      goBtn.className = 'jump-btn cinematic';
+      goBtn.textContent = `Leo T.${curFl}`;
+      goBtn.addEventListener('click', () => {
+        closeDrawer();
+        openBattlePrep(buildTowerBattlePack(curFl, save.level));
+      });
+      head.appendChild(goBtn);
+    }
+    drawerBody.appendChild(head);
+
+    for (const m of TOWER_MILESTONES) {
+      const reached = curFl > m.floor;
+      const got = claimed.includes(m.floor);
+      const row = document.createElement('div');
+      row.className = 'card-row';
+      row.innerHTML = `<div class="card-visual-lead"><img src="${got ? UI_ICONS.check : reached ? './assets/images/v900/supply_chest.webp' : UI_ICONS.lock}" class="card-thumb-ic" alt="" /><div><h3>Mốc Tầng ${m.floor} · ${m.title}</h3><div class="stat-chip-row">${statChip(UI_ICONS.coin, `+${m.silver}B`)}${statChip('./assets/images/v900/loot_herb.webp', `+${m.herb} Thảo`)}</div></div></div>`;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `jump-btn${reached && !got ? ' cinematic' : ''}`;
+      btn.textContent = got ? 'Đã Nhận' : reached ? 'Nhận' : `T.${m.floor}`;
+      btn.disabled = !reached || got;
+      btn.addEventListener('click', () => {
+        if (!Array.isArray(save.sideStats.towerMilestonesClaimed)) save.sideStats.towerMilestonesClaimed = [];
+        save.sideStats.towerMilestonesClaimed.push(m.floor);
+        save.sideStats.herbs = (save.sideStats.herbs || 0) + m.herb;
+        grantRewards(m.silver, 0, `Rương Mốc Tầng ${m.floor} (+${m.herb} Thảo Dược)`);
+        writeSave(save);
+        openDrawer('tower');
+      });
+      row.appendChild(btn);
+      drawerBody.appendChild(row);
+    }
+  } else if (tab === 'elem_tower') {
+    drawerTitle.textContent = 'Ngũ Hành Các';
+    const head = document.createElement('div');
+    head.className = 'card-row';
+    head.innerHTML = `<div class="card-visual-lead"><img src="./assets/images/v900/tower_kim.webp" class="card-thumb-ic" alt="" /><div><h3>5 Tháp Nguyên Tố Theo Ngày (Giờ VN)</h3><p>Chủ Nhật mở toàn bộ 5 Các · Thưởng Bạc &amp; Thảo Dược mỗi tầng.</p></div></div>`;
+    drawerBody.appendChild(head);
+
+    const floors = save.sideStats.elemFloors || { Kim: 1, Moc: 1, Thuy: 1, Hoa: 1, Tho: 1 };
+    for (const tw of ELEMENTAL_TOWERS) {
+      const openToday = isElementalTowerOpen(tw.element) || Boolean(save.unlockAllRegions);
+      const fl = Math.max(1, Number(floors[tw.element]) || 1);
+      const row = document.createElement('div');
+      row.className = 'card-row';
+      if (openToday) row.style.borderColor = tw.color;
+      row.innerHTML = `<div class="card-visual-lead"><img src="${tw.icon}" class="card-thumb-ic" alt="" /><div><h3>${tw.name} · Tầng ${fl}/50</h3><p>${openToday ? 'Đang mở cửa hôm nay' : `Lịch mở: ${tw.openLabel}`} · ${tw.bonusHint}</p></div></div>`;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `jump-btn${openToday && fl <= 50 ? ' cinematic' : ''}`;
+      btn.textContent = fl > 50 ? 'Xong' : openToday ? `Leo T.${fl}` : 'Đóng';
+      btn.disabled = !openToday || fl > 50;
+      btn.addEventListener('click', () => {
+        closeDrawer();
+        openBattlePrep(buildElemTowerBattlePack(tw, fl, save.level));
+      });
+      row.appendChild(btn);
+      drawerBody.appendChild(row);
+    }
   } else if (tab === 'dungeons') {
     openDrawer('maze');
   } else if (tab === 'portal') {

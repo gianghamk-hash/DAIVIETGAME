@@ -221,6 +221,97 @@ function applyExtraFormationBonuses(homeUnits, synergies) {
   }
 }
 
+function applySideActivityModifiers(homeUnits, enemyUnits, squadExtra) {
+  const fb = squadExtra?.formationBuff || null;
+  const mb = squadExtra?.mealBuff || null;
+  const mod = squadExtra?.battleModifiers || null;
+  if (!fb && !mb && !mod) return;
+
+  for (const u of homeUnits) {
+    if (!u?.stats) continue;
+    const isFront = (u.x ?? 0) >= 2;
+    let hpMul = 1;
+    let atkMul = 1;
+    let defMul = 1;
+    let spdMul = 1;
+    let critAdd = 0;
+    let dodgeAdd = 0;
+    let shieldPct = 0;
+    let startEnergy = 0;
+    let healMul = 1;
+
+    if (fb) {
+      if (fb.hp) hpMul += fb.hp;
+      if (fb.frontHp && isFront) hpMul += fb.frontHp;
+      if (fb.frontDef && isFront) defMul += fb.frontDef;
+      if (fb.backAtk && !isFront) atkMul += fb.backAtk;
+      if (fb.atk) atkMul += fb.atk;
+      if (fb.spd) spdMul += fb.spd;
+      if (fb.crit) critAdd += fb.crit;
+      if (fb.dodge) dodgeAdd += fb.dodge;
+      if (fb.shield) shieldPct += fb.shield;
+      if (fb.energy) u.stats.energyGain = Math.round((u.stats.energyGain || 15) * (1 + fb.energy));
+      if (fb.heal) healMul *= (1 + fb.heal);
+    }
+    if (mb) {
+      if (mb.hpMult) hpMul *= mb.hpMult;
+      if (mb.atkMult) atkMul *= mb.atkMult;
+      if (mb.spdMult) spdMul *= mb.spdMult;
+      if (mb.shieldPct) shieldPct += mb.shieldPct;
+      if (mb.dodgeBonus) dodgeAdd += mb.dodgeBonus;
+      if (mb.startEnergy) startEnergy += mb.startEnergy;
+      if (mb.healMult) healMul *= mb.healMult;
+    }
+    if (mod) {
+      if (mod.hpBonus) hpMul += mod.hpBonus;
+      if (mod.atkBonus) atkMul += mod.atkBonus;
+      if (mod.spdBonus) spdMul += mod.spdBonus;
+      if (mod.critBonus) critAdd += mod.critBonus;
+      if (mod.shieldPct) shieldPct += mod.shieldPct;
+      if (mod.startEnergy) startEnergy += mod.startEnergy;
+      if (mod.healMultiplier && mod.healMultiplier > 0) healMul *= mod.healMultiplier;
+    }
+
+    if (hpMul !== 1) {
+      u.stats.maxHp = Math.max(10, Math.round(u.stats.maxHp * hpMul));
+      u.stats.hp = u.stats.maxHp;
+    }
+    if (atkMul !== 1) {
+      u.stats.physicalAtk = Math.max(5, Math.round(u.stats.physicalAtk * atkMul));
+      u.stats.magicalAtk = Math.max(5, Math.round(u.stats.magicalAtk * atkMul));
+    }
+    if (defMul !== 1) {
+      u.stats.physicalDef = Math.round(u.stats.physicalDef * defMul);
+      u.stats.magicalDef = Math.round(u.stats.magicalDef * defMul);
+    }
+    if (spdMul !== 1) {
+      u.stats.attackSpeed = Number(((u.stats.attackSpeed || 1) * spdMul).toFixed(3));
+    }
+    if (critAdd) u.stats.critRate = Math.min(0.85, (u.stats.critRate || 0.08) + critAdd);
+    if (dodgeAdd) u.stats.dodgeRate = Math.min(0.65, (u.stats.dodgeRate || 0.05) + dodgeAdd);
+    if (shieldPct > 0) {
+      u.shield = Math.round((u.shield || 0) + u.stats.maxHp * shieldPct);
+    }
+    if (startEnergy > 0) {
+      u.stats.energy = Math.min(u.stats.maxEnergy || 100, (u.stats.energy || 0) + startEnergy);
+    }
+    if (healMul !== 1) {
+      u.healMultiplier = (u.healMultiplier ?? 1) * healMul;
+    }
+  }
+
+  if (mod?.enemyScale && mod.enemyScale !== 1) {
+    const sc = Math.max(0.55, Math.min(2.6, Number(mod.enemyScale) || 1));
+    for (const e of enemyUnits) {
+      if (!e?.stats) continue;
+      e.stats.maxHp = Math.max(20, Math.round(e.stats.maxHp * sc));
+      e.stats.hp = e.stats.maxHp;
+      e.stats.physicalAtk = Math.max(8, Math.round(e.stats.physicalAtk * sc));
+      e.stats.magicalAtk = Math.max(8, Math.round(e.stats.magicalAtk * sc));
+    }
+  }
+}
+
 function buildAuthenticHero(level, sectId, epId, prog, appearanceCtx = null) {
   const storyChapter = appearanceCtx?.storyChapter || parseChapterNumber(epId, null);
   const storyEpId = appearanceCtx?.storyEpId || epId;
@@ -580,6 +671,8 @@ export class BattleEngine {
       units.push(enemy);
       enemyUnits.push(enemy);
     });
+
+    applySideActivityModifiers(homeUnits, enemyUnits, squadExtra);
 
     const isBossFight = isBossPack || enemyUnits.some((u) => u.isBoss);
     const bossSeqOpts = { normalizeWaveSize: true, waveCounts };

@@ -15,6 +15,8 @@ export const SCENE_FACILITIES = {
     { id: 'npc_forge', sprite: 'tho_bay', name: 'Thợ Bảy · Lò Rèn', badge: 'LÒ RÈN', cta: 'Gặp Thợ Bảy · Rèn & Trang Bị 6 Ô', action: 'view:equipment', color: '#fb923c', x: 565, y: 455 },
     { id: 'npc_gacha', sprite: 'chu_teu', name: 'Chú Tễu · Vòng Quay', badge: 'VÒNG QUAY', cta: 'Gặp Chú Tễu · Vòng Quay Rối Nước', action: 'view:gacha', color: '#38bdf8', x: 265, y: 755 },
     { id: 'npc_bounty', sprite: 'vu_binh', name: 'Bảng Truy Nã · Dân Làng', badge: 'TRUY NÃ', cta: 'Xem Bảng Truy Nã & Ủy Thác Dân Làng', action: 'view:bounties', color: '#ef4444', x: 635, y: 545 },
+    { id: 'npc_camp', sprite: 'ba_tu', name: 'Bà Tư · Lửa Trại & Trận Pháp', badge: 'LỬA TRẠI', cta: 'Nấu Ăn Lửa Trại & Bày Trận Pháp', action: 'view:camp', color: '#f97316', x: 435, y: 585 },
+    { id: 'npc_escort', sprite: 'nguoi_danh_xe', name: 'Tiêu Sư · Áp Tiêu Đường Dài', badge: 'ÁP TIÊU', cta: 'Nhận Chuyến Áp Tiêu Đường Dài', action: 'view:escort', color: '#eab308', x: 520, y: 740 },
     { id: 'fac_portal', name: 'Cổng Ra Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 355, y: 905 },
   ],
   arena: [
@@ -40,6 +42,8 @@ export const SCENE_FACILITIES = {
     { id: 'npc_forge', sprite: 'tho_bay', name: 'Thợ Bảy · Lò Rèn', badge: 'LÒ RÈN', cta: 'Gặp Thợ Bảy · Rèn & Trang Bị 6 Ô', action: 'view:equipment', color: '#fb923c', x: 565, y: 560 },
     { id: 'npc_codex', sprite: 'vu_binh', name: 'Vũ Bình · Sổ Án', badge: 'SỔ ÁN', cta: 'Gặp Sứ Giả Vũ Bình · Sổ Án & Đồ Giám', action: 'view:codex', color: '#38bdf8', x: 275, y: 855 },
     { id: 'npc_bounty', sprite: 'ba_tu', name: 'Bảng Truy Nã · Dân Làng', badge: 'TRUY NÃ', cta: 'Xem Bảng Truy Nã & Ủy Thác Dân Làng', action: 'view:bounties', color: '#ef4444', x: 430, y: 680 },
+    { id: 'npc_arena', sprite: 'dao_tinh', name: 'Đạo Tĩnh · Lôi Đài Luận Võ', badge: 'LÔI ĐÀI', cta: 'Lên Lôi Đài Luận Võ & Leo Hạng', action: 'view:arena', color: '#f59e0b', x: 545, y: 745 },
+    { id: 'npc_tower', sprite: 'bach_son', name: 'Bạch Sơn · Tháp 100 Tầng', badge: 'THÁP 100', cta: 'Vào Tháp Thí Luyện 100 Tầng', action: 'view:tower', color: '#c084fc', x: 255, y: 685 },
     { id: 'fac_portal', name: 'Cổng Ra Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 455, y: 1120 },
   ],
   region3: [
@@ -47,6 +51,8 @@ export const SCENE_FACILITIES = {
     { id: 'npc_baucua', sprite: 'quan_chu', name: 'Quán Chủ · Bầu Cua', badge: 'BẦU CUA', cta: 'Gặp Quán Chủ · Sới Bầu Cua & Quán Trà', action: 'view:baucua', color: '#f59e0b', x: 305, y: 445 },
     { id: 'npc_codex', sprite: 'vu_binh', name: 'Sứ Giả · Sổ Án', badge: 'SỔ ÁN', cta: 'Gặp Sứ Giả · Sổ Án & Đồ Giám', action: 'view:codex', color: '#38bdf8', x: 195, y: 845 },
     { id: 'npc_bounty', sprite: 'ba_tu', name: 'Bảng Truy Nã · Dân Làng', badge: 'TRUY NÃ', cta: 'Xem Bảng Truy Nã & Ủy Thác Dân Làng', action: 'view:bounties', color: '#ef4444', x: 560, y: 570 },
+    { id: 'npc_escort', sprite: 'nguoi_danh_xe', name: 'Tiêu Cục · Áp Tiêu Thăng Long', badge: 'ÁP TIÊU', cta: 'Nhận Chuyến Áp Tiêu Đường Dài', action: 'view:escort', color: '#eab308', x: 525, y: 725 },
+    { id: 'npc_arena', sprite: 'dao_tinh', name: 'Lôi Đài Thăng Long', badge: 'LÔI ĐÀI', cta: 'Lên Lôi Đài Luận Võ & Leo Hạng', action: 'view:arena', color: '#f59e0b', x: 315, y: 725 },
     { id: 'fac_portal', name: 'Bến Thuyền Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 425, y: 920 },
   ],
   region4: [
@@ -54,6 +60,8 @@ export const SCENE_FACILITIES = {
     { id: 'npc_fishing', sprite: 'bau_rach', name: 'Lão Ngư · Câu Cá', badge: 'CÂU CÁ', cta: 'Gặp Lão Ngư · Câu Cá Sông Hồng', action: 'view:fishing', color: '#38bdf8', x: 475, y: 525 },
     { id: 'npc_maze', sprite: 'van_khach', name: 'Vân Khách · Mê Cung', badge: 'MÊ CUNG', cta: 'Gặp Vân Khách · Mê Cung Mật Khố', action: 'view:maze', color: '#c084fc', x: 255, y: 475 },
     { id: 'npc_forge', sprite: 'tho_bay', name: 'Thợ Bảy · Quân Nhu', badge: 'LÒ RÈN', cta: 'Gặp Thợ Bảy · Rèn & Trang Bị 6 Ô', action: 'view:equipment', color: '#fb923c', x: 245, y: 1065 },
+    { id: 'npc_camp', sprite: 'ba_tu', name: 'Lửa Trại Ven Sông', badge: 'LỬA TRẠI', cta: 'Nấu Cá & Bày Trận Pháp', action: 'view:camp', color: '#f97316', x: 365, y: 690 },
+    { id: 'npc_elem_tower', sprite: 'nguyet_linh', name: 'Nguyệt Linh · Ngũ Hành Các', badge: 'NGŨ HÀNH', cta: 'Vào Ngũ Hành Các (5 Tháp Hệ)', action: 'view:elem_tower', color: '#22c55e', x: 525, y: 715 },
     { id: 'fac_portal', name: 'Bến Đá Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 545, y: 875 },
   ],
   region5: [
@@ -61,6 +69,8 @@ export const SCENE_FACILITIES = {
     { id: 'npc_forge', sprite: 'tho_bay', name: 'Thợ Bảy · Quân Khí', badge: 'LÒ RÈN', cta: 'Gặp Thợ Bảy · Rèn & Trang Bị 6 Ô', action: 'view:equipment', color: '#fb923c', x: 335, y: 535 },
     { id: 'npc_sect', sprite: 'lien_su', name: 'Liên Sư · Tâm Pháp', badge: 'TÂM PHÁP', cta: 'Gặp Chưởng Môn · Ngũ Đại Tâm Pháp', action: 'view:sect_master', color: '#34d399', x: 570, y: 500 },
     { id: 'npc_boss', sprite: 'thiet_giap_linh', name: 'Tướng Quân · Boss Tuần', badge: 'BOSS TUẦN', cta: 'Mở Đài Khiêu Chiến Boss Tuần', action: 'view:weekly_boss', color: '#f87171', x: 205, y: 965 },
+    { id: 'npc_tower', sprite: 'bach_son', name: 'Tháp Thí Luyện 100 Tầng', badge: 'THÁP 100', cta: 'Leo Tháp Thí Luyện 100 Tầng', action: 'view:tower', color: '#c084fc', x: 525, y: 745 },
+    { id: 'npc_elem_tower', sprite: 'nguyet_linh', name: 'Ngũ Hành Các Biên Ải', badge: 'NGŨ HÀNH', cta: 'Vào Ngũ Hành Các (5 Tháp Hệ)', action: 'view:elem_tower', color: '#22c55e', x: 270, y: 745 },
     { id: 'fac_portal', name: 'Cổng Ra Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 525, y: 1055 },
   ],
   region6: [
