@@ -553,8 +553,8 @@ export class BattleEngine {
     this._acc = 0;
     this._lastDt = 0;
     this._uiTimer = 0;
-    this.activeBond = squadExtra?.activeBond || null;
-    this.bondCharge = this.activeBond ? (this.activeBond.startCharge || 0) : 0;
+    this.activeBond = null;
+    this.bondCharge = 0;
     this.bondCooldown = 0;
     this.bondCasts = 0;
     this._boundResize = () => {
@@ -571,6 +571,10 @@ export class BattleEngine {
     this._acc = 0;
     this._lastDt = 0;
     this._uiTimer = 0;
+    this.activeBond = squadExtra?.activeBond || null;
+    this.bondCharge = this.activeBond ? (this.activeBond.startCharge || 0) : 0;
+    this.bondCooldown = 0;
+    this.bondCasts = 0;
 
     const lv = Math.max(1, Number(heroLevel) || 1);
     const chapter = parseChapterNumber(epId, squadExtra?.regionId);
