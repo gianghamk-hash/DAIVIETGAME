@@ -115,7 +115,7 @@ function buildScaledBattlePack(q) {
   if (hay.includes('cao lệ')) { bossName = 'Cao Lệ · Bắc Triều Tướng Quân'; bossSprite = 'cao_le'; }
   else if (hay.includes('trịnh nghiêm')) { bossName = 'Trịnh Nghiêm · Tổng Quản Vạn Lợi'; bossSprite = 'trinh_nghiem'; }
   else if (hay.includes('hà lập')) { bossName = 'Hà Lập · Vạn Lợi Hội'; bossSprite = 'ha_lap'; }
-  else if (hay.includes('huyết sát tôn giả') || hay.includes('huyết nguyệt')) { bossName = 'Huyết Sát Tôn Giả'; bossSprite = 'huyet_sat_ton_gia'; }
+  else if (hay.includes('huyết sát tôn giả') || (ch >= 12 && hay.includes('huyết nguyệt'))) { bossName = 'Huyết Sát Tôn Giả'; bossSprite = 'huyet_sat_ton_gia'; }
 
   const enemies = isBoss
     ? [

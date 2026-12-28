@@ -132,11 +132,11 @@ export function regionForChapter(chapter) {
 }
 
 const CHARACTER_MATCHERS = [
-  { re: /huyết sát tôn giả|huyết nguyệt|ma công|tôn giả/i, id: 'huyet_sat_ton_gia', name: 'Huyết Sát Tôn Giả', sprite: 'huyet_sat_ton_gia', isEnemy: true },
+  { re: /huyết sát tôn giả/i, id: 'huyet_sat_ton_gia', name: 'Huyết Sát Tôn Giả', sprite: 'huyet_sat_ton_gia', isEnemy: true, minChapter: 12 },
   { re: /cao lệ|bắc triều|tướng địch|chủ tướng/i, id: 'cao_le', name: 'Tướng Cao Lệ', sprite: 'cao_le', isEnemy: true },
   { re: /trịnh nghiêm|chủ vạn lợi|tổng quản vạn lợi/i, id: 'trinh_nghiem', name: 'Trịnh Nghiêm', sprite: 'trinh_nghiem', isEnemy: true },
   { re: /hà lập/i, id: 'ha_lap', name: 'Hà Lập', sprite: 'ha_lap', isEnemy: true },
-  { re: /huyết sát|huyết vụ|tà giáo/i, id: 'huyet_sat_linh', name: 'Huyết Sát Giáo', sprite: 'huyet_sat_linh', isEnemy: true },
+  { re: /huyết sát|huyết vụ|huyết nguyệt|ma công|tà giáo/i, id: 'huyet_sat_linh', name: 'Hộ Pháp Huyết Sát', sprite: 'huyet_sat_linh', isEnemy: true },
   { re: /thiết kỵ|kỵ binh|đột kích biên/i, id: 'thiet_ky', name: 'Thiết Kỵ Bắc Triều', sprite: 'thiet_ky', isEnemy: true },
   { re: /hắc ảnh|sát thủ|mật thám|ám sát/i, id: 'hac_anh', name: 'Hắc Ảnh Minh', sprite: 'hac_anh', isEnemy: true },
   { re: /sơn tặc|thảo khấu|cướp|lục lâm/i, id: 'son_tac', name: 'Sơn Tặc', sprite: 'son_tac', isEnemy: true },
@@ -157,7 +157,7 @@ const CHARACTER_MATCHERS = [
   { re: /nguyệt linh/i, id: 'nguyet_linh', name: 'Nguyệt Linh', sprite: 'nguyet_linh', isEnemy: false },
   { re: /độc lệ/i, id: 'doc_le', name: 'Độc Lệ', sprite: 'doc_le', isEnemy: true },
   { re: /thiết diện quỷ|thiết diện/i, id: 'thiet_dien_quy', name: 'Thiết Diện Quỷ', sprite: 'thiet_dien_quy', isEnemy: true },
-  { re: /đồ mậu/i, id: 'do_mau', name: 'Đồ Mậu', sprite: 'do_mau', isEnemy: true },
+  { re: /đỗ mậu|đồ mậu/i, id: 'do_mau', name: 'Đỗ Mậu', sprite: 'do_mau', isEnemy: true },
   { re: /cẩm tú/i, id: 'cam_tu', name: 'Cẩm Tú', sprite: 'cam_tu', isEnemy: false },
   { re: /người lái đò|lái đò|ông đò/i, id: 'nguoi_lai_do', name: 'Người Lái Đò', sprite: 'nguoi_lai_do', isEnemy: false },
   { re: /người đánh xe|đánh xe|phu xe/i, id: 'nguoi_danh_xe', name: 'Người Đánh Xe', sprite: 'nguoi_danh_xe', isEnemy: false },
@@ -320,8 +320,10 @@ export function buildAutoEpisodeStage(ep, scenesMap) {
   } else {
     primary = dialogueCast.find((c) => !c.isEnemy) || dialogueCast[0] || null;
   }
+  const epChapter = Number(ep.chapter) || 1;
   if (!primary) {
     for (const m of CHARACTER_MATCHERS) {
+      if (m.minChapter && epChapter < m.minChapter) continue;
       if (m.re.test(text)) {
         if (isBattle && !m.isEnemy && !/sơn quân|đạo tĩnh|bạch sơn|liên sư|vân khách|ngũ viện/i.test(m.name)) continue;
         primary = { ...m, isEnemy: isBattle ? true : m.isEnemy };
@@ -330,7 +332,11 @@ export function buildAutoEpisodeStage(ep, scenesMap) {
     }
   }
   if (!primary) {
-    primary = isBoss ? { ...defs.boss } : isBattle ? { ...defs.battle } : { ...defs.story };
+    if (isBoss && sceneId === 'region4' && epChapter >= 12) {
+      primary = { id: 'huyet_sat_linh', name: 'Hộ Pháp Huyết Sát', sprite: 'huyet_sat_linh', isEnemy: true };
+    } else {
+      primary = isBoss ? { ...defs.boss } : isBattle ? { ...defs.battle } : { ...defs.story };
+    }
   }
 
   const epNum = Number(ep.episode) || 1;
@@ -383,7 +389,8 @@ export function buildAutoEpisodeStage(ep, scenesMap) {
     };
   } else if (isBattle) {
     // All other Ch.2-28 Boss & Battle Episodes:
-    // Cast starts on stage; approaching triggers dynamic SceneDirector ambush/boss-entry choreography!
+    // Non-climax Bosses stay hidden (alpha: 0) until triggerZone fires auto_boss_entry!
+    const enemyInitAlpha = isBoss ? 0 : 1;
     cast.push({
       id: primary.id,
       name: primary.name,
@@ -392,6 +399,7 @@ export function buildAutoEpisodeStage(ep, scenesMap) {
       y: mainPos.y,
       facingX: mainPos.x >= playerStart.x ? -1 : 1,
       scale: isBoss ? 1.15 : 1.0,
+      alpha: enemyInitAlpha,
       isEnemy: true,
       ambient: ep.title || 'Đứng lại!',
     });
@@ -404,6 +412,7 @@ export function buildAutoEpisodeStage(ep, scenesMap) {
       y: flankA.y,
       facingX: 1,
       scale: 0.96,
+      alpha: enemyInitAlpha,
       isEnemy: true,
       ambient: 'Đứng lại! Không qua được ải này đâu!',
     });
@@ -417,8 +426,17 @@ export function buildAutoEpisodeStage(ep, scenesMap) {
         y: flankB.y,
         facingX: -1,
         scale: 0.96,
+        alpha: enemyInitAlpha,
         isEnemy: true,
         ambient: 'Bảo vệ chủ tướng!',
+      });
+      props.push({
+        id: `boss_mark_${ep.id}`,
+        name: 'Điểm Phục Kích BOSS',
+        x: triggerPos.x,
+        y: triggerPos.y,
+        target: true,
+        hint: ep.title,
       });
     }
     const battleCutscene = isBoss
@@ -431,22 +449,25 @@ export function buildAutoEpisodeStage(ep, scenesMap) {
             ? 'auto_siege_clash'
             : 'auto_battle_ambush';
 
-    // Stage 1 real ally witness if present in dialogue
-    const witness = dialogueCast.find((c) => !c.isEnemy && c.id !== primary.id);
-    if (witness) {
-      const wPos = findClearSpot(scene, playerStart.x - 86, playerStart.y - 45, 24);
+    // Stage up to 2 real speaking ally companions from ep.lines on battle stages
+    const witnesses = dialogueCast.filter((c) => !c.isEnemy && c.id !== primary.id).slice(0, 2);
+    witnesses.forEach((witness, idx) => {
+      const ox = idx === 0 ? -86 : 88;
+      const oy = idx === 0 ? -45 : -38;
+      const wPos = findClearSpot(scene, playerStart.x + ox, playerStart.y + oy, 24);
       cast.push({
         id: witness.id,
         name: witness.name,
         sprite: witness.sprite,
         x: wPos.x,
         y: wPos.y,
-        facingX: 1,
+        facingX: idx === 0 ? 1 : -1,
         scale: 0.96,
+        alpha: 1,
         isEnemy: false,
         ambient: witness.ambient || 'Cẩn thận phía trước — địch đã bày trận sẵn!',
       });
-    }
+    });
 
     triggerZone = {
       x: triggerPos.x,
@@ -470,7 +491,7 @@ export function buildAutoEpisodeStage(ep, scenesMap) {
     });
 
     // Add up to 2 real co-speakers from ep.lines (fallback to region support if none)
-    const coSpeakers = dialogueCast.filter((c) => c.id !== primary.id && !c.isEnemy).slice(0, 2);
+    const coSpeakers = dialogueCast.filter((c) => c.id !== primary.id).slice(0, 2);
     if (coSpeakers.length === 0 && defs.support.id !== primary.id) {
       coSpeakers.push({ ...defs.support, ambient: `${scene.label} đang có biến động, ta cần bàn gấp.` });
     }

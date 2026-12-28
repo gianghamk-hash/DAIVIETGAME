@@ -805,7 +805,7 @@ export class SceneDirector {
     this.scene = nextScene;
     this.lighting = stage.lighting || (ep.isNight ? 'night' : 'day');
     this.trackerHint = stage.trackerHint || ep.objective || '';
-    this.actors = stage.cast.map((a) => ({ ...a }));
+    this.actors = stage.cast.map((a) => ({ alpha: 1, ...a }));
     this.props = (stage.props || []).map((p) => ({ ...p }));
     this.triggerZone = stage.triggerZone ? { ...stage.triggerZone, fired: false } : null;
     this.ambientTrigger = stage.ambientTrigger ? { ...stage.ambientTrigger, fired: false } : null;
@@ -1623,8 +1623,9 @@ export class SceneDirector {
         const enemies = this.actors.filter((a) => a.isEnemy);
         enemies.forEach((e, idx) => {
           e.alert = '!';
-          e.z = 125 + idx * 15;
-          this.addTween(e, { z: 0 }, 0.52, 'in');
+          e.z = 135 + idx * 15;
+          e.alpha = 0;
+          this.addTween(e, { z: 0, alpha: 1 }, 0.52, 'out');
         });
         this.spawnSmoke(mp.x, mp.y, 16, this.scene.id === 'region6' || this.scene.id === 'region7' ? 'crimson' : 'dark');
         this.triggerShake(11, 0.35);

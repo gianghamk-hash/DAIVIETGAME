@@ -60,7 +60,7 @@ import {
 import { getChapterCutsceneByQuest } from './data/ChapterCutscenesData.js';
 import { getCompanionStory } from './data/CompanionStoriesData.js';
 
-const APP_VERSION = '2.31.0';
+const APP_VERSION = '2.31.1';
 const SAVE_KEY = 'daivietgame_save_v1';
 const CINEMATIC_EP_IDS = new Set(['D01H01', 'D01H04', 'D01H06', 'D01H10', 'D01H12', 'D01H14', 'D01H17', 'D01H19', 'D06H18', 'D10H19', 'D15H19', 'D20H19', 'D23H14', 'D28H08']);
 
@@ -194,14 +194,14 @@ function defaultSave() {
     pairAffinity: {},
     readCompStories: [],
     equipped: {
-      weapon: 'thieulam_weapon',
+      weapon: null,
       helmet: 'starter_helmet',
       armor: null,
       boots: 'starter_boots',
       accessory: null,
       relic: 'relic_zippo',
     },
-    ownedGear: ['thieulam_weapon', 'starter_helmet', 'starter_boots', 'relic_zippo'],
+    ownedGear: ['starter_helmet', 'starter_boots', 'relic_zippo'],
     skills: { sect: 'CaiBang', hasChosenSect: false, atkLv: 0, hpLv: 0, critLv: 0, ultLv: 0 },
     attributes: defaultHeroAttributes(),
     allocatedSkills: [],
@@ -230,8 +230,15 @@ function sanitizeSaveObject(p) {
     activeFollowers: Array.isArray(p?.battleSquad) ? ['kha_van', ...p.battleSquad.slice(0, 4)].slice(0, 5) : ['kha_van'],
     pairAffinity: (p?.pairAffinity && typeof p.pairAffinity === 'object') ? { ...p.pairAffinity } : {},
     readCompStories: Array.isArray(p?.readCompStories) ? p.readCompStories.slice() : [],
-    equipped: { ...def.equipped, ...(p?.equipped || {}) },
-    ownedGear: Array.isArray(p?.ownedGear) && p.ownedGear.length ? p.ownedGear : def.ownedGear,
+    equipped: (() => {
+      const eq = { ...def.equipped, ...(p?.equipped || {}) };
+      if (epIndex < 2 && !p?.skills?.hasChosenSect && eq.weapon === 'thieulam_weapon') eq.weapon = null;
+      return eq;
+    })(),
+    ownedGear: (() => {
+      const og = Array.isArray(p?.ownedGear) && p.ownedGear.length ? p.ownedGear.slice() : def.ownedGear.slice();
+      return (epIndex < 2 && !p?.skills?.hasChosenSect) ? og.filter((id) => id !== 'thieulam_weapon') : og;
+    })(),
     skills: (() => {
       const merged = { ...def.skills, ...(p?.skills || {}) };
       const enrollIdx = Math.max(0, ALL_EPISODES.findIndex((e) => e.id === 'D02H10'));
@@ -407,7 +414,11 @@ function showBubble(speaker, text) {
 
 function syncFollowers() {
   if (!overworld) return;
-  const squadIds = ['kha_van', ...(save.battleSquad || []).slice(0, 4)];
+  // Trước hồi D01H03 (chưa gặp Kha Vân tại Quán Rồng Lửa), Trần Phong đi một mình
+  const metKhaVan = (save.epIndex || 0) >= 2;
+  const squadIds = metKhaVan
+    ? ['kha_van', ...(save.battleSquad || []).slice(0, 4)]
+    : [...(save.battleSquad || []).slice(0, 4)];
   save.activeFollowers = squadIds;
   const list = squadIds.map((id) => {
     if (id === 'kha_van') return { id: 'kha_van', name: 'Kha Vân', sprite: 'kha_van' };
