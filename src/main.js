@@ -49,6 +49,7 @@ import {
 } from './data/bountyBoardData.js';
 import { AudioEngine } from './engine/AudioEngine.js';
 import { OverworldEngine } from './engine/OverworldEngine.js';
+import { resolveHeroAppearance } from './engine/EpisodeMapDirector.js';
 import { BattleEngine, HOME_COLS, GRID_ROWS, storyEnemyLevel, parseChapterNumber, parseEpisodeNumber, resolveEncounterBossRule } from './engine/BattleEngine.js';
 import { bossGuide } from './combat/BossDirector.js';
 import { getAmbientDialogue } from './data/AmbientNpcData.js';
@@ -59,7 +60,7 @@ import {
 import { getChapterCutsceneByQuest } from './data/ChapterCutscenesData.js';
 import { getCompanionStory } from './data/CompanionStoriesData.js';
 
-const APP_VERSION = '2.30.0';
+const APP_VERSION = '2.30.1';
 const SAVE_KEY = 'daivietgame_save_v1';
 const CINEMATIC_EP_IDS = new Set(['D01H01', 'D01H04', 'D01H06', 'D01H10', 'D01H12', 'D01H14', 'D01H17', 'D01H19', 'D06H18', 'D10H19', 'D15H19', 'D20H19', 'D23H14', 'D28H08']);
 
@@ -116,7 +117,7 @@ function chibiForCompanion(comp) {
 
 function portraitForSpeaker(speaker) {
   const s = String(speaker || '').toLowerCase();
-  if (s.includes('trần phong')) return './assets/images/portraits/tran_phong.webp';
+  if (s.includes('trần phong')) return currentHeroAppearance().portraitUrl;
   if (s.includes('kha vân')) return './assets/images/portraits/kha_van.webp';
   if (s.includes('quán chủ')) return './assets/images/portraits/quan_chu.webp';
   if (s.includes('bé na')) return './assets/images/portraits/be_na.webp';
@@ -201,7 +202,7 @@ function defaultSave() {
       relic: 'relic_zippo',
     },
     ownedGear: ['thieulam_weapon', 'starter_helmet', 'starter_boots', 'relic_zippo'],
-    skills: { sect: 'CaiBang', atkLv: 0, hpLv: 0, critLv: 0, ultLv: 0 },
+    skills: { sect: 'CaiBang', hasChosenSect: false, atkLv: 0, hpLv: 0, critLv: 0, ultLv: 0 },
     attributes: defaultHeroAttributes(),
     allocatedSkills: [],
     formation: { hero: { x: 3, y: 1 }, kv: { x: 1, y: 2 } },
@@ -231,7 +232,18 @@ function sanitizeSaveObject(p) {
     readCompStories: Array.isArray(p?.readCompStories) ? p.readCompStories.slice() : [],
     equipped: { ...def.equipped, ...(p?.equipped || {}) },
     ownedGear: Array.isArray(p?.ownedGear) && p.ownedGear.length ? p.ownedGear : def.ownedGear,
-    skills: { ...def.skills, ...(p?.skills || {}) },
+    skills: (() => {
+      const merged = { ...def.skills, ...(p?.skills || {}) };
+      if (typeof p?.skills?.hasChosenSect === 'boolean') {
+        merged.hasChosenSect = p.skills.hasChosenSect;
+      } else {
+        const curEp = ALL_EPISODES[Math.min(ALL_EPISODES.length - 1, epIndex)] || ALL_EPISODES[0];
+        const ch = Number(curEp?.chapter) || 1;
+        const epNum = Number(curEp?.episode) || 1;
+        merged.hasChosenSect = Boolean((ch > 2 || (ch === 2 && epNum > 10)) && p?.skills?.sect);
+      }
+      return merged;
+    })(),
     attributes: { ...defaultHeroAttributes(), ...(p?.attributes || {}) },
     allocatedSkills: Array.isArray(p?.allocatedSkills) ? p.allocatedSkills.filter((x) => typeof x === 'string') : [],
     formation: normalizeFormation(p?.formation),
@@ -362,6 +374,16 @@ let mazeState = { floor: 1, lastLog: 'Chọn một lối đi trong Mật Khố �
 function currentEpisode() {
   return ALL_EPISODES[save.epIndex] || null;
 }
+function currentHeroAppearance(epOverride = null) {
+  const ep = epOverride || currentEpisode() || ALL_EPISODES[ALL_EPISODES.length - 1];
+  return resolveHeroAppearance({
+    chapter: ep?.chapter || 1,
+    epId: ep?.id || 'D01H01',
+    sect: save?.skills?.sect || null,
+    hasChosenSect: Boolean(save?.skills?.hasChosenSect),
+    decisions: save?.decisions || null,
+  });
+}
 
 function showToast(msg) {
   gameToast.textContent = msg;
@@ -402,6 +424,12 @@ function syncHud() {
   if (shImg && prog.skillBar?.ultimate?.icon) shImg.src = prog.skillBar.ultimate.icon;
   if (shTitle && prog.skillBar?.ultimate?.name) shTitle.textContent = prog.skillBar.ultimate.name;
   hudSilver.textContent = `${save.silver}`;
+  const heroAvatarImg = document.querySelector('#btn-open-hero .hero-avatar');
+  const heroApp = currentHeroAppearance();
+  if (heroAvatarImg && heroApp?.portraitUrl) heroAvatarImg.src = heroApp.portraitUrl;
+  if (overworld?.setHeroSect) {
+    overworld.setHeroSect(save.skills?.sect || null, currentEpisode(), Boolean(save.skills?.hasChosenSect), save.decisions);
+  }
   if (overworld?.setWorldContext) {
     overworld.setWorldContext({
       chapter: Math.max(getMaxChapterReached(save), currentEpisode()?.chapter || 1),
@@ -600,7 +628,7 @@ function completeEpisode(ep) {
       return;
     }
     overworld.syncEpisode(currentEpisode(), { reposition: true });
-    overworld.setHeroSect(save.skills?.sect || null, currentEpisode());
+    overworld.setHeroSect(save.skills?.sect || null, currentEpisode(), Boolean(save.skills?.hasChosenSect), save.decisions);
     syncFollowers();
     syncHud();
   };
@@ -659,7 +687,7 @@ function companionDisplayName(comp) {
   return DAI_VIET_CAST_BY_ID[comp.id]?.name || comp.name;
 }
 function companionPortrait(comp) {
-  if (!comp) return './assets/images/portraits/tran_phong.webp';
+  if (!comp) return currentHeroAppearance().portraitUrl;
   const raw = comp.portrait || `assets/images/companions/${comp.id}.webp`;
   return raw.startsWith('./') || raw.startsWith('http') ? raw : `./${raw}`;
 }
@@ -667,7 +695,7 @@ function companionPortrait(comp) {
 function buildActiveSquadDescriptors() {
   const prog = computeHeroProgression(save);
   const list = [
-    { key: 'hero', name: 'Trần Phong', shortName: 'Phong', portrait: './assets/images/portraits/tran_phong.webp', role: `${prog.school.element} · ${prog.school.name.split('·')[0].trim()}` },
+    { key: 'hero', name: 'Trần Phong', shortName: 'Phong', portrait: currentHeroAppearance().portraitUrl, role: prog.hasChosenSect ? `${prog.school.element} · ${prog.school.name.split('·')[0].trim()}` : 'Chưa nhập môn · MMA' },
     { key: 'kv', name: 'Kha Vân', shortName: 'Kha Vân', portrait: './assets/images/portraits/kha_van.webp', role: 'Khống Chế · Tự Do' },
   ];
   const fallbackCells = [{ x: 2, y: 0 }, { x: 2, y: 3 }, { x: 0, y: 1 }, { x: 0, y: 2 }];
@@ -1038,6 +1066,9 @@ function openBattle(ep) {
     prog,
     synergies,
     regionId: ep.regionId || overworld.currentMapId || null,
+    storyChapter: currentEpisode()?.chapter || ep.chapter || 1,
+    storyEpId: currentEpisode()?.id || ep.id,
+    decisions: save.decisions || null,
     isWeeklyBoss: Boolean(ep.isWeeklyBoss),
     isMazeBattle: Boolean(ep.isMazeBattle),
   });
@@ -1441,7 +1472,7 @@ function facilityIconPath(action, locked = false) {
 }
 
 function actorPortraitById(cid) {
-  if (cid === 'hero') return './assets/images/portraits/tran_phong.webp';
+  if (cid === 'hero') return currentHeroAppearance().portraitUrl;
   if (cid === 'kha_van') return './assets/images/portraits/kha_van.webp';
   const c = COMPANIONS.find((x) => x.id === cid);
   return c ? companionPortrait(c) : UI_ICONS.roster;
@@ -1503,9 +1534,9 @@ function openDrawer(tab) {
     head.style.alignItems = 'stretch';
     head.innerHTML = `
       <div class="card-visual-lead">
-        <img src="./assets/images/portraits/tran_phong.webp" class="card-thumb-portrait" alt="Trần Phong" />
+        <img src="${currentHeroAppearance().portraitUrl}" class="card-thumb-portrait" alt="Trần Phong" />
         <div style="flex:1;min-width:0;">
-          <h3>Trần Phong · ${prog.school.name.split('·')[0].trim()}</h3>
+          <h3>Trần Phong · ${prog.hasChosenSect ? prog.school.name.split('·')[0].trim() : 'Chưa nhập môn'}</h3>
           <div class="stat-chip-row">
             ${statChip(elemIc, prog.school.element)}
             ${statChip(UI_ICONS.star, `Lv.${save.level}`)}
@@ -1601,10 +1632,11 @@ function openDrawer(tab) {
         b.className = `sect-pick-btn${save.skills.sect === sc.id ? ' active' : ''}`;
         b.innerHTML = `<img src="${UI_ICONS.sectPassive[sc.id] || UI_ICONS.focus}" alt="" /><span>${sc.name.split('·')[0].trim()}</span>`;
         b.addEventListener('click', () => {
-          if (save.skills.sect !== sc.id) {
+          if (save.skills.sect !== sc.id || !save.skills.hasChosenSect) {
+            if (save.skills.sect !== sc.id) save.allocatedSkills = [];
             save.skills.sect = sc.id;
-            save.allocatedSkills = [];
-            overworld.setHeroSect(sc.id, currentEpisode());
+            save.skills.hasChosenSect = true;
+            overworld.setHeroSect(sc.id, currentEpisode(), true, save.decisions);
             writeSave(save);
             syncHud();
             showToast(`Gia nhập ${sc.name} — đã đổi Thanh Kỹ Năng!`);
@@ -1800,7 +1832,8 @@ function openDrawer(tab) {
         b.innerHTML = `<img src="${UI_ICONS.sectPassive[sc.id] || UI_ICONS.focus}" alt="" /><span>${sc.name.split('·')[0].trim()}</span>`;
         b.addEventListener('click', () => {
           save.skills.sect = sc.id;
-          overworld.setHeroSect(sc.id, currentEpisode());
+          save.skills.hasChosenSect = true;
+          overworld.setHeroSect(sc.id, currentEpisode(), true, save.decisions);
           writeSave(save);
           syncHud();
           showToast(`Chuyển sang ${sc.name}!`);

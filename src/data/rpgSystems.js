@@ -325,6 +325,8 @@ export function computeHeroProgression(save) {
 
   return {
     school,
+    sect: school.id,
+    hasChosenSect: Boolean(skills.hasChosenSect),
     availPoints,
     spentPoints: spent,
     freeAttrPoints: attrSummary.free,

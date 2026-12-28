@@ -50,6 +50,8 @@ export const SIGNATURE_BOSS_CUTSCENES = {
 
 const CLIMAX_STORY_EP_IDS = new Set(['D23H12', 'D23H18', 'D28H10']);
 
+const VALID_HERO_SECTS = new Set(['ThieuLam', 'VoDang', 'CaiBang', 'NgaMi', 'DuongMon']);
+
 const SECT_CHIBI_MAP = {
   ThieuLam: 'tran_phong_thieulam',
   VoDang: 'tran_phong_vodang',
@@ -58,22 +60,64 @@ const SECT_CHIBI_MAP = {
   DuongMon: 'tran_phong_duongmon',
 };
 
+const STAGE_CHIBI_MAP = {
+  modern: 'tran_phong_modern',
+  traveler: 'tran_phong_traveler',
+  ThieuLam: 'tran_phong_thieulam',
+  VoDang: 'tran_phong_vodang',
+  CaiBang: 'tran_phong_caibang',
+  NgaMi: 'tran_phong_ngami',
+  DuongMon: 'tran_phong_duongmon',
+  grief: 'tran_phong_grief',
+  commander: 'tran_phong_thietgiap',
+  peace: 'tran_phong_peace',
+};
+
 export function heroCostumeForSect(sect) {
-  return SECT_CHIBI_MAP[sect] || 'tran_phong_thieulam';
+  return SECT_CHIBI_MAP[sect] || 'tran_phong_traveler';
 }
 
-export function heroCostumeForChapter(chapter, sect = null, epId = null) {
+/**
+ * Single source of truth for Trần Phong's Overworld Chibi, Battle Fighter Sprite, and UI Portrait.
+ * Guarantees 1:1 visual consistency across all 530 episodes and all 5 sects,
+ * and NEVER defaults to Thiếu Lâm robes or generic NPC sprites when no sect has been chosen.
+ */
+export function resolveHeroAppearance({ chapter = 1, epId = null, sect = null, hasChosenSect = false, decisions = null } = {}) {
   const ch = Number(chapter) || 1;
+  const m = typeof epId === 'string' ? epId.match(/H(\d{1,2})/i) : null;
+  const epNum = m ? Number(m[1]) : 1;
+  const validSect = VALID_HERO_SECTS.has(sect) ? sect : null;
+  const enrolled = Boolean(hasChosenSect && validSect);
+  const choseHome = (decisions?.D23H18 ?? decisions?.D19H18) === 'home';
+
+  let stage;
   if (ch <= 1) {
-    const m = typeof epId === 'string' ? epId.match(/H(\d{2})$/i) : null;
-    const epNum = m ? Number(m[1]) : 1;
-    if (sect && epNum >= 10) return heroCostumeForSect(sect);
-    return epNum <= 6 ? 'tran_phong_modern' : 'tran_phong_traveler';
+    // Ch.1 Ep.1–6: stuntman modern clothes; Ch.1 Ep.7–20: traveler clothes (unless player explicitly picked a sect)
+    stage = enrolled ? validSect : (epNum <= 6 ? 'modern' : 'traveler');
+  } else if (ch === 2 && epNum <= 10) {
+    // D02H01..D02H10: Pre-enrollment at Ngũ Đại Võ Viện -> traveler unless player explicitly picked a sect
+    stage = enrolled ? validSect : 'traveler';
+  } else if (ch <= 15) {
+    // Ch.2 Ep.11..Ch.15: Sect robe ONLY if player has chosen a sect; otherwise stay traveler (never force Thiếu Lâm!)
+    stage = enrolled ? validSect : 'traveler';
+  } else if (ch === 16 && epNum < 20) {
+    stage = 'grief';
+  } else if (ch <= 22 || (ch === 23 && epNum <= 14)) {
+    stage = 'commander';
+  } else {
+    stage = (choseHome && (ch >= 24 || (ch === 23 && epNum >= 20))) ? 'modern' : 'peace';
   }
-  if (ch <= 15) return sect ? heroCostumeForSect(sect) : 'tran_phong_thieulam';
-  if (ch <= 17) return 'tran_phong_grief';
-  if (ch <= 23) return 'tran_phong_thietgiap';
-  return 'tran_phong_peace';
+
+  return {
+    stage,
+    chibiKey: STAGE_CHIBI_MAP[stage] || 'tran_phong_traveler',
+    battleKey: `hero_${stage}`,
+    portraitUrl: `./assets/images/hero/${stage}.webp`,
+  };
+}
+
+export function heroCostumeForChapter(chapter, sect = null, epId = null, hasChosenSect = false, decisions = null) {
+  return resolveHeroAppearance({ chapter, epId, sect, hasChosenSect, decisions }).chibiKey;
 }
 
 export function regionForChapter(chapter) {

@@ -9,6 +9,7 @@ import { bossSequence, strengthenEnemy, bossSkin } from '../combat/BattleRules6.
 import { modeEnemyMultiplier } from '../combat/EnemyDifficulty.js';
 import { GridSystem } from '../combat/GridSystem.js';
 import { BattleRenderer } from '../ui/BattleRenderer.js';
+import { resolveHeroAppearance } from './EpisodeMapDirector.js';
 import { Hero } from '../entities/Hero.js';
 import { Companion } from '../entities/Companion.js';
 import { COMPANIONS_BY_ID } from '../data/CompanionsData.js';
@@ -145,7 +146,7 @@ function placeSafely(grid, unit, preferredCell, team) {
 }
 
 function portraitForUnit(u) {
-  if (u.id === 'hero') return './assets/images/portraits/tran_phong.webp';
+  if (u.id === 'hero') return u.portrait || './assets/images/hero/traveler.webp';
   if (u.id === 'kv' || u.storyActorId === 'kha_van') return './assets/images/portraits/kha_van.webp';
   const raw = u.portrait || COMPANIONS_BY_ID[u.templateId]?.portrait;
   if (raw) return raw.startsWith('./') || raw.startsWith('http') ? raw : `./${raw}`;
@@ -220,12 +221,21 @@ function applyExtraFormationBonuses(homeUnits, synergies) {
   }
 }
 
-function buildAuthenticHero(level, sectId, epId, prog) {
-  const chapter = parseChapterNumber(epId, null);
+function buildAuthenticHero(level, sectId, epId, prog, appearanceCtx = null) {
+  const storyChapter = appearanceCtx?.storyChapter || parseChapterNumber(epId, null);
+  const storyEpId = appearanceCtx?.storyEpId || epId;
   const validSect = ['ThieuLam', 'VoDang', 'CaiBang', 'NgaMi', 'DuongMon'].includes(sectId)
     ? sectId
     : 'CaiBang';
-  const untrainedCh1 = chapter === 1 && level <= 2 && !prog?.hasManualSect;
+  const hasChosenSect = Boolean(prog?.hasChosenSect);
+  const untrainedCh1 = storyChapter === 1 && !hasChosenSect;
+  const appearance = resolveHeroAppearance({
+    chapter: storyChapter,
+    epId: storyEpId,
+    sect: validSect,
+    hasChosenSect,
+    decisions: appearanceCtx?.decisions || null,
+  });
 
   const hero = new Hero(untrainedCh1 ? null : validSect, {
     id: 'hero',
@@ -235,9 +245,9 @@ function buildAuthenticHero(level, sectId, epId, prog) {
   });
   hero.name = 'Trần Phong';
   hero.canon = 'dai-viet';
-  // Do NOT set characterId='tran_phong' — leaving characterId unset lets PresentationData.fighterKey(hero)
-  // resolve cleanly to 'hero_traveler' (Ch.1) or 'ThieuLam'/'VoDang'/'CaiBang'/'NgaMi'/'DuongMon'!
-  delete hero.characterId;
+  // Lock battle sprite & portrait 1:1 with Overworld Chibi via resolveHeroAppearance()
+  hero.characterId = appearance.battleKey;
+  hero.portrait = appearance.portraitUrl;
 
   if (untrainedCh1) {
     hero.passive = null;
@@ -472,13 +482,17 @@ export class BattleEngine {
     const epNum = parseEpisodeNumber(epId);
     const quest = epId ? DAI_VIET_BY_ID[epId] : null;
     const prog = squadExtra?.prog || null;
-    const sectId = prog?.sect || 'CaiBang';
+    const sectId = prog?.school?.id || prog?.sect || 'CaiBang';
 
     const grid = new GridSystem();
     const units = [];
 
     // 1. Trần Phong
-    const hero = buildAuthenticHero(lv, sectId, epId, prog);
+    const hero = buildAuthenticHero(lv, sectId, epId, prog, {
+      storyChapter: squadExtra?.storyChapter || chapter,
+      storyEpId: squadExtra?.storyEpId || epId,
+      decisions: squadExtra?.decisions || null,
+    });
     placeSafely(grid, hero, formation?.hero || { x: 2, y: 1 }, 'home');
     units.push(hero);
 

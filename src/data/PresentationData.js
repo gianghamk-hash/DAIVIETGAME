@@ -205,9 +205,10 @@ export function fighterKey(unit) {
     if (FACTION_FIGHTERS.includes(fk)) return fk;
   }
   if(unit.canon==='dai-viet'&&(NPC_FIGHTERS7.includes(unit.storyActorId)||FIGHTERS_12.includes(unit.storyActorId))&&!unit.characterId?.startsWith('boss_')&&!unit.characterId?.startsWith('troop_')&&!unit.characterId?.startsWith('mech_'))return unit.storyActorId;
+  const heroFallback = unit.sect && FIGHTERS.includes('hero_' + unit.sect) ? ('hero_' + unit.sect) : 'hero_traveler';
   const id =
     (unit.characterId==='mission_captive'?'nguoi_phu':unit.characterId) ??
-    (unit.id === 'hero' || unit.profile ? (unit.sect??'hero_traveler') : unit.templateId??unit.id);
+    (unit.id === 'hero' || unit.profile ? heroFallback : unit.templateId??unit.id);
   return FIGHTERS.includes(id) ? id : null;
 }
 export const fighterURL = (id) => {

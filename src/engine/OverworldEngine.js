@@ -434,11 +434,19 @@ export class OverworldEngine {
     this.setWalkTarget(prop.x, prop.y, { propId: prop.id, rippleX: prop.x, rippleY: prop.y });
   }
 
-  setHeroSect(sect, ep = null) {
+  setHeroSect(sect, ep = null, hasChosenSect = false, decisions = null) {
     this.heroSect = sect || null;
+    this.heroHasChosenSect = Boolean(hasChosenSect);
+    this.heroDecisions = decisions || null;
     const targetEp = ep || this.activeEpisode;
     if (targetEp && this.player) {
-      this.player.sprite = heroCostumeForChapter(targetEp.chapter, this.heroSect, targetEp.id);
+      this.player.sprite = heroCostumeForChapter(
+        targetEp.chapter,
+        this.heroSect,
+        targetEp.id,
+        this.heroHasChosenSect,
+        this.heroDecisions,
+      );
     }
   }
 
@@ -2067,7 +2075,7 @@ export class OverworldEngine {
             ? this.banter.active.lines[this.banter.active.lineIdx]
             : null;
           this.drawChibiActor(this.player.x, this.player.y, {
-            spriteKey: heroCostumeForChapter(ep?.chapter, this.heroSect, ep?.id),
+            spriteKey: heroCostumeForChapter(ep?.chapter, this.heroSect, ep?.id, this.heroHasChosenSect, this.heroDecisions),
             name: 'Trần Phong',
             facingX: this.player.facingX,
             walkPhase: this.player.walkPhase,
