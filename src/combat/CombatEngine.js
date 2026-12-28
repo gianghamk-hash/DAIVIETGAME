@@ -1344,4 +1344,100 @@ export class CombatEngine {
     }
     return false;
   }
+
+  executeCustomBondCombo(actor, partner, combo) {
+    if (!actor?.alive || !partner?.alive || !combo || this.finished) return false;
+    const enemies = this.opponents(actor);
+    let enemyTargets = [];
+    if (combo.targetType === 'all_enemies') {
+      enemyTargets = [...enemies];
+    } else if (combo.targetType === 'backline_enemy') {
+      const sorted = [...enemies].sort((a, b) =>
+        actor.team === 'home'
+          ? b.gridPosition.x - a.gridPosition.x || a.id.localeCompare(b.id)
+          : a.gridPosition.x - b.gridPosition.x || a.id.localeCompare(b.id)
+      );
+      const anchorUnit = sorted[0];
+      if (anchorUnit) {
+        enemyTargets =
+          (combo.areaRadius ?? 0) > 0
+            ? enemies.filter((u) => this.grid.distance(anchorUnit.gridPosition, u.gridPosition) <= combo.areaRadius)
+            : [anchorUnit];
+      }
+    } else if (combo.targetType === 'front_enemy' || combo.targetType === 'lowest_hp_enemy') {
+      const anchorUnit =
+        combo.targetType === 'lowest_hp_enemy'
+          ? [...enemies].sort((a, b) => a.hpRatio - b.hpRatio || a.id.localeCompare(b.id))[0]
+          : [...enemies].sort(
+              (a, b) =>
+                this.grid.distance(actor.gridPosition, a.gridPosition) -
+                  this.grid.distance(actor.gridPosition, b.gridPosition) ||
+                a.id.localeCompare(b.id)
+            )[0];
+      if (anchorUnit) {
+        enemyTargets =
+          (combo.areaRadius ?? 0) > 0
+            ? enemies.filter((u) => this.grid.distance(anchorUnit.gridPosition, u.gridPosition) <= combo.areaRadius)
+            : [anchorUnit];
+      }
+    }
+
+    const allies = this.allies(actor);
+    const visualTargets = (enemyTargets.length ? enemyTargets : allies).map((u) => ({
+      id: u.id,
+      position: { ...u.gridPosition },
+    }));
+
+    this.emit({
+      type: 'bond:combo',
+      team: actor.team,
+      comboId: combo.id,
+      name: combo.name,
+      primary: combo.primary || '#d97724',
+      secondary: combo.secondary || '#fde68a',
+      actorId: actor.id,
+      partnerId: partner.id,
+      actorName: actor.name,
+      partnerName: partner.name,
+      originA: { ...actor.gridPosition },
+      originB: { ...partner.gridPosition },
+      targets: visualTargets,
+    });
+
+    const comboSkill = {
+      id: 'combo_' + combo.id,
+      name: combo.name,
+      type: combo.dmgType ?? 'physical',
+      dmgMultiplier: combo.dmgMultiplier ?? 0,
+    };
+
+    if (combo.dmgMultiplier > 0) {
+      for (const target of enemyTargets) {
+        if (!actor.alive || !target.alive) continue;
+        const landed = this.hit(actor, target, comboSkill);
+        if (landed && target.alive) {
+          for (const eff of combo.enemyEffects ?? []) {
+            if (!eff.targetBackline) this.effect(actor, target, eff);
+          }
+        }
+      }
+    }
+
+    const backlineEffects = (combo.enemyEffects ?? []).filter((e) => e.targetBackline);
+    if (backlineEffects.length && enemies.length) {
+      const backX =
+        actor.team === 'home'
+          ? Math.max(...enemies.map((u) => u.gridPosition.x))
+          : Math.min(...enemies.map((u) => u.gridPosition.x));
+      for (const target of enemies.filter((u) => u.gridPosition.x === backX && u.alive)) {
+        for (const eff of backlineEffects) this.effect(actor, target, eff);
+      }
+    }
+
+    for (const eff of combo.allyEffects ?? []) {
+      const recipients = eff.selfPairOnly ? [actor, partner].filter((u) => u.alive) : allies;
+      for (const ally of recipients) this.effect(actor, ally, eff);
+    }
+    return true;
+  }
 }

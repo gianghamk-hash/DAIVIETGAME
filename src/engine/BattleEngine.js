@@ -462,6 +462,10 @@ export class BattleEngine {
     this._acc = 0;
     this._lastDt = 0;
     this._uiTimer = 0;
+    this.activeBond = squadExtra?.activeBond || null;
+    this.bondCharge = this.activeBond ? (this.activeBond.startCharge || 0) : 0;
+    this.bondCooldown = 0;
+    this.bondCasts = 0;
     this._boundResize = () => {
       if (this.combat && this.renderer) this.renderer.resize();
     };
@@ -787,10 +791,12 @@ export class BattleEngine {
       if (srcM) srcM.dmg += dmgVal;
       const tgtM = this.metrics.get(ev.targetId);
       if (tgtM) tgtM.taken += dmgVal;
+      this._addBondChargeForActor(ev.actorId, 6);
     } else if (ev.type === 'heal') {
       const healVal = Math.max(0, Math.round(ev.amount || 0));
       const srcM = this.metrics.get(ev.actorId);
       if (srcM) srcM.heal += healVal;
+      this._addBondChargeForActor(ev.actorId, 6);
     } else if (ev.type === 'death') {
       const killerM = this.metrics.get(ev.actorId);
       if (killerM && !this.metrics.has(ev.targetId)) killerM.kills += 1;
@@ -799,6 +805,7 @@ export class BattleEngine {
     if (ev.type === 'ultimate' || (ev.type === 'skill:cast' && ev.ultimate)) {
       const castM = this.metrics.get(ev.actorId ?? ev.unitId);
       if (castM && ev.type === 'ultimate') castM.ults += 1;
+      if (ev.type === 'ultimate') this._addBondChargeForActor(ev.actorId ?? ev.unitId, 18);
       const actor = this.combat?.units?.find((u) => u.id === (ev.actorId ?? ev.unitId));
       const skillName = ev.skillName || ev.skill?.name || actor?.skills?.ultimate?.name || 'Tuyệt Kỹ';
       if (actor) this._setLog(`${actor.name} tung [${skillName}]!`);
@@ -1026,6 +1033,39 @@ export class BattleEngine {
     return Boolean(this.combat.orderUltimate(id));
   }
 
+  _findBondPartners() {
+    if (!this.activeBond || !this.combat?.units) return [null, null];
+    const findU = (uid) =>
+      this.combat.units.find((u) => u.team === 'home' && (u.id === uid || u.templateId === uid));
+    return [findU(this.activeBond.unitIdA), findU(this.activeBond.unitIdB)];
+  }
+
+  _addBondChargeForActor(actorId, amount) {
+    if (!this.activeBond || this.bondCooldown > 0) return;
+    const [uA, uB] = this._findBondPartners();
+    if (!uA?.alive || !uB?.alive) return;
+    if (actorId === uA.id || actorId === uB.id) {
+      this.bondCharge = Math.min(this.activeBond.maxCharge || 100, this.bondCharge + amount);
+    }
+  }
+
+  castBondCombo() {
+    if (!this.combat || this.combat.finished || !this.activeBond || this.bondCooldown > 0) return false;
+    const [uA, uB] = this._findBondPartners();
+    if (!uA?.alive || !uB?.alive) return false;
+    const maxC = this.activeBond.maxCharge || 100;
+    if (this.bondCharge < maxC) return false;
+    const ok = this.combat.executeCustomBondCombo(uA, uB, this.activeBond.combo);
+    if (!ok) return false;
+    this.bondCharge = 0;
+    this.bondCooldown = 2.5;
+    this.bondCasts += 1;
+    const bonusTxt = this.activeBond.bonusPct > 0 ? ` (+${this.activeBond.bonusPct}% Hữu Hảo)` : '';
+    this._setLog(`Hợp Kích [${this.activeBond.name}]${bonusTxt} — ${uA.name} & ${uB.name} liên thủ!`);
+    this.syncButtons();
+    return true;
+  }
+
   syncButtons() {
     if (!this.combat) return;
     if (this.ui.roundEl) {
@@ -1056,6 +1096,38 @@ export class BattleEngine {
       entry.mpFill.style.width = `${mpPct.toFixed(1)}%`;
       entry.mpTxt.textContent = alive ? `${energy}/${maxE}` : 'KO';
     }
+
+    const btnBond = this.ui.btnBond;
+    if (btnBond) {
+      if (!this.activeBond) {
+        btnBond.hidden = true;
+      } else {
+        btnBond.hidden = false;
+        const [uA, uB] = this._findBondPartners();
+        const bothAlive = Boolean(uA?.alive && uB?.alive);
+        const maxC = Math.max(1, this.activeBond.maxCharge || 100);
+        const curC = Math.min(maxC, Math.floor(this.bondCharge));
+        const pct = bothAlive ? Math.max(0, Math.min(100, (curC / maxC) * 100)) : 0;
+        const ready = bothAlive && curC >= maxC && this.bondCooldown <= 0;
+        btnBond.disabled = !ready;
+        btnBond.classList.toggle('ready', ready);
+        btnBond.classList.toggle('ko', !bothAlive);
+        if (this.ui.bondImgA) this.ui.bondImgA.src = this.activeBond.portraitA;
+        if (this.ui.bondImgB) this.ui.bondImgB.src = this.activeBond.portraitB;
+        if (this.ui.bondTitle) {
+          const bonusTag = this.activeBond.bonusPct > 0 ? ` · ${this.activeBond.tier.label} +${this.activeBond.bonusPct}%` : ` · ${this.activeBond.tier.label}`;
+          this.ui.bondTitle.textContent = `${this.activeBond.name}${bonusTag}`;
+        }
+        if (this.ui.bondSub) {
+          this.ui.bondSub.textContent = !bothAlive
+            ? 'Đồng đội Hợp Kích đã gục'
+            : ready
+              ? 'KÍCH HOẠT HỢP KÍCH!'
+              : `Hợp Lực: ${curC}/${maxC}`;
+        }
+        if (this.ui.bondFill) this.ui.bondFill.style.width = `${pct.toFixed(1)}%`;
+      }
+    }
   }
 
   update(dt) {
@@ -1069,6 +1141,15 @@ export class BattleEngine {
     let steps = 0;
     while (this._acc >= step && steps < CONFIG.TIME.MAX_STEPS_PER_FRAME && !this.combat.finished) {
       this.combat.update(step);
+      if (this.activeBond) {
+        if (this.bondCooldown > 0) this.bondCooldown = Math.max(0, this.bondCooldown - step);
+        else {
+          const [uA, uB] = this._findBondPartners();
+          if (uA?.alive && uB?.alive) {
+            this.bondCharge = Math.min(this.activeBond.maxCharge || 100, this.bondCharge + 2.5 * step);
+          }
+        }
+      }
       this._acc -= step;
       steps += 1;
     }

@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#18130e" />
   <title>Đại Việt Kỳ Hiệp Truyện — 2D Top-Down RPG</title>
   <link rel="manifest" href="./manifest.webmanifest" />
-  <link rel="stylesheet" href="./css/game.css?v=2.30.2" />
+  <link rel="stylesheet" href="./css/game.css?v=2.31.0" />
 </head>
 <body>
   <div id="app">
@@ -149,6 +149,19 @@
           <div class="battle-ticker">
             <span id="battle-log">Khai trận! Chạm chân dung khi đầy Nộ để tung tuyệt kỹ.</span>
           </div>
+          <button type="button" class="bond-combo-btn" id="btn-bond-combo" disabled>
+            <div class="bond-combo-avatars">
+              <img id="bond-img-a" src="./assets/images/hero/traveler.webp" alt="Trần Phong" />
+              <img id="bond-img-b" src="./assets/images/portraits/kha_van.webp" alt="Đồng hành" />
+            </div>
+            <div class="bond-combo-body">
+              <div class="bond-combo-top">
+                <span class="bond-combo-title" id="bond-combo-title">Song Kiếm Rồng Lửa</span>
+                <span class="bond-combo-sub" id="bond-combo-sub">Hợp Lực: 0/90</span>
+              </div>
+              <div class="bond-combo-track"><div class="bond-combo-fill" id="bond-combo-fill" style="width:0%"></div></div>
+            </div>
+          </button>
           <div class="battle-skills" id="battle-skills">
           <button type="button" class="skill-card" id="skill-hero" disabled>
             <img id="skill-hero-img" src="./assets/images/skills7/hero_CaiBang_ult.webp" alt="Tuyệt Kỹ" />
@@ -204,6 +217,6 @@
     </section>
   </div>
 
-  <script type="module" src="./src/main.js?v=2.30.2"></script>
+  <script type="module" src="./src/main.js?v=2.31.0"></script>
 </body>
 </html>

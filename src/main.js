@@ -3,7 +3,7 @@ import { COMPANIONS } from './data/CompanionsData.js';
 import { DAI_VIET_CAST_BY_ID } from './data/DaiVietCast.js';
 import {
   EQUIP_SLOTS, ALL_GEAR, GEAR_BY_ID, gearPrice,
-  SECT_SCHOOLS, SKILL_BRANCHES, computeHeroProgression, getHeroSkillBar,
+  SECT_SCHOOLS, SKILL_BRANCHES, computeHeroProgression, getHeroSkillBar, resolveActiveBondCombo,
   getChoicesForEpisode, getReactionForChoice, karmaTitle,
   computeSquadSynergies, getCompanionStars, getCompanionShards, upgradeCompanionStar,
   STAR_SHARD_COST, STAR_SILVER_COST, MAX_COMPANION_STARS, companionStarMultiplier,
@@ -60,7 +60,7 @@ import {
 import { getChapterCutsceneByQuest } from './data/ChapterCutscenesData.js';
 import { getCompanionStory } from './data/CompanionStoriesData.js';
 
-const APP_VERSION = '2.30.2';
+const APP_VERSION = '2.31.0';
 const SAVE_KEY = 'daivietgame_save_v1';
 const CINEMATIC_EP_IDS = new Set(['D01H01', 'D01H04', 'D01H06', 'D01H10', 'D01H12', 'D01H14', 'D01H17', 'D01H19', 'D06H18', 'D10H19', 'D15H19', 'D20H19', 'D23H14', 'D28H08']);
 
@@ -953,6 +953,12 @@ const battle = new BattleEngine(el('battle-canvas'), overworld.maps.ch1, audio, 
   buffsEl: el('battle-buffs'),
   btnHero: el('skill-hero'),
   btnKv: el('skill-kv'),
+  btnBond: el('btn-bond-combo'),
+  bondImgA: el('bond-img-a'),
+  bondImgB: el('bond-img-b'),
+  bondTitle: el('bond-combo-title'),
+  bondSub: el('bond-combo-sub'),
+  bondFill: el('bond-combo-fill'),
   heroSub: el('skill-hero-sub'),
   kvSub: el('skill-kv-sub'),
   resultEl: el('battle-result'),
@@ -992,6 +998,18 @@ function renderSynergyBox(container) {
       syn.active.map((s) => `<div class="synergy-pill"><strong>[${s.kind}] ${s.name}:</strong> ${s.desc}</div>`).join('');
   } else {
     box.innerHTML = '<div class="synergy-head">Kích Duyên &amp; Trận Pháp (Chưa kích hoạt)</div><div class="synergy-pill muted">Xếp đủ 2+ đồng môn hoặc cặp phái (Thiếu Lâm+Võ Đang, Cái Bang+Đường Môn, Võ Đang+Nga Mi...) để kích hoạt buff toàn đội.</div>';
+  }
+  const activeBond = resolveActiveBondCombo(
+    save,
+    squad.slice(2).map((u) => ({ id: u.compId, name: u.name, sect: u.sect })),
+    currentHeroAppearance().portraitUrl,
+  );
+  if (activeBond) {
+    const bRow = document.createElement('div');
+    bRow.className = 'prep-bond-row';
+    const bonusTxt = activeBond.bonusPct > 0 ? ` · ${activeBond.tier.label} (+${activeBond.bonusPct}%)` : ` · ${activeBond.tier.label}`;
+    bRow.innerHTML = `<div class="bond-combo-avatars"><img src="${activeBond.portraitA}" alt="" /><img src="${activeBond.portraitB}" alt="" /></div><div style="flex:1;min-width:0;"><div style="font-size:11.5px;font-weight:800;color:#fde68a;">Hợp Kích: ${activeBond.name}${bonusTxt}</div><p>${activeBond.description}</p></div>`;
+    box.appendChild(bRow);
   }
   container.appendChild(box);
 }
@@ -1072,10 +1090,12 @@ function openBattle(ep) {
   }));
   const prog = computeHeroProgression(save);
   const synergies = computeSquadSynergies(save, members);
+  const activeBond = resolveActiveBondCombo(save, members, currentHeroAppearance().portraitUrl);
   battle.start(ep.battlePack, save.level, save.formation, ep.id, () => {}, {
     members,
     prog,
     synergies,
+    activeBond,
     regionId: ep.regionId || overworld.currentMapId || null,
     storyChapter: currentEpisode()?.chapter || ep.chapter || 1,
     storyEpId: currentEpisode()?.id || ep.id,
@@ -1243,6 +1263,7 @@ el('btn-prep-start').addEventListener('click', () => {
 
 el('skill-hero').addEventListener('click', () => battle.castUltimate('hero'));
 el('skill-kv').addEventListener('click', () => battle.castUltimate('kv'));
+el('btn-bond-combo').addEventListener('click', () => battle.castBondCombo());
 el('btn-battle-auto').addEventListener('click', (e) => {
   const on = battle.toggleAutoUltimate();
   e.target.textContent = on ? 'Tự chiêu: Bật' : 'Tự chiêu: Tắt';

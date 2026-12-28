@@ -12,6 +12,8 @@ import { ATTRIBUTE_BONUSES, SECT_PASSIVES } from './ProgressionBalance.js';
 import { ATTRIBUTE_REASONS7 } from './BuildGuides7.js';
 import { STORY_BRANCH_CHOICES, STORY_CHOICE_REACTIONS } from './StoryChoicesData.js';
 import { DAI_VIET_QUESTS } from './DaiVietStoryData.js';
+import { BOND_COMBOS } from './BondCombosData.js';
+import { getPairAffinity, getAffinityTier } from './PartyBanterData.js';
 
 const CANONICAL_MULTI_CHOICES = new Map(
   DAI_VIET_QUESTS
@@ -209,7 +211,7 @@ export function getHeroSkillBar(save, sectOverride = null) {
       },
       ultimate: {
         name: 'Tuyệt Kỹ Môn Phái',
-        icon: './assets/images/icons/icon-lock.webp',
+        icon: UI_ICONS.lock,
         tag: 'Ch.2 Hồi 10',
         desc: 'Chưa nhập môn. Hoàn thành Chương 2 · Hồi 10 tại Ngũ Đại Võ Viện để bái sư 1 môn phái duy nhất và mở khóa Tuyệt Kỹ trấn phái.',
         meta: ['Chưa mở khóa', 'Cần nhập môn Ch.2 Hồi 10'],
@@ -217,7 +219,7 @@ export function getHeroSkillBar(save, sectOverride = null) {
       },
       passive: {
         name: 'Nội Tại Môn Phái',
-        icon: './assets/images/icons/icon-lock.webp',
+        icon: UI_ICONS.lock,
         tag: 'Chưa nhập môn',
         desc: 'Nội tại đặc trưng của môn phái sẽ mở khóa ở Cấp 5 và Cấp 10 sau khi Trần Phong chính thức bái sư.',
         meta: ['Chưa mở khóa', 'Mở Lv.5 & Lv.10'],
@@ -239,8 +241,7 @@ export function getHeroSkillBar(save, sectOverride = null) {
   const nextPassive = allPassives[0];
   const passiveObj = passives[passives.length - 1] || nextPassive || { name: 'Nội Tại Môn Phái', description: 'Mở khóa ở Cấp 5', level: 5 };
   const passiveDesc = allPassives.length
-    ? allPassives.map((p) => `[Lv.${p.level}${lv >= p.level ? ' · Đã mở' : ' · Khóa'}] ${p.name}: ${p.description}`).join('
-')
+    ? allPassives.map((p) => `[Lv.${p.level}${lv >= p.level ? ' · Đã mở' : ' · Khóa'}] ${p.name}: ${p.description}`).join('\n')
     : passiveObj.description;
   return {
     sect,
@@ -899,3 +900,223 @@ export const UI_ICONS = {
     './assets/images/v900/tower_tho.webp',
   ],
 };
+
+// === v2.31.0: ACTIVE BOND COMBO (KỸ NĂNG HỢP KÍCH CHỦ ĐỘNG THEO BONDCOMBOS & HỮU HẢO) ===
+const HERO_BOND_PRESETS = {
+  TuDo: {
+    id: 'hero_song_kiem_rong_lua',
+    name: 'Song Kiếm Rồng Lửa',
+    primary: '#d97724',
+    secondary: '#fde68a',
+    targetType: 'front_enemy',
+    areaRadius: 1,
+    dmgType: 'physical',
+    dmgMultiplier: 1.55,
+    allyEffects: [{ type: 'haste', ratio: 0.15, duration: 4, selfPairOnly: true }],
+    enemyEffects: [
+      { type: 'stun', duration: 1.6 },
+      { type: 'physical_defense_down', ratio: 0.2, duration: 4 },
+    ],
+    description: 'Trần Phong & Kha Vân hiệp lực tung đòn 155% sát thương diện rộng, Choáng 1,6 giây, phá 20% giáp và tăng 15% tốc đánh song tướng.',
+  },
+  ThieuLam: {
+    id: 'hero_kim_cang_song_ho',
+    name: 'Kim Cang Song Hộ',
+    primary: '#d49a2a',
+    secondary: '#fde68a',
+    targetType: 'front_enemy',
+    areaRadius: 1,
+    dmgType: 'physical',
+    dmgMultiplier: 1.45,
+    allyEffects: [{ type: 'shield', maxHpRatio: 0.16, duration: 5 }],
+    enemyEffects: [{ type: 'stun', duration: 1.5 }],
+    description: 'Hợp kích Kim Cang chấn địa gây 145% sát thương, Choáng hàng trước 1,5 giây và tạo khiên 16% máu toàn đội.',
+  },
+  VoDang: {
+    id: 'hero_thai_cuc_hop_kiem',
+    name: 'Thái Cực Hợp Kiếm',
+    primary: '#3c8ce7',
+    secondary: '#93c5fd',
+    targetType: 'backline_enemy',
+    areaRadius: 1,
+    dmgType: 'magical',
+    dmgMultiplier: 1.55,
+    allyEffects: [{ type: 'crit_up', ratio: 0.18, duration: 4 }],
+    enemyEffects: [
+      { type: 'magical_defense_down', ratio: 0.25, duration: 4 },
+      { type: 'silence', duration: 1.8 },
+    ],
+    description: 'Kiếm khí Thái Cực xuyên hậu tuyến 155% nội công, giảm 25% kháng phép, Câm Lặng 1,8 giây và tăng 18% bạo kích.',
+  },
+  CaiBang: {
+    id: 'hero_rong_lua_pha_tran',
+    name: 'Rồng Lửa Phá Trận',
+    primary: '#dc2626',
+    secondary: '#fbbf24',
+    targetType: 'front_enemy',
+    areaRadius: 1,
+    dmgType: 'physical',
+    dmgMultiplier: 1.7,
+    allyEffects: [{ type: 'haste', ratio: 0.2, duration: 4 }],
+    enemyEffects: [{ type: 'knockback', destination: 'enemy_back_row' }],
+    description: 'Song quyền bổng ảnh đánh vỡ hàng trước 170% sát thương, đẩy lùi địch và tăng 20% tốc đánh toàn đội.',
+  },
+  NgaMi: {
+    id: 'hero_lien_hoa_dong_tam',
+    name: 'Liên Hoa Đồng Tâm',
+    primary: '#10b981',
+    secondary: '#a7f3d0',
+    targetType: 'all_allies',
+    areaRadius: 1,
+    dmgType: 'magical',
+    dmgMultiplier: 0,
+    allyEffects: [
+      { type: 'heal', scalingStat: 'magicalAtk', multiplier: 1.35 },
+      { type: 'shield', maxHpRatio: 0.14, duration: 4.5 },
+      { type: 'cleanse' },
+    ],
+    enemyEffects: [],
+    description: 'Kết giới Liên Hoa hồi máu lớn (135% nội công), ban khiên 14% sinh lực và thanh tẩy hiệu ứng xấu toàn đội.',
+  },
+  DuongMon: {
+    id: 'hero_anh_cham_truy_hon',
+    name: 'Ảnh Châm Truy Hồn',
+    primary: '#16a34a',
+    secondary: '#c084fc',
+    targetType: 'lowest_hp_enemy',
+    areaRadius: 1,
+    dmgType: 'physical',
+    dmgMultiplier: 1.75,
+    allyEffects: [],
+    enemyEffects: [
+      { type: 'poison', stacks: 2, duration: 5 },
+      { type: 'attack_down', ratio: 0.22, duration: 4 },
+    ],
+    description: 'Mưa ám khí truy sát địch yếu nhất 175% sát thương, cộng 2 tầng Độc và giảm 22% công địch.',
+  },
+};
+
+const AFFINITY_BOND_SCALING = {
+  so_giao: { powerMul: 1.0, maxCharge: 100, startCharge: 0, bonusEnergy: 0, bonusPct: 0 },
+  dong_dao: { powerMul: 1.15, maxCharge: 90, startCharge: 10, bonusEnergy: 0, bonusPct: 15 },
+  tri_ky: { powerMul: 1.3, maxCharge: 80, startCharge: 20, bonusEnergy: 15, bonusPct: 30 },
+  sinh_tu: { powerMul: 1.5, maxCharge: 70, startCharge: 25, bonusEnergy: 25, bonusPct: 50 },
+};
+
+export function resolveActiveBondCombo(save, members = [], heroPortraitUrl = './assets/images/hero/traveler.webp') {
+  const memberMap = new Map();
+  for (const m of members || []) {
+    if (m?.id) memberMap.set(m.id, m);
+  }
+
+  let bestCanonical = null;
+  for (const c of BOND_COMBOS) {
+    const [aId, bId] = c.pair || [];
+    if (!memberMap.has(aId) || !memberMap.has(bId)) continue;
+    const aff = getPairAffinity(save, aId, bId);
+    if (!bestCanonical || aff > bestCanonical.affinity) {
+      const mA = memberMap.get(aId);
+      const mB = memberMap.get(bId);
+      bestCanonical = {
+        base: c,
+        unitIdA: aId,
+        unitIdB: bId,
+        nameA: mA.name || aId,
+        nameB: mB.name || bId,
+        portraitA: `./assets/images/companions/${aId}.webp`,
+        portraitB: `./assets/images/companions/${bId}.webp`,
+        affinity: aff,
+        isCanonical: true,
+      };
+    }
+  }
+
+  const heroPartners = [
+    {
+      id: 'kha_van',
+      unitId: 'kv',
+      name: 'Kha Vân',
+      sect: 'TuDo',
+      portrait: './assets/images/portraits/kha_van.webp',
+    },
+    ...(members || []).map((m) => ({
+      id: m.id,
+      unitId: m.id,
+      name: m.name || m.id,
+      sect: m.sect || 'TuDo',
+      portrait: `./assets/images/companions/${m.id}.webp`,
+    })),
+  ];
+
+  let bestHeroPartner = heroPartners[0];
+  let bestHeroAff = getPairAffinity(save, 'hero', bestHeroPartner.id);
+  for (let i = 1; i < heroPartners.length; i++) {
+    const aff = getPairAffinity(save, 'hero', heroPartners[i].id);
+    if (aff > bestHeroAff) {
+      bestHeroAff = aff;
+      bestHeroPartner = heroPartners[i];
+    }
+  }
+  const heroPreset = HERO_BOND_PRESETS[bestHeroPartner.sect] || HERO_BOND_PRESETS.TuDo;
+  const heroCandidate = {
+    base: heroPreset,
+    unitIdA: 'hero',
+    unitIdB: bestHeroPartner.unitId,
+    nameA: 'Trần Phong',
+    nameB: bestHeroPartner.name,
+    portraitA: heroPortraitUrl,
+    portraitB: bestHeroPartner.portrait,
+    affinity: bestHeroAff,
+    isCanonical: false,
+  };
+
+  const chosen = bestCanonical || heroCandidate;
+  const tier = getAffinityTier(chosen.affinity);
+  const scale = AFFINITY_BOND_SCALING[tier.id] || AFFINITY_BOND_SCALING.so_giao;
+
+  const scaledAllyEffects = (chosen.base.allyEffects || []).map((e) => {
+    const copy = { ...e };
+    if (copy.multiplier) copy.multiplier = Number((copy.multiplier * scale.powerMul).toFixed(2));
+    if (copy.maxHpRatio) copy.maxHpRatio = Number((copy.maxHpRatio * scale.powerMul).toFixed(3));
+    return copy;
+  });
+  if (scale.bonusEnergy > 0) {
+    scaledAllyEffects.push({
+      type: 'energy_restore',
+      amount: scale.bonusEnergy,
+      selfPairOnly: tier.id === 'tri_ky',
+    });
+  }
+
+  const scaledCombo = {
+    ...chosen.base,
+    dmgMultiplier: chosen.base.dmgMultiplier
+      ? Number((chosen.base.dmgMultiplier * scale.powerMul).toFixed(2))
+      : 0,
+    allyEffects: scaledAllyEffects,
+    enemyEffects: (chosen.base.enemyEffects || []).map((e) => ({ ...e })),
+  };
+
+  return {
+    id: scaledCombo.id,
+    name: scaledCombo.name,
+    isCanonical: chosen.isCanonical,
+    unitIdA: chosen.unitIdA,
+    unitIdB: chosen.unitIdB,
+    nameA: chosen.nameA,
+    nameB: chosen.nameB,
+    portraitA: chosen.portraitA,
+    portraitB: chosen.portraitB,
+    affinity: chosen.affinity,
+    tier,
+    powerMul: scale.powerMul,
+    bonusPct: scale.bonusPct,
+    maxCharge: scale.maxCharge,
+    startCharge: scale.startCharge,
+    bonusEnergy: scale.bonusEnergy,
+    primary: scaledCombo.primary || '#d97724',
+    secondary: scaledCombo.secondary || '#fde68a',
+    description: scaledCombo.description || '',
+    combo: scaledCombo,
+  };
+}
