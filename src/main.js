@@ -1,6 +1,7 @@
 import { ALL_EPISODES, CHAPTER_INDEX } from './data/storyAdapter.js';
 import { COMPANIONS } from './data/CompanionsData.js';
-import { DAI_VIET_CAST_BY_ID } from './data/DaiVietCast.js';
+import { DAI_VIET_CAST, DAI_VIET_CAST_BY_ID, DAI_VIET_CAST_BY_NAME } from './data/DaiVietCast.js';
+import { findNPC } from './data/NPCData.js';
 import {
   EQUIP_SLOTS, ALL_GEAR, GEAR_BY_ID, gearPrice,
   SECT_SCHOOLS, SKILL_BRANCHES, computeHeroProgression, getHeroSkillBar, resolveActiveBondCombo,
@@ -55,7 +56,7 @@ import { OverworldEngine } from './engine/OverworldEngine.js';
 import { resolveHeroAppearance } from './engine/EpisodeMapDirector.js';
 import { BattleEngine, HOME_COLS, GRID_ROWS, storyEnemyLevel, parseChapterNumber, parseEpisodeNumber, resolveEncounterBossRule } from './engine/BattleEngine.js';
 import { bossGuide } from './combat/BossDirector.js';
-import { getAmbientDialogue } from './data/AmbientNpcData.js';
+import { AMBIENT_NPCS_BY_SCENE, getAmbientDialogue } from './data/AmbientNpcData.js';
 import {
   pickPartyBanter, getPairAffinity, addPairAffinity,
   getAffinityTier, getCharacterProfile,
@@ -71,7 +72,7 @@ import {
   ELEMENTAL_TOWERS, isElementalTowerOpen, buildElemTowerBattlePack,
 } from './data/expandedActivities.js';
 
-const APP_VERSION = '2.34.0';
+const APP_VERSION = '2.34.1';
 const SAVE_KEY = 'daivietgame_save_v1';
 const CINEMATIC_EP_IDS = new Set(['D01H01', 'D01H04', 'D01H06', 'D01H10', 'D01H12', 'D01H14', 'D01H17', 'D01H19', 'D06H18', 'D10H19', 'D15H19', 'D20H19', 'D23H14', 'D28H08']);
 
@@ -126,35 +127,133 @@ function chibiForCompanion(comp) {
   return CHIBI_POOL_BY_SECT[comp.sect] || 'kha_van';
 }
 
+const CAST_PORTRAIT_LOWER = new Map();
+for (const c of DAI_VIET_CAST) {
+  if (c?.name && c?.portrait) {
+    CAST_PORTRAIT_LOWER.set(c.name.trim().normalize('NFC').toLowerCase(), c.portrait);
+  }
+}
+
+const AMBIENT_SPRITE_PORTRAIT = Object.freeze({
+  cam_tu: 'assets/images/npcs/cam_tu.webp',
+  nguoi_phu: 'assets/images/npcs/nguoi_phu.webp',
+  nguoi_danh_xe: 'assets/images/npcs/nguoi_danh_xe.webp',
+  nguoi_lai_do: 'assets/images/npcs/nguoi_lai_do.webp',
+  ngu_vien: 'assets/images/enemies/faction_ngu_vien.webp',
+  ho_ve: 'assets/images/enemies/faction_van_loi.webp',
+  thiet_giap_linh: 'assets/images/enemies/faction_van_loi.webp',
+});
+const AMBIENT_PORTRAIT_LOWER = new Map();
+for (const list of Object.values(AMBIENT_NPCS_BY_SCENE || {})) {
+  for (const n of (list || [])) {
+    if (n?.name && AMBIENT_SPRITE_PORTRAIT[n.sprite]) {
+      AMBIENT_PORTRAIT_LOWER.set(n.name.trim().normalize('NFC').toLowerCase(), AMBIENT_SPRITE_PORTRAIT[n.sprite]);
+    }
+  }
+}
+
+function toRelAsset(p) {
+  if (!p) return './assets/images/portraits/narrator.webp';
+  return p.startsWith('./') || p.startsWith('/') || p.startsWith('http') ? p : `./${p}`;
+}
+
 function portraitForSpeaker(speaker) {
-  const s = String(speaker || '').toLowerCase();
-  if (s.includes('trần phong')) return currentHeroAppearance().portraitUrl;
+  const raw = String(speaker || '').trim().normalize('NFC');
+  const s = raw.toLowerCase();
+  if (!raw || ['người kể', 'trước đó', 'hậu truyện', 'ký ức', 'hệ thống', 'dẫn chuyện'].includes(s)) {
+    return './assets/images/portraits/narrator.webp';
+  }
+  if (raw === 'Bạn' || s.includes('trần phong')) return currentHeroAppearance().portraitUrl;
+
+  // 1. Exact & case-insensitive lookup in DAI_VIET_CAST (all 85 canon companions, sect masters, bosses & story NPCs)
+  if (DAI_VIET_CAST_BY_NAME[raw]?.portrait) return toRelAsset(DAI_VIET_CAST_BY_NAME[raw].portrait);
+  if (CAST_PORTRAIT_LOWER.has(s)) return toRelAsset(CAST_PORTRAIT_LOWER.get(s));
+
+  // 2. Strip role suffix like " · ...", " (...)", " — ..." and retry DAI_VIET_CAST
+  const baseRaw = raw.split(/\s*[·(—-]\s*/)[0].trim();
+  const baseLow = baseRaw.toLowerCase();
+  if (baseRaw && baseRaw !== raw) {
+    if (DAI_VIET_CAST_BY_NAME[baseRaw]?.portrait) return toRelAsset(DAI_VIET_CAST_BY_NAME[baseRaw].portrait);
+    if (CAST_PORTRAIT_LOWER.has(baseLow)) return toRelAsset(CAST_PORTRAIT_LOWER.get(baseLow));
+  }
+
+  // 3. COMPANIONS lookup (exact, legacyName, or prefix match — matching game gốc DialogueUI.js)
+  const comp = COMPANIONS.find(
+    (c) =>
+      c.name === raw ||
+      c.legacyName === raw ||
+      c.legacyName?.startsWith(raw + ' ') ||
+      (raw.length >= 3 && c.name.startsWith(raw + ' ')) ||
+      (baseRaw.length >= 3 && (c.name === baseRaw || c.name.startsWith(baseRaw + ' ')))
+  );
+  if (comp?.portrait) return toRelAsset(comp.portrait);
+
+  // 4. Story NPCs lookup (NPCData.js — Liên Sư, Vân Khách, Trịnh Nghiêm, Bạch Sơn, Đỗ Mậu, Nguyệt Linh, etc.)
+  const npc = findNPC(raw) || (baseRaw !== raw ? findNPC(baseRaw) : null);
+  if (npc?.portrait) return toRelAsset(npc.portrait);
+
+  // 5. Ambient NPCs lookup (all 27 overworld crowd NPCs)
+  if (AMBIENT_PORTRAIT_LOWER.has(s)) return toRelAsset(AMBIENT_PORTRAIT_LOWER.get(s));
+
+  // 6. Specific named NPCs / Factions / Bosses (matching game gốc DialogueUI.js)
+  if (s.includes('liên sư')) return './assets/images/npcs/lien_su.webp';
+  if (s.includes('vân khách')) return './assets/images/npcs/van_khach.webp';
+  if (s.includes('trịnh nghiêm')) return './assets/images/npcs/trinh_nghiem.webp';
+  if (s.includes('bạch sơn')) return './assets/images/npcs/bach_son.webp';
+  if (s.includes('đỗ mậu')) return './assets/images/npcs/do_mau.webp';
+  if (s.includes('thiết diện')) return './assets/images/npcs/thiet_dien_quy.webp';
+  if (s.includes('nguyệt linh')) return './assets/images/npcs/nguyet_linh.webp';
+  if (s.includes('cẩm tú')) return './assets/images/npcs/cam_tu.webp';
+  if (s.includes('độc lễ')) return './assets/images/npcs/doc_le.webp';
   if (s.includes('kha vân')) return './assets/images/portraits/kha_van.webp';
   if (s.includes('quán chủ')) return './assets/images/portraits/quan_chu.webp';
   if (s.includes('bé na')) return './assets/images/portraits/be_na.webp';
   if (s.includes('huyền cơ')) return './assets/images/portraits/huyen_co_tu.webp';
-  if (s.includes('hà lập') || s.includes('trịnh nghiêm') || s.includes('cao lệ')) return './assets/images/portraits/ha_lap.webp';
+  if (s.includes('hà lập')) return './assets/images/portraits/ha_lap.webp';
+  if (s.includes('cao lệ')) return './assets/images/enemies/boss_marshal.webp';
   if (s.includes('thợ bảy')) return './assets/images/portraits/tho_bay.webp';
-  if (s.includes('bàu rách') || s.includes('bạch sơn')) return './assets/images/portraits/bau_rach.webp';
-  if (s.includes('vũ bình') || s.includes('vân khách')) return './assets/images/portraits/vu_binh.webp';
+  if (s.includes('bàu rách')) return './assets/images/portraits/bau_rach.webp';
+  if (s.includes('vũ bình')) return './assets/images/portraits/vu_binh.webp';
   if (s.includes('chú tễu')) return './assets/images/portraits/chu_teu.webp';
-  if (s.includes('bà tư') || s.includes('liên sư')) return './assets/images/portraits/ba_tu.webp';
+  if (s.includes('bà tư')) return './assets/images/portraits/ba_tu.webp';
   if (s.includes('đạo tĩnh')) return './assets/images/portraits/dao_tinh.webp';
   if (s.includes('sơn quân')) return './assets/images/portraits/son_quan.webp';
-  if (s.includes('hắc ảnh') || s.includes('huyết sát') || s.includes('sát thủ')) return './assets/images/portraits/hac_anh.webp';
-  if (s.includes('sơn tặc') || s.includes('thảo khấu')) return './assets/images/portraits/son_tac.webp';
-  if (s.includes('vạn lợi') || s.includes('hộ vệ') || s.includes('thiết kỵ') || s.includes('thiết giáp')) return './assets/images/portraits/van_loi.webp';
-  if (s.includes('ngũ viện') || s.includes('đệ tử')) return './assets/images/portraits/ngu_vien.webp';
+  if (s.includes('bóng áo đỏ') || s.includes('huyết sát') || s.includes('giáo đồ')) return './assets/images/enemies/faction_huyet_sat.webp';
+  if (s.includes('hắc ảnh') || s.includes('sát thủ')) return './assets/images/enemies/faction_hac_anh.webp';
+  if (s.includes('sơn tặc') || s.includes('thảo khấu') || s.includes('cướp')) return './assets/images/enemies/faction_son_tac.webp';
+  if (s.includes('bắc triều') || s.includes('kỵ binh') || s.includes('tướng giặc')) return './assets/images/enemies/faction_bac_trieu.webp';
+  if (s.includes('vạn lợi') || s.includes('tuần đinh') || s.includes('hộ vệ') || s.includes('thiết kỵ') || s.includes('thiết giáp')) return './assets/images/enemies/faction_van_loi.webp';
+  if (s.includes('ngũ viện') || s.includes('đệ tử')) return './assets/images/enemies/faction_ngu_vien.webp';
+  if (s.includes('thợ may') || s.includes('thợ giấy')) return './assets/images/npcs/tho_giay.webp';
+  if (s.includes('lái đò') || s.includes('lão ngư')) return './assets/images/npcs/nguoi_lai_do.webp';
+  if (s.includes('tiêu sư') || s.includes('phu xe') || s.includes('đánh xe')) return './assets/images/npcs/nguoi_danh_xe.webp';
+  if (s.includes('tướng quân')) return './assets/images/enemies/boss_marshal.webp';
+  if (s.includes('trưởng xóm') || s.includes('dân làng')) return './assets/images/npcs/truong_xom.webp';
+  if (s.includes('thư lại')) return './assets/images/npcs/thu_lai.webp';
+  if (s.includes('đội trưởng')) return './assets/images/npcs/doi_truong.webp';
+  if (s.includes('bà cụ')) return './assets/images/npcs/ba_cu_giu_kho.webp';
+  if (s.includes('cha tiểu muội')) return './assets/images/npcs/cha_tieu_muoi.webp';
+  if (s.includes('tay sai')) return './assets/images/npcs/tay_sai.webp';
+  if (s.includes('cô gái') || s.includes('sư muội') || s.includes('cô hàng')) return './assets/images/npcs/co_gai.webp';
+  if (s.includes('người phu') || s.includes('tiểu nhị') || s.includes('tiểu đồng') || s.includes('thợ phụ')) return './assets/images/npcs/nguoi_phu.webp';
   return './assets/images/portraits/narrator.webp';
 }
 
 function portraitForEnemySprite(sprite) {
-  if (sprite === 'van_loi' || sprite === 'thiet_ky' || sprite === 'thiet_giap_linh') return './assets/images/portraits/van_loi.webp';
-  if (sprite === 'son_tac') return './assets/images/portraits/son_tac.webp';
-  if (sprite === 'hac_anh' || sprite === 'huyet_sat_linh' || sprite === 'huyet_sat_ton_gia') return './assets/images/portraits/hac_anh.webp';
-  if (sprite === 'ngu_vien') return './assets/images/portraits/ngu_vien.webp';
-  if (sprite === 'ha_lap' || sprite === 'trinh_nghiem' || sprite === 'cao_le') return './assets/images/portraits/ha_lap.webp';
-  return './assets/images/portraits/van_loi.webp';
+  const sp = String(sprite || '');
+  if (sp === 'trinh_nghiem') return './assets/images/npcs/trinh_nghiem.webp';
+  if (sp === 'do_mau') return './assets/images/npcs/do_mau.webp';
+  if (sp === 'thiet_dien_quy') return './assets/images/npcs/thiet_dien_quy.webp';
+  if (sp === 'doc_le') return './assets/images/npcs/doc_le.webp';
+  if (sp === 'huyet_sat' || sp === 'huyet_sat_ton_gia') return './assets/images/npcs/huyet_sat.webp';
+  if (sp === 'huyet_sat_linh') return './assets/images/enemies/faction_huyet_sat.webp';
+  if (sp === 'hac_anh') return './assets/images/enemies/faction_hac_anh.webp';
+  if (sp === 'ha_lap') return './assets/images/portraits/ha_lap.webp';
+  if (sp === 'cao_le') return './assets/images/enemies/boss_marshal.webp';
+  if (sp === 'van_loi' || sp === 'thiet_ky' || sp === 'thiet_giap_linh') return './assets/images/enemies/faction_van_loi.webp';
+  if (sp === 'son_tac') return './assets/images/enemies/faction_son_tac.webp';
+  if (sp === 'ngu_vien') return './assets/images/enemies/faction_ngu_vien.webp';
+  return './assets/images/enemies/faction_van_loi.webp';
 }
 
 function normalizeFormation(raw) {
