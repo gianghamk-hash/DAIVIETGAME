@@ -2186,3 +2186,90 @@ html, body, #app {
   font-weight: 900;
   margin-left: 5px;
 }
+
+/* === v2.30.2: Clickable Skill Icons & Detail Inspector + Locked Permanent Sect === */
+.hero-skill-slot {
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+  font-family: inherit;
+}
+.hero-skill-slot:hover {
+  border-color: rgba(251, 191, 36, 0.85);
+  transform: translateY(-1px);
+}
+.hero-skill-slot.selected {
+  border-color: #fbbf24;
+  background: rgba(58, 38, 16, 0.96);
+  box-shadow: 0 0 0 1.5px rgba(251, 191, 36, 0.55), 0 4px 12px rgba(0, 0, 0, 0.45);
+}
+.skill-detail-panel {
+  margin-top: 6px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, rgba(36, 25, 14, 0.96), rgba(20, 14, 9, 0.98));
+  border: 1.5px solid rgba(251, 191, 36, 0.58);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.skill-detail-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.skill-detail-head img {
+  width: 48px;
+  height: 48px;
+  border-radius: 10px;
+  border: 1.5px solid rgba(251, 191, 36, 0.72);
+  object-fit: cover;
+  background: #120d08;
+  flex-shrink: 0;
+}
+.skill-detail-head h4 {
+  margin: 0;
+  font-size: 13.5px;
+  color: #fde68a;
+}
+.skill-detail-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 3px;
+}
+.skill-detail-pill {
+  font-size: 10.5px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(213, 162, 70, 0.16);
+  border: 1px solid rgba(213, 162, 70, 0.36);
+  color: #f6e2b3;
+}
+.skill-detail-desc {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #efe2c4;
+  white-space: pre-line;
+}
+.skill-tap-hint {
+  font-size: 10.5px;
+  color: rgba(239, 226, 196, 0.65);
+  text-align: center;
+  margin-top: 2px;
+}
+.skill-node-clickable {
+  cursor: pointer;
+}
+.sect-locked-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  background: rgba(213, 162, 70, 0.16);
+  border: 1px solid rgba(251, 191, 36, 0.45);
+  color: #fde68a;
+}

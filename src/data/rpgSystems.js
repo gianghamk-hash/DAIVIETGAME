@@ -158,44 +158,123 @@ export function resetHeroSkillTree(save) {
   return { ok: true, msg: `Đã tẩy ${tree.spent} điểm kỹ năng!` };
 }
 
-export function getHeroSkillBar(save) {
-  const sect = save?.skills?.sect || 'CaiBang';
+function formatSkillMeta(sk, fallbackType = 'Ngoại công') {
+  if (!sk) return [];
+  const meta = [];
+  if (sk.type === 'magical') meta.push('Nội công');
+  else if (sk.type === 'physical') meta.push('Ngoại công');
+  else if (sk.type === 'heal') meta.push('Hồi phục');
+  else if (fallbackType) meta.push(fallbackType);
+  if (sk.dmgMultiplier) meta.push(`Hệ số ${Math.round(sk.dmgMultiplier * 100)}%`);
+  if (sk.healMultiplier) meta.push(`Hồi ${Math.round(sk.healMultiplier * 100)}%`);
+  if (sk.energyGain) meta.push(`+${sk.energyGain} Nộ`);
+  if (sk.energyCost) meta.push(`Tốn ${sk.energyCost} Nộ`);
+  const tgtMap = {
+    nearest_enemy: 'Địch gần nhất',
+    single_enemy: '1 mục tiêu',
+    front_row: 'Hàng trước địch',
+    all_enemies: 'Toàn bộ địch',
+    lowest_hp_enemy: 'Địch ít máu nhất',
+    lowest_hp_ally: 'Đồng minh ít máu nhất',
+    all_allies: 'Toàn đội',
+    self: 'Bản thân',
+  };
+  if (sk.targetType && tgtMap[sk.targetType]) meta.push(tgtMap[sk.targetType]);
+  return meta;
+}
+
+export function getHeroSkillBar(save, sectOverride = null) {
+  const hasChosenSect = Boolean(save?.skills?.hasChosenSect || sectOverride);
   const lv = Math.max(1, Number(save?.level) || 1);
+
+  if (!hasChosenSect) {
+    return {
+      sect: null,
+      enrolled: false,
+      autoAttack: {
+        name: 'Quyền Cước MMA',
+        icon: './assets/images/skills7/untrained_attack.webp',
+        tag: 'Đánh thường',
+        desc: 'Quyền cước thực chiến MMA của Trần Phong gây 100% Ngoại Công lên địch gần nhất và tích tụ 15 Nộ.',
+        meta: ['Ngoại công', 'Hệ số 100%', '+15 Nộ', 'Địch gần nhất'],
+        unlocked: true,
+      },
+      mmaSkill: {
+        name: HERO_MMA_SKILL.name,
+        icon: `./${HERO_MMA_SKILL.icon}`,
+        tag: 'MMA · 50 Nộ',
+        desc: HERO_MMA_SKILL.description,
+        meta: formatSkillMeta(HERO_MMA_SKILL, 'Ngoại công'),
+        unlocked: true,
+      },
+      ultimate: {
+        name: 'Tuyệt Kỹ Môn Phái',
+        icon: './assets/images/icons/icon-lock.webp',
+        tag: 'Ch.2 Hồi 10',
+        desc: 'Chưa nhập môn. Hoàn thành Chương 2 · Hồi 10 tại Ngũ Đại Võ Viện để bái sư 1 môn phái duy nhất và mở khóa Tuyệt Kỹ trấn phái.',
+        meta: ['Chưa mở khóa', 'Cần nhập môn Ch.2 Hồi 10'],
+        unlocked: false,
+      },
+      passive: {
+        name: 'Nội Tại Môn Phái',
+        icon: './assets/images/icons/icon-lock.webp',
+        tag: 'Chưa nhập môn',
+        desc: 'Nội tại đặc trưng của môn phái sẽ mở khóa ở Cấp 5 và Cấp 10 sau khi Trần Phong chính thức bái sư.',
+        meta: ['Chưa mở khóa', 'Mở Lv.5 & Lv.10'],
+        unlocked: false,
+      },
+    };
+  }
+
+  const sect = sectOverride || save?.skills?.sect || 'CaiBang';
   const kit = HERO_SKILLS[sect] || HERO_SKILLS.CaiBang;
-  const tree = getHeroSkillTreeSummary(save);
+  const tree = sectOverride ? { learned: [] } : getHeroSkillTreeSummary(save);
   let ultimate = kit.ultimate;
   for (const id of tree.learned) {
     const node = SKILLS_BY_ID[id];
     if (node?.ultimate) ultimate = node.ultimate;
   }
-  const passives = (SECT_PASSIVES[sect] || []).filter((p) => lv >= p.level);
-  const nextPassive = (SECT_PASSIVES[sect] || [])[0];
+  const allPassives = SECT_PASSIVES[sect] || [];
+  const passives = allPassives.filter((p) => lv >= p.level);
+  const nextPassive = allPassives[0];
   const passiveObj = passives[passives.length - 1] || nextPassive || { name: 'Nội Tại Môn Phái', description: 'Mở khóa ở Cấp 5', level: 5 };
+  const passiveDesc = allPassives.length
+    ? allPassives.map((p) => `[Lv.${p.level}${lv >= p.level ? ' · Đã mở' : ' · Khóa'}] ${p.name}: ${p.description}`).join('
+')
+    : passiveObj.description;
   return {
     sect,
+    enrolled: true,
     autoAttack: {
       name: kit.autoAttack.name,
       icon: `./${kit.autoAttack.icon}`,
       tag: 'Đánh thường',
       desc: kit.autoAttack.description,
+      meta: formatSkillMeta(kit.autoAttack),
+      unlocked: true,
     },
     mmaSkill: {
       name: HERO_MMA_SKILL.name,
       icon: `./${HERO_MMA_SKILL.icon}`,
       tag: 'MMA · 50 Nộ',
       desc: HERO_MMA_SKILL.description,
+      meta: formatSkillMeta(HERO_MMA_SKILL, 'Ngoại công'),
+      unlocked: true,
     },
     ultimate: {
       name: ultimate.name,
       icon: `./${ultimate.icon}`,
       tag: 'Tuyệt kỹ · 100 Nộ',
       desc: ultimate.description,
+      meta: formatSkillMeta(ultimate),
+      unlocked: true,
     },
     passive: {
       name: passiveObj.name,
       icon: `./assets/images/v910/passive_${sect}.webp`,
-      tag: passives.length ? `Nội tại (${passives.length})` : `Mở Lv.${passiveObj.level || 5}`,
-      desc: passiveObj.description,
+      tag: passives.length ? `Nội tại (${passives.length}/${allPassives.length})` : `Mở Lv.${passiveObj.level || 5}`,
+      desc: passiveDesc,
+      meta: [passives.length ? `Đang kích hoạt ${passives.length} tầng` : `Mở ở Cấp ${passiveObj.level || 5}`],
       unlocked: passives.length > 0,
     },
   };

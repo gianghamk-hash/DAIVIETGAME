@@ -3,7 +3,7 @@ import { COMPANIONS } from './data/CompanionsData.js';
 import { DAI_VIET_CAST_BY_ID } from './data/DaiVietCast.js';
 import {
   EQUIP_SLOTS, ALL_GEAR, GEAR_BY_ID, gearPrice,
-  SECT_SCHOOLS, SKILL_BRANCHES, computeHeroProgression,
+  SECT_SCHOOLS, SKILL_BRANCHES, computeHeroProgression, getHeroSkillBar,
   getChoicesForEpisode, getReactionForChoice, karmaTitle,
   computeSquadSynergies, getCompanionStars, getCompanionShards, upgradeCompanionStar,
   STAR_SHARD_COST, STAR_SILVER_COST, MAX_COMPANION_STARS, companionStarMultiplier,
@@ -60,7 +60,7 @@ import {
 import { getChapterCutsceneByQuest } from './data/ChapterCutscenesData.js';
 import { getCompanionStory } from './data/CompanionStoriesData.js';
 
-const APP_VERSION = '2.30.1';
+const APP_VERSION = '2.30.2';
 const SAVE_KEY = 'daivietgame_save_v1';
 const CINEMATIC_EP_IDS = new Set(['D01H01', 'D01H04', 'D01H06', 'D01H10', 'D01H12', 'D01H14', 'D01H17', 'D01H19', 'D06H18', 'D10H19', 'D15H19', 'D20H19', 'D23H14', 'D28H08']);
 
@@ -234,13 +234,14 @@ function sanitizeSaveObject(p) {
     ownedGear: Array.isArray(p?.ownedGear) && p.ownedGear.length ? p.ownedGear : def.ownedGear,
     skills: (() => {
       const merged = { ...def.skills, ...(p?.skills || {}) };
-      if (typeof p?.skills?.hasChosenSect === 'boolean') {
+      const enrollIdx = Math.max(0, ALL_EPISODES.findIndex((e) => e.id === 'D02H10'));
+      const reachedEnrollment = maxEpIndex >= enrollIdx;
+      if (!reachedEnrollment) {
+        merged.hasChosenSect = false;
+      } else if (typeof p?.skills?.hasChosenSect === 'boolean') {
         merged.hasChosenSect = p.skills.hasChosenSect;
       } else {
-        const curEp = ALL_EPISODES[Math.min(ALL_EPISODES.length - 1, epIndex)] || ALL_EPISODES[0];
-        const ch = Number(curEp?.chapter) || 1;
-        const epNum = Number(curEp?.episode) || 1;
-        merged.hasChosenSect = Boolean((ch > 2 || (ch === 2 && epNum > 10)) && p?.skills?.sect);
+        merged.hasChosenSect = Boolean(maxEpIndex > enrollIdx && p?.skills?.sect);
       }
       return merged;
     })(),
@@ -383,6 +384,11 @@ function currentHeroAppearance(epOverride = null) {
     hasChosenSect: Boolean(save?.skills?.hasChosenSect),
     decisions: save?.decisions || null,
   });
+}
+const ENROLLMENT_EP_INDEX = Math.max(0, ALL_EPISODES.findIndex((e) => e.id === 'D02H10'));
+function isSectEnrollmentUnlocked(s = save) {
+  const reached = Math.max(Number(s?.epIndex) || 0, Number(s?.maxEpIndex) || 0);
+  return reached >= ENROLLMENT_EP_INDEX;
 }
 
 function showToast(msg) {
@@ -631,6 +637,11 @@ function completeEpisode(ep) {
     overworld.setHeroSect(save.skills?.sect || null, currentEpisode(), Boolean(save.skills?.hasChosenSect), save.decisions);
     syncFollowers();
     syncHud();
+    if (ep?.id === 'D02H10' && !save.skills?.hasChosenSect) {
+      heroSubTab = 'skills';
+      openDrawer('hero');
+      showToast('Giờ phút nhập môn! Chọn 1 môn phái duy nhất cho cả hành trình.');
+    }
   };
 
   // Play canonical Chapter Transition Cutscene (25 cutscenes from ChapterCutscenesData.js)
@@ -1433,10 +1444,30 @@ function openCompanionStoryView(cid) {
 
 let heroSubTab = 'stats';
 let skillBranchFilter = 'attack';
+let selectedHeroSkillIdx = null;
+let selectedTreeNodeId = null;
+let pendingEnrollSect = 'ThieuLam';
 
-function renderHeroSkillBarHtml(bar) {
+function renderHeroSkillBarHtml(bar, activeIdx = selectedHeroSkillIdx) {
   const slots = [bar.autoAttack, bar.mmaSkill, bar.ultimate, bar.passive];
-  return `<div class="hero-skill-bar">${slots.map((s) => `<div class="hero-skill-slot${s.unlocked === false ? ' locked' : ''}" title="${s.desc || ''}"><img src="${s.icon}" alt="${s.name}" /><strong>${s.name}</strong><span>${s.tag}</span></div>`).join('')}</div>`;
+  const safeIdx = Number.isInteger(activeIdx) && activeIdx >= 0 && activeIdx < slots.length ? activeIdx : null;
+  const sel = safeIdx !== null ? slots[safeIdx] : null;
+  const detailHtml = sel
+    ? `<div class="skill-detail-panel">
+        <div class="skill-detail-head">
+          <img src="${sel.icon}" alt="${sel.name}" />
+          <div>
+            <h4>${sel.name}</h4>
+            <div class="skill-detail-meta">
+              <span class="skill-detail-pill">${sel.tag}</span>
+              ${(sel.meta || []).map((m) => `<span class="skill-detail-pill">${m}</span>`).join('')}
+            </div>
+          </div>
+        </div>
+        <p class="skill-detail-desc">${sel.desc || ''}</p>
+      </div>`
+    : '<div class="skill-tap-hint">Chạm vào biểu tượng kỹ năng để xem mô tả chi tiết</div>';
+  return `<div class="hero-skill-bar">${slots.map((s, idx) => `<button type="button" class="hero-skill-slot${s.unlocked === false ? ' locked' : ''}${safeIdx === idx ? ' selected' : ''}" data-skill-slot="${idx}"><img src="${s.icon}" alt="${s.name}" /><strong>${s.name}</strong><span>${s.tag}</span></button>`).join('')}</div>${detailHtml}`;
 }
 
 function gearArtHtml(item, enhLv = 0, small = false) {
@@ -1538,15 +1569,22 @@ function openDrawer(tab) {
         <div style="flex:1;min-width:0;">
           <h3>Trần Phong · ${prog.hasChosenSect ? prog.school.name.split('·')[0].trim() : 'Chưa nhập môn'}</h3>
           <div class="stat-chip-row">
-            ${statChip(elemIc, prog.school.element)}
+            ${statChip(prog.hasChosenSect ? elemIc : UI_ICONS.focus, prog.hasChosenSect ? prog.school.element : 'MMA')}
             ${statChip(UI_ICONS.star, `Lv.${save.level}`)}
             ${statChip(UI_ICONS.xp, `${save.xp || 0}/${xpNeed}`)}
           </div>
           <div class="hero-xp-track"><div class="hero-xp-fill" style="width:${xpPct}%;"></div></div>
         </div>
       </div>
-      ${renderHeroSkillBarHtml(bar)}
+      ${renderHeroSkillBarHtml(bar, selectedHeroSkillIdx)}
     `;
+    head.querySelectorAll('[data-skill-slot]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.dataset.skillSlot);
+        selectedHeroSkillIdx = selectedHeroSkillIdx === idx ? null : idx;
+        openDrawer('hero');
+      });
+    });
     drawerBody.appendChild(head);
 
     if (heroSubTab === 'stats') {
@@ -1618,92 +1656,146 @@ function openDrawer(tab) {
         drawerBody.appendChild(row);
       }
     } else if (heroSubTab === 'skills') {
-      // 1) Sect Selector (switches Skill Bar & Skill Tree immediately!)
-      const sectBox = document.createElement('div');
-      sectBox.className = 'card-row';
-      sectBox.style.flexDirection = 'column';
-      sectBox.style.alignItems = 'stretch';
-      sectBox.innerHTML = '<h3>Môn Phái (Đổi Thanh Kỹ Năng)</h3>';
-      const sBtns = document.createElement('div');
-      sBtns.className = 'sect-btn-grid';
-      for (const sc of SECT_SCHOOLS) {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = `sect-pick-btn${save.skills.sect === sc.id ? ' active' : ''}`;
-        b.innerHTML = `<img src="${UI_ICONS.sectPassive[sc.id] || UI_ICONS.focus}" alt="" /><span>${sc.name.split('·')[0].trim()}</span>`;
-        b.addEventListener('click', () => {
-          if (save.skills.sect !== sc.id || !save.skills.hasChosenSect) {
-            if (save.skills.sect !== sc.id) save.allocatedSkills = [];
-            save.skills.sect = sc.id;
-            save.skills.hasChosenSect = true;
-            overworld.setHeroSect(sc.id, currentEpisode(), true, save.decisions);
-            writeSave(save);
-            syncHud();
-            showToast(`Gia nhập ${sc.name} — đã đổi Thanh Kỹ Năng!`);
-          }
+      const canEnroll = isSectEnrollmentUnlocked(save);
+      if (!prog.hasChosenSect && !canEnroll) {
+        // State A: Chưa tới mốc nhập môn D02H10 -> KHÓA chọn môn phái & Cây kỹ năng
+        const lockCard = document.createElement('div');
+        lockCard.className = 'card-row';
+        lockCard.innerHTML = `<div class="card-visual-lead"><img src="${UI_ICONS.lock}" class="card-thumb-ic" alt="" /><div><h3>Chưa Nhập Môn Phái</h3><p>Hoàn thành <strong>Chương 2 · Hồi 10</strong> tại Ngũ Đại Võ Viện để bái sư <strong>1 môn phái duy nhất</strong> và mở khóa Cây Kỹ Năng.</p></div></div>`;
+        drawerBody.appendChild(lockCard);
+      } else if (!prog.hasChosenSect && canEnroll) {
+        // State B: Đã tới D02H10 -> Cho phép xem trước 5 phái & xác nhận bái sư 1 LẦN DUY NHẤT
+        const enrollBox = document.createElement('div');
+        enrollBox.className = 'card-row';
+        enrollBox.style.flexDirection = 'column';
+        enrollBox.style.alignItems = 'stretch';
+        enrollBox.style.gap = '8px';
+        enrollBox.innerHTML = '<h3>Lễ Nhập Môn · Chọn 1 Môn Phái Duy Nhất</h3><p style="margin:0;font-size:12px;color:#fde68a;">Chạm để xem trước bộ kỹ năng. Sau khi bái sư sẽ cố định vĩnh viễn.</p>';
+        const sBtns = document.createElement('div');
+        sBtns.className = 'sect-btn-grid';
+        for (const sc of SECT_SCHOOLS) {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = `sect-pick-btn${pendingEnrollSect === sc.id ? ' active' : ''}`;
+          b.innerHTML = `<img src="${UI_ICONS.sectPassive[sc.id] || UI_ICONS.focus}" alt="" /><span>${sc.name.split('·')[0].trim()}</span>`;
+          b.addEventListener('click', () => {
+            pendingEnrollSect = sc.id;
+            openDrawer('hero');
+          });
+          sBtns.appendChild(b);
+        }
+        const previewSchool = SECT_SCHOOLS.find((s) => s.id === pendingEnrollSect) || SECT_SCHOOLS[0];
+        const previewBar = getHeroSkillBar(save, previewSchool.id);
+        const prevWrap = document.createElement('div');
+        prevWrap.innerHTML = `<div class="skill-detail-panel"><div class="skill-detail-head"><img src="${previewBar.ultimate.icon}" alt="" /><div><h4>${previewSchool.name} · Hệ ${previewSchool.element}</h4><div class="skill-detail-meta"><span class="skill-detail-pill">${previewBar.autoAttack.name}</span><span class="skill-detail-pill">${previewBar.ultimate.name}</span></div></div></div><p class="skill-detail-desc">${previewBar.ultimate.desc || ''}</p></div>`;
+        const confirmBtn = document.createElement('button');
+        confirmBtn.type = 'button';
+        confirmBtn.className = 'dlg-btn primary';
+        confirmBtn.textContent = `Bái Sư ${previewSchool.name.split('·')[0].trim()} (Cố Định Vĩnh Viễn)`;
+        confirmBtn.addEventListener('click', () => {
+          save.skills.sect = previewSchool.id;
+          save.skills.hasChosenSect = true;
+          save.allocatedSkills = [];
+          overworld.setHeroSect(previewSchool.id, currentEpisode(), true, save.decisions);
+          writeSave(save);
+          syncHud();
+          showToast(`Đã chính thức bái sư ${previewSchool.name}!`);
           openDrawer('hero');
         });
-        sBtns.appendChild(b);
-      }
-      sectBox.appendChild(sBtns);
-      drawerBody.appendChild(sectBox);
+        enrollBox.append(sBtns, prevWrap, confirmBtn);
+        drawerBody.appendChild(enrollBox);
+      } else {
+        // State C: Đã bái sư -> Cố định 1 môn phái duy nhất (KHÔNG cho đổi phái tự do!)
+        const sectLockedCard = document.createElement('div');
+        sectLockedCard.className = 'card-row';
+        sectLockedCard.innerHTML = `<div class="card-visual-lead"><img src="${UI_ICONS.sectPassive[prog.school.id] || UI_ICONS.focus}" class="card-thumb-ic" alt="" /><div><h3>${prog.school.name}</h3><p>Hệ ${prog.school.element} · Môn phái đã bái sư cố định.</p></div></div><span class="sect-locked-badge">Đã Bái Sư</span>`;
+        drawerBody.appendChild(sectLockedCard);
 
-      // 2) Skill Tree Header + Respec
-      const tree = prog.skillTree;
-      const tHdr = document.createElement('div');
-      tHdr.className = 'card-row';
-      tHdr.innerHTML = `<div class="card-visual-lead"><img src="${bar.ultimate.icon}" class="card-thumb-ic" alt="" /><div><h3>Cây Kỹ Năng · <span style="color:#fde68a">${tree.free}</span> điểm</h3><p>Tầng 4 mở khóa Tuyệt Kỹ biến thể mới.</p></div></div>`;
-      const respecBtn = document.createElement('button');
-      respecBtn.type = 'button';
-      respecBtn.className = 'jump-btn';
-      respecBtn.textContent = 'Tẩy';
-      respecBtn.disabled = !tree.learned.length;
-      respecBtn.addEventListener('click', () => {
-        const res = resetHeroSkillTree(save);
-        if (res.ok) { writeSave(save); syncHud(); }
-        showToast(res.msg);
-        openDrawer('hero');
-      });
-      tHdr.appendChild(respecBtn);
-      drawerBody.appendChild(tHdr);
-
-      // 3) Branch Filter (Công Kích / Trung Hòa / Hộ Thể)
-      const brBar = document.createElement('div');
-      brBar.className = 'subtab-bar';
-      for (const [bk, blbl] of [['attack', 'Công Kích'], ['balanced', 'Trung Hòa'], ['guard', 'Hộ Thể']]) {
-        const bb = document.createElement('button');
-        bb.type = 'button';
-        bb.className = `subtab-btn${skillBranchFilter === bk ? ' active' : ''}`;
-        bb.textContent = blbl;
-        bb.addEventListener('click', () => { skillBranchFilter = bk; openDrawer('hero'); });
-        brBar.appendChild(bb);
-      }
-      drawerBody.appendChild(brBar);
-
-      const branchNodes = tree.nodes.filter((n) => n.branch === skillBranchFilter);
-      for (const node of branchNodes) {
-        const learned = tree.learnedSet.has(node.id);
-        const chk = tree.canLearn(node);
-        const stTxt = Object.entries(node.stats || {})
-          .map(([k, v]) => `${STAT_LABELS[k] || k}+${v < 1 ? Math.round(v * 100) + '%' : v}`)
-          .join(' · ');
-        const row = document.createElement('div');
-        row.className = 'card-row';
-        if (learned) row.style.borderColor = 'rgba(251,191,36,0.72)';
-        row.innerHTML = `<div class="card-visual-lead"><div class="gear-icon-frame sm" style="border-color:${learned ? 'rgba(251,191,36,0.85)' : 'rgba(213,162,70,0.35)'};"><img src="./${node.icon}" alt="" /><span class="gear-enh-badge">T${node.tier}</span></div><div><h3>${node.name}${node.ultimate ? ' ★' : ''}</h3><p>${stTxt || node.description}</p></div></div>`;
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = `jump-btn${learned || chk.ok ? ' cinematic' : ''}`;
-        btn.textContent = learned ? 'Đã học' : chk.reason;
-        btn.disabled = learned || !chk.ok;
-        btn.addEventListener('click', () => {
-          const res = learnHeroSkillNode(save, node.id);
+        // 2) Skill Tree Header + Respec
+        const tree = prog.skillTree;
+        const tHdr = document.createElement('div');
+        tHdr.className = 'card-row';
+        tHdr.innerHTML = `<div class="card-visual-lead"><img src="${bar.ultimate.icon}" class="card-thumb-ic" alt="" /><div><h3>Cây Kỹ Năng · <span style="color:#fde68a">${tree.free}</span> điểm</h3><p>Chạm biểu tượng kỹ năng để xem chi tiết. Tầng 4 mở Tuyệt Kỹ mới.</p></div></div>`;
+        const respecBtn = document.createElement('button');
+        respecBtn.type = 'button';
+        respecBtn.className = 'jump-btn';
+        respecBtn.textContent = 'Tẩy';
+        respecBtn.disabled = !tree.learned.length;
+        respecBtn.addEventListener('click', () => {
+          const res = resetHeroSkillTree(save);
           if (res.ok) { writeSave(save); syncHud(); }
           showToast(res.msg);
           openDrawer('hero');
         });
-        row.appendChild(btn);
-        drawerBody.appendChild(row);
+        tHdr.appendChild(respecBtn);
+        drawerBody.appendChild(tHdr);
+
+        // 3) Branch Filter (Công Kích / Trung Hòa / Hộ Thể)
+        const brBar = document.createElement('div');
+        brBar.className = 'subtab-bar';
+        for (const [bk, blbl] of [['attack', 'Công Kích'], ['balanced', 'Trung Hòa'], ['guard', 'Hộ Thể']]) {
+          const bb = document.createElement('button');
+          bb.type = 'button';
+          bb.className = `subtab-btn${skillBranchFilter === bk ? ' active' : ''}`;
+          bb.textContent = blbl;
+          bb.addEventListener('click', () => { skillBranchFilter = bk; selectedTreeNodeId = null; openDrawer('hero'); });
+          brBar.appendChild(bb);
+        }
+        drawerBody.appendChild(brBar);
+
+        const branchNodes = tree.nodes.filter((n) => n.branch === skillBranchFilter);
+        for (const node of branchNodes) {
+          const learned = tree.learnedSet.has(node.id);
+          const chk = tree.canLearn(node);
+          const expanded = selectedTreeNodeId === node.id;
+          const stTxt = Object.entries(node.stats || {})
+            .map(([k, v]) => `${STAT_LABELS[k] || k}+${v < 1 ? Math.round(v * 100) + '%' : v}`)
+            .join(' · ');
+          const row = document.createElement('div');
+          row.className = 'card-row';
+          row.style.flexDirection = 'column';
+          row.style.alignItems = 'stretch';
+          if (learned) row.style.borderColor = 'rgba(251,191,36,0.72)';
+
+          const topLine = document.createElement('div');
+          topLine.style.display = 'flex';
+          topLine.style.alignItems = 'center';
+          topLine.style.justifyContent = 'space-between';
+          topLine.style.gap = '10px';
+
+          const lead = document.createElement('div');
+          lead.className = 'card-visual-lead skill-node-clickable';
+          lead.innerHTML = `<div class="gear-icon-frame sm" style="border-color:${learned ? 'rgba(251,191,36,0.85)' : 'rgba(213,162,70,0.35)'};"><img src="./${node.icon}" alt="" /><span class="gear-enh-badge">T${node.tier}</span></div><div><h3>${node.name}${node.ultimate ? ' ★' : ''}</h3><p>${stTxt || node.description}</p></div></div>`;
+          lead.addEventListener('click', () => {
+            selectedTreeNodeId = expanded ? null : node.id;
+            openDrawer('hero');
+          });
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `jump-btn${learned || chk.ok ? ' cinematic' : ''}`;
+          btn.textContent = learned ? 'Đã học' : chk.reason;
+          btn.disabled = learned || !chk.ok;
+          btn.addEventListener('click', () => {
+            const res = learnHeroSkillNode(save, node.id);
+            if (res.ok) { writeSave(save); syncHud(); }
+            showToast(res.msg);
+            openDrawer('hero');
+          });
+          topLine.append(lead, btn);
+          row.appendChild(topLine);
+
+          if (expanded) {
+            const det = document.createElement('div');
+            det.className = 'skill-detail-panel';
+            const ultHtml = node.ultimate
+              ? `<p class="skill-detail-desc" style="color:#fde68a;">★ Tuyệt Kỹ Biến Thể — ${node.ultimate.name}: ${node.ultimate.description}</p>`
+              : '';
+            det.innerHTML = `<p class="skill-detail-desc">${node.description || stTxt}</p>${stTxt ? `<div class="skill-detail-meta"><span class="skill-detail-pill">${stTxt}</span><span class="skill-detail-pill">Tầng ${node.tier}</span></div>` : ''}${ultHtml}`;
+            row.appendChild(det);
+          }
+          drawerBody.appendChild(row);
+        }
       }
     } else {
       // Tâm Pháp + Tuyệt Học Tối Thượng
@@ -1820,28 +1912,9 @@ function openDrawer(tab) {
 
       const sectBox = document.createElement('div');
       sectBox.className = 'card-row';
-      sectBox.style.flexDirection = 'column';
-      sectBox.style.alignItems = 'stretch';
-      sectBox.innerHTML = '<h3>Chuyển Môn Phái</h3>';
-      const sBtns = document.createElement('div');
-      sBtns.className = 'sect-btn-grid';
-      for (const sc of SECT_SCHOOLS) {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = `sect-pick-btn${save.skills.sect === sc.id ? ' active' : ''}`;
-        b.innerHTML = `<img src="${UI_ICONS.sectPassive[sc.id] || UI_ICONS.focus}" alt="" /><span>${sc.name.split('·')[0].trim()}</span>`;
-        b.addEventListener('click', () => {
-          save.skills.sect = sc.id;
-          save.skills.hasChosenSect = true;
-          overworld.setHeroSect(sc.id, currentEpisode(), true, save.decisions);
-          writeSave(save);
-          syncHud();
-          showToast(`Chuyển sang ${sc.name}!`);
-          openDrawer('party');
-        });
-        sBtns.appendChild(b);
-      }
-      sectBox.appendChild(sBtns);
+      sectBox.innerHTML = prog.hasChosenSect
+        ? `<div class="card-visual-lead"><img src="${UI_ICONS.sectPassive[prog.school.id] || UI_ICONS.focus}" class="card-thumb-ic" alt="" /><div><h3>Môn Phái: ${prog.school.name}</h3><p>Đã bái sư cố định — không thể chuyển phái.</p></div></div><span class="sect-locked-badge">Cố Định</span>`
+        : `<div class="card-visual-lead"><img src="${UI_ICONS.lock}" class="card-thumb-ic" alt="" /><div><h3>Chưa Nhập Môn</h3><p>Chọn 1 môn phái duy nhất khi hoàn thành Chương 2 · Hồi 10.</p></div></div>`;
       drawerBody.appendChild(sectBox);
 
       const branchIcons = { atkLv: UI_ICONS.sword, hpLv: UI_ICONS.shield, critLv: UI_ICONS.speed, ultLv: UI_ICONS.focus };
