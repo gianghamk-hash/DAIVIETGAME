@@ -690,8 +690,65 @@ export class SceneDirector {
 
   getEpisodeSceneId(ep) {
     if (!ep) return 'free_roam';
-    const stage = EPISODE_STAGES[ep.id] || buildAutoEpisodeStage(ep, SCENES);
+    const stage = ((ep.isBounty || ep.isVillagerQuest) && ep.sceneStage)
+      ? this.buildSideMissionStage(ep)
+      : (EPISODE_STAGES[ep.id] || buildAutoEpisodeStage(ep, SCENES));
     return stage?.sceneId || 'inn';
+  }
+
+  buildSideMissionStage(ep) {
+    const st = ep.sceneStage;
+    const enemies = Array.isArray(ep.battlePack?.enemies) ? ep.battlePack.enemies : [];
+    const lead = enemies[0] || { name: 'Địch thủ', sprite: 'van_loi' };
+    const g1 = enemies[1] || lead;
+    const g2 = enemies[2] || g1;
+    const ex = st.enemyPos?.x ?? 600;
+    const ey = st.enemyPos?.y ?? 560;
+    const px = st.playerStart?.x ?? 420;
+    const faceDir = px <= ex ? -1 : 1;
+
+    const cast = [];
+    if (st.giverNpc) {
+      cast.push({
+        id: st.giverNpc.id || 'side_giver',
+        name: st.giverNpc.name,
+        sprite: st.giverNpc.sprite || 'ba_tu',
+        x: st.giverNpc.x,
+        y: st.giverNpc.y,
+        scale: 0.96,
+        facingX: st.giverNpc.facingX || (faceDir * -1),
+        ambient: st.giverNpc.ambient || '',
+      });
+    }
+    cast.push(
+      makeEnemy('enemy_lead', lead.name, lead.sprite || 'van_loi', ex, ey, { facingX: faceDir, scale: 1.05 }),
+      makeEnemy('side_e1', g1.name, g1.sprite || lead.sprite || 'van_loi', ex + (faceDir < 0 ? 48 : -48), ey - 32, { facingX: faceDir, scale: 0.94 }),
+      makeEnemy('side_e2', g2.name, g2.sprite || lead.sprite || 'van_loi', ex + (faceDir < 0 ? 52 : -52), ey + 34, { facingX: faceDir, scale: 0.94 }),
+    );
+    const props = st.prop
+      ? [{ ...st.prop, target: true }]
+      : [];
+    return {
+      sceneId: st.sceneId || 'inn',
+      lighting: st.lighting || 'day',
+      playerStart: st.playerStart || { x: 420, y: 540 },
+      trackerHint: st.trackerHint || ep.objective || ep.title,
+      targetNpc: 'enemy_lead',
+      cast,
+      props,
+      epMeta: {
+        ambushCaption: st.ambushCaption || '',
+        giverName: ep.giverName || st.giverNpc?.name || '',
+        missionTitle: ep.title,
+      },
+      triggerZone: {
+        x: st.prop?.x ?? ex,
+        y: st.prop?.y ?? ey,
+        r: 105,
+        cutscene: ep.isVillagerQuest ? 'side_villager_confront' : 'side_bounty_ambush',
+        autoTargetNpc: 'enemy_lead',
+      },
+    };
   }
 
   setupEpisode(ep, player, opts = {}) {
@@ -732,7 +789,9 @@ export class SceneDirector {
       return { sceneChanged: prevSceneId !== this.scene.id };
     }
 
-    const stage = EPISODE_STAGES[ep.id] || buildAutoEpisodeStage(ep, SCENES);
+    const stage = ((ep.isBounty || ep.isVillagerQuest) && ep.sceneStage)
+      ? this.buildSideMissionStage(ep)
+      : (EPISODE_STAGES[ep.id] || buildAutoEpisodeStage(ep, SCENES));
     this.targetNpc = stage.targetNpc || ep.targetNpc || null;
     if (!EPISODE_STAGES[ep.id] && stage.targetNpc && Object.isExtensible(ep)) {
       try { ep.targetNpc = stage.targetNpc; } catch (_) {}
@@ -773,7 +832,7 @@ export class SceneDirector {
       this.sceneFade = 0.88;
       this.sceneBanner = {
         text: nextScene.label,
-        sub: `Chương ${ep.chapter || 1} · Hồi ${ep.episode} — ${ep.title}`,
+        sub: ep.isBounty ? `Lệnh Truy Nã · ${ep.title.replace(/^Truy Nã:\s*/i, '')}` : ep.isVillagerQuest ? `Ủy Thác Dân Làng · ${ep.title.replace(/^Ủy Thác:\s*/i, '')}` : `Chương ${ep.chapter || 1} · Hồi ${ep.episode} — ${ep.title}`,
         t: 0,
         dur: 2.35,
       };
@@ -1171,6 +1230,72 @@ export class SceneDirector {
       });
       at(1.05, () => {
         this.actors = this.actors.filter((a) => !a.isEnemy);
+      });
+    } else if (key === 'side_bounty_ambush') {
+      cs.dur = 2.45;
+      const lead = this.getActor('enemy_lead');
+      const e1 = this.getActor('side_e1');
+      const e2 = this.getActor('side_e2');
+      const fx = lead ? lead.x : player.x + 80;
+      const fy = lead ? lead.y : player.y;
+      cs.camFocus = { x: (player.x + fx) * 0.5, y: (player.y + fy) * 0.5 };
+      const cap = this.stageMeta?.ambushCaption || 'Mục tiêu truy nã phát hiện Trần Phong tiến tới liền hô quân vây chặn!';
+      at(0.08, () => {
+        cs.caption = cap;
+        this.triggerShake(9, 0.28);
+        this.spawnSmoke(fx, fy, 12, this.lighting === 'night' ? 'dark' : 'light');
+        this.spawnDust(fx, fy, 74, 'rgba(244, 180, 95, 0.85)');
+        [lead, e1, e2].forEach((u) => { if (u) u.alert = '!'; });
+      });
+      at(0.45, () => {
+        const dx = player.x - fx;
+        const dy = player.y - fy;
+        const len = Math.max(1, Math.hypot(dx, dy));
+        const step = Math.min(58, len * 0.42);
+        const nx = (dx / len) * step;
+        const ny = (dy / len) * step;
+        if (lead) this.addTween(lead, { x: lead.x + nx, y: lead.y + ny }, 0.55, 'out');
+        if (e1) this.addTween(e1, { x: e1.x + nx * 0.85, y: e1.y + ny * 0.85 }, 0.62, 'out');
+        if (e2) this.addTween(e2, { x: e2.x + nx * 0.85, y: e2.y + ny * 0.85 }, 0.62, 'out');
+        player.facingX = fx >= player.x ? 1 : -1;
+      });
+      at(1.35, () => {
+        this.triggerFlash('#ffe8c4', 0.42);
+        cs.caption = 'Trần Phong hạ trọng tâm vào thế MMA — sẵn sàng dẹp gọn mục tiêu truy nã!';
+      });
+    } else if (key === 'side_villager_confront') {
+      cs.dur = 2.6;
+      const lead = this.getActor('enemy_lead');
+      const e1 = this.getActor('side_e1');
+      const e2 = this.getActor('side_e2');
+      const giver = this.getActor('side_giver');
+      const fx = lead ? lead.x : player.x + 80;
+      const fy = lead ? lead.y : player.y;
+      cs.camFocus = { x: (player.x + fx) * 0.5, y: (player.y + fy) * 0.5 };
+      const cap = this.stageMeta?.ambushCaption || 'Đám kẻ xấu ngang ngược vung vũ khí chặn đường dân làng!';
+      at(0.08, () => {
+        cs.caption = cap;
+        this.triggerShake(8, 0.26);
+        this.spawnDust(fx, fy, 68, 'rgba(232, 200, 145, 0.85)');
+        [lead, e1, e2].forEach((u) => { if (u) u.alert = '!'; });
+        if (giver) {
+          giver.alert = '!';
+          const backX = giver.x + (giver.x < fx ? -34 : 34);
+          this.addTween(giver, { x: backX }, 0.45, 'out');
+        }
+      });
+      at(0.55, () => {
+        const dx = player.x - fx;
+        const dy = player.y - fy;
+        const len = Math.max(1, Math.hypot(dx, dy));
+        const step = Math.min(48, len * 0.36);
+        if (lead) this.addTween(lead, { x: lead.x + (dx / len) * step, y: lead.y + (dy / len) * step }, 0.55, 'out');
+        if (e1) this.addTween(e1, { x: e1.x + (dx / len) * step * 0.8, y: e1.y + (dy / len) * step * 0.8 }, 0.6, 'out');
+        if (e2) this.addTween(e2, { x: e2.x + (dx / len) * step * 0.8, y: e2.y + (dy / len) * step * 0.8 }, 0.6, 'out');
+        player.facingX = fx >= player.x ? 1 : -1;
+      });
+      at(1.45, () => {
+        cs.caption = `Trần Phong bước lên chắn trước mặt ${this.stageMeta?.giverName || 'dân làng'}!`;
       });
     } else if (key === 'post_enemy_flee') {
       cs.dur = 1.45;

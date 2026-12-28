@@ -1,5 +1,5 @@
-// Bảng Truy Nã & Nhiệm Vụ Phụ Từ Dân Làng (v2.27.0)
-// Không tiết lộ trước cốt truyện (mở khóa dần theo chương đã đạt) và đồng bộ cấp địch theo chương.
+// Bảng Truy Nã & Nhiệm Vụ Phụ Từ Dân Làng (v2.28.0)
+// Toàn bộ 6 Lệnh Truy Nã + 8 Ủy Thác Dân Làng đều được SceneDirector dàn cảnh thực trên bản đồ 2D Top-Down.
 
 export const BOUNTY_CONTRACTS = [
   {
@@ -15,6 +15,15 @@ export const BOUNTY_CONTRACTS = [
     karma: 3,
     gearChance: 0.30,
     shards: 0,
+    sceneStage: {
+      sceneId: 'inn',
+      lighting: 'day',
+      playerStart: { x: 450, y: 520 },
+      enemyPos: { x: 670, y: 545 },
+      prop: { id: 'chot_thu_to', name: 'Chốt Thu Tô Lậu', x: 645, y: 545, hint: 'Bàn gỗ và cọc tre do tuần đinh Vạn Lợi dựng trái phép chắn lối chợ.' },
+      trackerHint: 'Tiến ra đầu cầu sân Quán Rồng Lửa dẹp chốt thu tô trái phép của Vạn Lợi',
+      ambushCaption: 'Đội trưởng tuần đinh Vạn Lợi thấy Trần Phong tiến tới liền hô quân vây chặn đầu cầu!',
+    },
     enemies: [
       { name: 'Đội Trưởng Tuần Đinh', sprite: 'ha_lap', isBoss: false, x: 1, y: 1 },
       { name: 'Tuần Đinh Vạn Lợi', sprite: 'van_loi', x: 2, y: 0 },
@@ -26,7 +35,7 @@ export const BOUNTY_CONTRACTS = [
     unlockChapter: 3,
     chapter: 3,
     tier: 'Trung Cấp · Đường Đèo Tây Bắc',
-    title: 'Toán Sơn Tặc Cướp Xe Gạo',
+    title: 'Toán Sơn Tặc Cướp Đường Đèo',
     poster: 'Đoàn Dân Buôn Gạo',
     desc: 'Toán sơn tặc hạ trại giữa đường đèo, chặn cướp gạo và muối của người dân các bản vùng cao.',
     silver: 135,
@@ -34,6 +43,15 @@ export const BOUNTY_CONTRACTS = [
     karma: 5,
     gearChance: 0.40,
     shards: 2,
+    sceneStage: {
+      sceneId: 'east_pass',
+      lighting: 'dusk',
+      playerStart: { x: 1320, y: 620 },
+      enemyPos: { x: 1560, y: 575 },
+      prop: { id: 'trai_son_tac', name: 'Trạm Chặn Đèo', x: 1535, y: 580, hint: 'Ổ phục kích sơn tặc chắn ngang đường vận chuyển gạo muối.' },
+      trackerHint: 'Chiều tà trên Đèo Đông — tiến lên dẹp ổ sơn tặc cướp xe gạo',
+      ambushCaption: 'Toán sơn tặc vùng núi hú lên một tiếng rồi vung đao từ khe đá lao ra chặn đường!',
+    },
     enemies: [
       { name: 'Đầu Mục Sơn Tặc', sprite: 'son_tac', isBoss: false, x: 1, y: 1 },
       { name: 'Sơn Tặc Đao Thủ', sprite: 'son_tac', x: 2, y: 0 },
@@ -54,6 +72,15 @@ export const BOUNTY_CONTRACTS = [
     karma: 7,
     gearChance: 0.45,
     shards: 3,
+    sceneStage: {
+      sceneId: 'region3',
+      lighting: 'night',
+      playerStart: { x: 340, y: 580 },
+      enemyPos: { x: 564, y: 569 },
+      prop: { id: 'dau_hieu_hac_anh', name: 'Ám Hiệu Trăng Khuyết', x: 540, y: 570, hint: 'Dấu sơn đỏ Hắc Ảnh Minh vẽ ngay góc phố kho lương.' },
+      trackerHint: 'Đêm khuya phố cổ Thăng Long — lần theo ám hiệu truy bắt mật thám Hắc Ảnh Minh',
+      ambushCaption: 'Khói đen bùng lên giữa góc phố đêm — toán mật thám Hắc Ảnh Minh rút đoản đao áp sát!',
+    },
     enemies: [
       { name: 'Ám Sát Thủ Hắc Ảnh', sprite: 'hac_anh', isBoss: false, x: 1, y: 1 },
       { name: 'Mật Thám Hắc Ảnh', sprite: 'hac_anh', x: 2, y: 0 },
@@ -74,6 +101,15 @@ export const BOUNTY_CONTRACTS = [
     karma: 10,
     gearChance: 0.50,
     shards: 5,
+    sceneStage: {
+      sceneId: 'region4',
+      lighting: 'day',
+      playerStart: { x: 348, y: 562 },
+      enemyPos: { x: 492, y: 582 },
+      prop: { id: 'co_trinh_sat', name: 'Cọc Đo Bến Sông', x: 472, y: 582, hint: 'Cọc đánh dấu bến đổ bộ do trinh sát Thiết Kỵ cắm dọc bờ.' },
+      trackerHint: 'Tiến ra bến Sông Hồng vây bắt toán trinh sát Thiết Kỵ Bắc Triều',
+      ambushCaption: 'Bách Hộ Thiết Kỵ phát hiện bại lộ liền tuốt trường đao dẫn đội trinh sát xông lên!',
+    },
     enemies: [
       { name: 'Bách Hộ Thiết Kỵ', sprite: 'thiet_ky', isBoss: false, x: 1, y: 1 },
       { name: 'Thiết Kỵ Tiền Phong', sprite: 'thiet_ky', x: 2, y: 0 },
@@ -94,6 +130,15 @@ export const BOUNTY_CONTRACTS = [
     karma: 12,
     gearChance: 0.55,
     shards: 6,
+    sceneStage: {
+      sceneId: 'region5',
+      lighting: 'dusk',
+      playerStart: { x: 310, y: 600 },
+      enemyPos: { x: 492, y: 582 },
+      prop: { id: 'chot_phuc_kich', name: 'Ổ Phục Kích Khe Đá', x: 470, y: 586, hint: 'Bẫy đá và tên nỏ giăng kín lối tải lương vùng biên.' },
+      trackerHint: 'Hoàng hôn biên ải Chi Lăng — đột kích phá ổ phục kích đường tải lương',
+      ambushCaption: 'Chỉ huy phục kích phất cờ hiệu — đội thiết giáp binh từ sau tảng đá tràn ra bủa vây!',
+    },
     enemies: [
       { name: 'Chỉ Huy Phục Kích', sprite: 'thiet_ky', isBoss: false, x: 1, y: 1 },
       { name: 'Thiết Giáp Đao Binh', sprite: 'thiet_giap_linh', x: 2, y: 0 },
@@ -114,6 +159,15 @@ export const BOUNTY_CONTRACTS = [
     karma: 15,
     gearChance: 0.65,
     shards: 8,
+    sceneStage: {
+      sceneId: 'region7',
+      lighting: 'night',
+      playerStart: { x: 360, y: 560 },
+      enemyPos: { x: 580, y: 560 },
+      prop: { id: 'lo_doc_huyet_sat', name: 'Lư Hương Huyết Độc', x: 552, y: 560, hint: 'Lư hương tỏa khói đỏ độc hại do tín đồ Huyết Sát đặt gần nguồn nước.' },
+      trackerHint: 'Đêm sương đỏ vùng cao — đập tan Lư Hương Huyết Độc và hạ Hộ Pháp Huyết Sát',
+      ambushCaption: 'Làn sương máu cuộn trào — Hộ Pháp Huyết Sát Giáo cùng đám cuồng đồ lao tới ngăn cản!',
+    },
     enemies: [
       { name: 'Huyết Sát Hộ Pháp', sprite: 'huyet_sat_linh', isBoss: false, x: 1, y: 1 },
       { name: 'Huyết Sát Cuồng Đồ', sprite: 'huyet_sat_linh', x: 2, y: 0 },
@@ -138,10 +192,20 @@ export const VILLAGER_QUESTS = [
     gearChance: 0.35,
     shards: 0,
     affinityBonus: 3,
+    sceneStage: {
+      sceneId: 'bamboo',
+      lighting: 'day',
+      playerStart: { x: 1220, y: 360 },
+      giverNpc: { id: 'side_giver', name: 'Bà Tư', sprite: 'ba_tu', x: 1295, y: 340, facingX: 1, ambient: 'Cháu Trần Phong ơi, đám lưu manh đang chặn ngay lối hái thuốc phía trước!' },
+      enemyPos: { x: 1480, y: 275 },
+      prop: { id: 'gui_thuoc', name: 'Bụi Dược Thảo', x: 1452, y: 286, hint: 'Bụi lá cầm máu mọc sâu trong Rừng Trúc bị đám lưu manh chiếm giữ.' },
+      trackerHint: 'Đi cùng Bà Tư vào Rừng Trúc dẹp đám lưu manh chặn lối hái thuốc',
+      ambushCaption: 'Đám lưu manh Vạn Lợi chắn ngang lối rừng trúc, lớn tiếng đuổi Bà Tư quay lại!',
+    },
     introLines: [
       ['Bà Tư', 'Cháu Trần Phong ơi, may quá gặp cháu ở đây! Mấy người làm rẫy bị thương đang cần lá thuốc gấp.'],
       ['Bà Tư', 'Sáng nay bà ra bìa Rừng Trúc thì mấy tên lưu manh Vạn Lợi chặn lối đòi tiền mãi lộ, bà già không dám qua.'],
-      ['Trần Phong', 'Bà cứ đứng yên ở quán, để cháu ra dẹp đám đó rồi mang gùi lá thuốc về cho bà!'],
+      ['Trần Phong', 'Bà cứ đứng lùi lại phía sau, để cháu ra dẹp đám đó rồi mang gùi lá thuốc về cho bà!'],
     ],
     aftermathLines: [
       ['Bà Tư', 'Tốt quá rồi! Có mớ lá cầm máu này thì bà con trong làng yên tâm rồi. Cháu cầm chút bạc uống trà nhé!'],
@@ -166,9 +230,19 @@ export const VILLAGER_QUESTS = [
     gearChance: 1.0,
     shards: 0,
     affinityBonus: 3,
+    sceneStage: {
+      sceneId: 'forge',
+      lighting: 'day',
+      playerStart: { x: 390, y: 580 },
+      giverNpc: { id: 'side_giver', name: 'Thợ Bảy', sprite: 'tho_bay', x: 444, y: 569, facingX: -1, ambient: 'Xe than của ta bị đám đầu gấu giữ ngay dưới dốc kìa!' },
+      enemyPos: { x: 390, y: 820 },
+      prop: { id: 'xe_than_cui', name: 'Xe Than Củi', x: 390, y: 792, hint: 'Xe chở than củi của Thợ Bảy đang bị đám tuần đinh Vạn Lợi giữ lại.' },
+      trackerHint: 'Xuống dốc trước Lò Rèn đòi lại xe than củi cho Thợ Bảy',
+      ambushCaption: 'Đám đầu gấu Vạn Lợi quây quanh xe than củi, vung gậy thách thức Trần Phong!',
+    },
     introLines: [
       ['Thợ Bảy', 'Bực thật chứ! Lò sắp nguội mà đám tuần đinh Vạn Lợi dám giữ xe than ngoài dốc, đòi đóng gấp đôi thuế.'],
-      ['Trần Phong', 'Chú Bảy rèn cuốc liềm cho cả làng mà chúng cũng chèn ép sao? Để cháu ra đòi lại xe than cho chú.'],
+      ['Trần Phong', 'Chú Bảy rèn cuốc liềm cho cả làng mà chúng cũng chèn ép sao? Để cháu xuống dốc đòi lại xe than cho chú.'],
       ['Thợ Bảy', 'Cẩn thận tay chân nhé cậu! Xong việc chú tặng thêm món đồ rèn ngon trong kho!'],
     ],
     aftermathLines: [
@@ -194,6 +268,16 @@ export const VILLAGER_QUESTS = [
     gearChance: 0.45,
     shards: 3,
     affinityBonus: 5,
+    sceneStage: {
+      sceneId: 'arena',
+      lighting: 'night',
+      playerStart: { x: 1150, y: 610 },
+      giverNpc: { id: 'side_giver', name: 'Bé Na', sprite: 'be_na', x: 1225, y: 625, facingX: 1, ambient: 'Huynh Phong ơi, mấy tên phá đám đang định hất đổ gánh chè phía trước!' },
+      enemyPos: { x: 1420, y: 600 },
+      prop: { id: 'ganh_che_dem', name: 'Gánh Chè Đêm Hội', x: 1392, y: 606, hint: 'Gánh chè và đèn lồng của dân làng đang bị đám du côn quấy phá.' },
+      trackerHint: 'Đêm hội Sân Hội — tiến tới bảo vệ gánh chè đèn lồng cùng Bé Na',
+      ambushCaption: 'Đám du côn cười khẩy, giật dây đèn lồng rồi lao thẳng về phía gánh hàng dân làng!',
+    },
     introLines: [
       ['Bé Na', 'Huynh Trần Phong ơi! Ngoài cổng sân hội có mấy tên mặt dữ đang giật đèn lồng, đòi phá gánh chè của các cô!'],
       ['Vũ Bình', 'Ta ra khuyên giải mà chúng còn vung gậy dọa đánh. May có thiếu hiệp ở gần đây.'],
@@ -222,9 +306,19 @@ export const VILLAGER_QUESTS = [
     gearChance: 0.50,
     shards: 4,
     affinityBonus: 4,
+    sceneStage: {
+      sceneId: 'region3',
+      lighting: 'dusk',
+      playerStart: { x: 310, y: 520 },
+      giverNpc: { id: 'side_giver', name: 'Lão Thương Nhân', sprite: 'quan_chu', x: 375, y: 535, facingX: 1, ambient: 'Thiếu hiệp cẩn thận, phía bến dưới có bóng thủy tặc rình rập!' },
+      enemyPos: { x: 540, y: 620 },
+      prop: { id: 'kien_gom_su', name: 'Kiện Hàng Gốm Sứ', x: 514, y: 615, hint: 'Chuyến hàng gốm sứ tinh xảo chuẩn bị xuống thuyền qua bến Thăng Long.' },
+      trackerHint: 'Chiều muộn bến Thăng Long — hộ tống kiện hàng gốm qua ổ thủy tặc',
+      ambushCaption: 'Đám thủy tặc từ mép bến đò nhảy lên bờ, vung đao chặn đường chuyến hàng gốm!',
+    },
     introLines: [
       ['Lão Thương Nhân', 'Thiếu hiệp dừng bước! Chuyến gốm này là cả gia sản của mấy hộ thợ làng gốm, nhưng khúc bến dưới có cướp rình.'],
-      ['Trần Phong', 'Bác cứ cho thuyền khởi hành, tôi và đồng đội sẽ đi dọc bờ dọn sạch đám phục kích.'],
+      ['Trần Phong', 'Bác cứ đứng gọn sau xe hàng, tôi và đồng đội sẽ dọn sạch đám phục kích phía trước.'],
     ],
     aftermathLines: [
       ['Lão Thương Nhân', 'Đội ơn thiếu hiệp! Chuyến hàng cập bến an toàn không vỡ một chiếc bình nào. Xin gửi lễ hậu tạ!'],
@@ -250,6 +344,16 @@ export const VILLAGER_QUESTS = [
     gearChance: 1.0,
     shards: 5,
     affinityBonus: 4,
+    sceneStage: {
+      sceneId: 'region4',
+      lighting: 'day',
+      playerStart: { x: 328, y: 532 },
+      giverNpc: { id: 'side_giver', name: 'Lão Ngư', sprite: 'bau_rach', x: 350, y: 575, facingX: 1, ambient: 'Trạm xích thu phí lậu nằm ngay mép sông phía trước đó thiếu hiệp!' },
+      enemyPos: { x: 454, y: 621 },
+      prop: { id: 'tram_xich_lau', name: 'Trạm Xích Thu Phí Lậu', x: 432, y: 612, hint: 'Dây xích sắt giăng trái phép chặn thuyền cá của ngư dân Sông Hồng.' },
+      trackerHint: 'Tiến xuống bến chài Sông Hồng chặt xích và dẹp trạm thu phí lậu',
+      ambushCaption: 'Đám quan binh giả mạo thấy Trần Phong tiến tới phá xích liền quát lớn vây đánh!',
+    },
     introLines: [
       ['Lão Ngư', 'Mấy hôm nay thuyền chài không ra lạch được, có đám mặc giáp giả quan binh giăng xích đòi nộp nửa giỏ cá!'],
       ['Trần Phong', 'Giả danh quan binh ức hiếp ngư dân — để tôi ra chặt xích, dẹp gọn cái trạm lậu đó.'],
@@ -278,6 +382,16 @@ export const VILLAGER_QUESTS = [
     gearChance: 0.60,
     shards: 6,
     affinityBonus: 5,
+    sceneStage: {
+      sceneId: 'region5',
+      lighting: 'dusk',
+      playerStart: { x: 310, y: 580 },
+      giverNpc: { id: 'side_giver', name: 'Đội Trưởng Dân Công', sprite: 'vu_binh', x: 360, y: 595, facingX: 1, ambient: 'Đám áo đen chặn ngay dốc trước rồi, nhờ thiếu hiệp mở đường!' },
+      enemyPos: { x: 454, y: 611 },
+      prop: { id: 'xe_thuoc_men', name: 'Xe Lương & Thuốc Men', x: 432, y: 606, hint: 'Đoàn xe tải lương dân công đang mắc kẹt giữa lưng chừng dốc.' },
+      trackerHint: 'Tiến lên dốc đèo Hải Vân phá vòng vây Hắc Ảnh Minh cứu đoàn tải lương',
+      ambushCaption: 'Khói sương mù cuộn lên — nhóm thích khách Hắc Ảnh Minh bật ra chặn kín con dốc!',
+    },
     introLines: [
       ['Đội Trưởng Dân Công', 'Nguy cấp quá thiếu hiệp! Phía trên dốc sương mù có đám áo đen chặn đường cướp lương khô và thuốc men!'],
       ['Trần Phong', 'Mọi người nấp sau xe hàng, chúng tôi sẽ lên mở đường ngay!'],
@@ -306,6 +420,16 @@ export const VILLAGER_QUESTS = [
     gearChance: 0.65,
     shards: 8,
     affinityBonus: 5,
+    sceneStage: {
+      sceneId: 'region6',
+      lighting: 'day',
+      playerStart: { x: 360, y: 560 },
+      giverNpc: { id: 'side_giver', name: 'Thầy Đồ Chi Lăng', sprite: 'dao_tinh', x: 405, y: 565, facingX: 1, ambient: 'Lũ trẻ đang ở bên trong — xin thiếu hiệp chặn toán trinh sát ngoài cổng!' },
+      enemyPos: { x: 542, y: 588 },
+      prop: { id: 'cong_lop_hoc', name: 'Cổng Nhà Học Bản', x: 515, y: 584, hint: 'Cổng gỗ nhà học đơn sơ nơi các em nhỏ bản Chi Lăng đang trú ẩn.' },
+      trackerHint: 'Tiến ra cổng bản Chi Lăng đánh bật toán trinh sát Thiết Kỵ',
+      ambushCaption: 'Toán kỵ binh trinh sát Bắc Triều áp sát cổng nhà học, giương trường đao ép dân rời đi!',
+    },
     introLines: [
       ['Thầy Đồ', 'Trần thiếu hiệp! Ngoài đầu bản có toán kỵ binh trinh sát đang ép dân dời khỏi lớp học, lũ trẻ hoảng sợ lắm!'],
       ['Trần Phong', 'Thầy cứ đưa các em vào hầm tránh, chuyện ngoài cổng cứ giao cho chúng tôi!'],
@@ -334,6 +458,16 @@ export const VILLAGER_QUESTS = [
     gearChance: 1.0,
     shards: 10,
     affinityBonus: 6,
+    sceneStage: {
+      sceneId: 'region7',
+      lighting: 'night',
+      playerStart: { x: 340, y: 540 },
+      giverNpc: { id: 'side_giver', name: 'Trưởng Bản Vân Đồn', sprite: 'vu_binh', x: 405, y: 550, facingX: 1, ambient: 'Ổ tàn quân Huyết Sát đang ẩn nấp ngay ngoài ghềnh đá phía trước!' },
+      enemyPos: { x: 570, y: 590 },
+      prop: { id: 'o_tan_quan', name: 'Bến Đá Tàn Quân', x: 542, y: 586, hint: 'Thuyền đen và khí giới của tàn quân Huyết Sát giấu sau ghềnh đá.' },
+      trackerHint: 'Đêm thương cảng Vân Đồn — quét sạch ổ tàn quân Huyết Sát ngoài ghềnh đá',
+      ambushCaption: 'Từ bóng tối ghềnh đá Vân Đồn, tàn quân Huyết Sát cùng thủy tặc đồng loạt xông ra tử chiến!',
+    },
     introLines: [
       ['Trưởng Bản', 'Đại hiệp Trần Phong! Ngoài ghềnh đá còn một ổ tàn quân Huyết Sát nấp chờ cướp thuyền đêm, mong đại hiệp ra tay dẹp nốt!'],
       ['Trần Phong', 'Đã đến lúc trả lại biển yên sóng lặng cho Vân Đồn rồi. Đi thôi!'],
@@ -354,9 +488,12 @@ export function buildBountyEpisode(bounty) {
   return {
     id: `D${String(bounty.chapter).padStart(2, '0')}H10_${bounty.id}`,
     title: `Truy Nã: ${bounty.title}`,
+    location: bounty.tier,
+    objective: bounty.sceneStage?.trackerHint || bounty.desc,
     chapter: bounty.chapter,
     episode: 10,
     kind: 'battle',
+    targetNpc: 'enemy_lead',
     isBounty: true,
     bountyId: bounty.id,
     silver: bounty.silver,
@@ -364,6 +501,9 @@ export function buildBountyEpisode(bounty) {
     karma: bounty.karma || 3,
     gearChance: bounty.gearChance || 0.35,
     shards: bounty.shards || 0,
+    sceneStage: bounty.sceneStage,
+    lines: [],
+    aftermath: [],
     battlePack: {
       title: `Lệnh Truy Nã · ${bounty.title}`,
       enemies: bounty.enemies.map((e) => ({ ...e, isBoss: false })),
@@ -375,17 +515,23 @@ export function buildVillagerQuestEpisode(vq) {
   return {
     id: `D${String(vq.chapter).padStart(2, '0')}H08_${vq.id}`,
     title: `Ủy Thác: ${vq.title}`,
+    location: vq.location,
+    objective: vq.sceneStage?.trackerHint || vq.desc,
     chapter: vq.chapter,
     episode: 8,
     kind: 'battle',
+    targetNpc: 'enemy_lead',
     isVillagerQuest: true,
     villagerQuestId: vq.id,
+    giverName: vq.giver,
     silver: vq.silver,
     xp: vq.xp,
     karma: vq.karma || 8,
     gearChance: vq.gearChance || 0.4,
     shards: vq.shards || 0,
     affinityBonus: vq.affinityBonus || 3,
+    sceneStage: vq.sceneStage,
+    lines: vq.introLines || [],
     aftermath: vq.aftermathLines || [],
     battlePack: {
       title: `Ủy Thác Dân Làng · ${vq.title}`,

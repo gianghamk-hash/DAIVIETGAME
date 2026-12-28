@@ -49,7 +49,7 @@ import {
 import { getChapterCutsceneByQuest } from './data/ChapterCutscenesData.js';
 import { getCompanionStory } from './data/CompanionStoriesData.js';
 
-const APP_VERSION = '2.27.0';
+const APP_VERSION = '2.28.0';
 const SAVE_KEY = 'daivietgame_save_v1';
 const CINEMATIC_EP_IDS = new Set(['D01H01', 'D01H04', 'D01H06', 'D01H10', 'D01H12', 'D01H14', 'D01H17', 'D01H19', 'D06H18', 'D10H19', 'D15H19', 'D20H19', 'D23H14', 'D28H08']);
 
@@ -391,20 +391,26 @@ function syncHud() {
       level: save.level || 1,
     });
   }
-  const ep = currentEpisode();
+  const ep = getActiveOverworldEpisode();
   if (ep) {
     const hasAmbush = Boolean(overworld?.director?.triggerZone && !overworld.director.triggerZone.fired);
-    const kindTxt = hasAmbush
-      ? 'KHÁM PHÁ'
-      : ep.kind === 'boss'
-        ? 'BOSS'
-        : ep.kind === 'battle'
-          ? 'CHIẾN ĐẤU'
-          : 'CỐT TRUYỆN';
-    qtBadge.textContent = `CHƯƠNG ${ep.chapter} · HỒI ${ep.episode} (${kindTxt})`;
-    qtTitle.textContent = ep.title;
-    qtHint.textContent = overworld ? overworld.getTrackerHint() : 'Chạm để tự dẫn đường tới mục tiêu';
-    selectedJournalChapter = ep.chapter;
+    if (ep.isBounty || ep.isVillagerQuest) {
+      qtBadge.textContent = ep.isBounty ? `LỆNH TRUY NÃ · CHƯƠNG ${ep.chapter}` : `ỦY THÁC DÂN LÀNG · CHƯƠNG ${ep.chapter}`;
+      qtTitle.textContent = ep.title;
+      qtHint.textContent = overworld ? overworld.getTrackerHint() : 'Di chuyển tới điểm phục kích trên bản đồ';
+    } else {
+      const kindTxt = hasAmbush
+        ? 'KHÁM PHÁ'
+        : ep.kind === 'boss'
+          ? 'BOSS'
+          : ep.kind === 'battle'
+            ? 'CHIẾN ĐẤU'
+            : 'CỐT TRUYỆN';
+      qtBadge.textContent = `CHƯƠNG ${ep.chapter} · HỒI ${ep.episode} (${kindTxt})`;
+      qtTitle.textContent = ep.title;
+      qtHint.textContent = overworld ? overworld.getTrackerHint() : 'Chạm để tự dẫn đường tới mục tiêu';
+      selectedJournalChapter = ep.chapter;
+    }
   } else {
     qtBadge.textContent = `HOÀN THÀNH ${ALL_EPISODES.length}/${ALL_EPISODES.length} HỒI`;
     qtTitle.textContent = 'Đại Việt Thanh Bình';
@@ -601,6 +607,7 @@ function completeEpisode(ep) {
 }
 
 function jumpToEpisode(index) {
+  activeSideMission = null;
   const prevMaxCh = getMaxChapterReached(save);
   save.epIndex = Math.max(0, Math.min(ALL_EPISODES.length - 1, index));
   // Preserve highest progress when replaying older episodes
@@ -621,7 +628,7 @@ function jumpToEpisode(index) {
 }
 
 function triggerEpisodeNow() {
-  const ep = currentEpisode();
+  const ep = getActiveOverworldEpisode();
   if (ep && !activeDialogue && battleOverlay.hidden && prepOverlay.hidden) {
     syncHud();
     startEpisode(ep);
@@ -722,7 +729,7 @@ function renderFormationBoard(containerEl) {
 
 // === OVERWORLD ENGINE ===
 const overworld = new OverworldEngine(el('world-canvas'), audio, {
-  getEpisode: () => currentEpisode(),
+  getEpisode: () => getActiveOverworldEpisode(),
   isRegionUnlocked: (rid) => isRegionUnlocked(rid),
   onZoneChange: (label) => {
     if (hudZone.textContent !== label) hudZone.textContent = label;
@@ -902,6 +909,20 @@ const battle = new BattleEngine(el('battle-canvas'), overworld.maps.ch1, audio, 
 });
 
 let activeBattleEp = null;
+let activeSideMission = null;
+
+function getActiveOverworldEpisode() {
+  return activeSideMission || currentEpisode();
+}
+
+function exitSideMissionToStory(toastMsg = null) {
+  activeSideMission = null;
+  const mainEp = currentEpisode();
+  overworld.syncEpisode(mainEp, { reposition: true, snapCamera: true, forceBanner: true, skipAutoCutscene: true });
+  syncFollowers();
+  syncHud();
+  if (toastMsg) showToast(toastMsg);
+}
 
 function renderSynergyBox(container) {
   const squad = buildActiveSquadDescriptors();
@@ -1025,16 +1046,22 @@ function closeBattle(advanceStory) {
   }
   if (advanceStory && won && ep) {
     overworld.paused = false;
-    if (ep.isDungeon || ep.isWeeklyBoss || ep.isMazeBattle || ep.isBounty) {
+    if (ep.isDungeon || ep.isWeeklyBoss || ep.isMazeBattle) {
       completeEpisode(ep);
       return;
     }
-    if (ep.isVillagerQuest) {
-      if (ep.aftermath && ep.aftermath.length) {
-        openDialogue(ep.aftermath, () => completeEpisode(ep), 'Hoàn thành ủy thác dân làng', false, null);
-      } else {
+    if (ep.isBounty || ep.isVillagerQuest) {
+      const finishSide = () => {
         completeEpisode(ep);
-      }
+        exitSideMissionToStory();
+      };
+      overworld.playPostBattle(ep.id, () => {
+        if (ep.aftermath && ep.aftermath.length) {
+          openDialogue(ep.aftermath, finishSide, 'Hoàn thành ủy thác dân làng', false, null);
+        } else {
+          finishSide();
+        }
+      });
       return;
     }
     overworld.playPostBattle(ep.id, () => {
@@ -2166,8 +2193,25 @@ function openDrawer(tab) {
 
     const head = document.createElement('div');
     head.className = 'card-row';
-    head.innerHTML = `<div><h3>Ủy thác dân làng: ${doneVq.length}/${VILLAGER_QUESTS.length} · Lệnh truy nã đã hạ: ${save.sideStats.bountyKills || 0}</h3><p>Giúp đỡ bà con các vùng và săn truy nã để tăng <strong>Danh Vọng (${karmaTitle(save.karma || 0)})</strong>, kiếm Bạc, Trang Bị và Mảnh Đồng Hành. Mở khóa dần theo cốt truyện.</p></div>`;
+    head.innerHTML = `<div><h3>Ủy thác dân làng: ${doneVq.length}/${VILLAGER_QUESTS.length} · Lệnh truy nã đã hạ: ${save.sideStats.bountyKills || 0}</h3><p>Nhận lệnh để <strong>dàn cảnh trực tiếp trên bản đồ</strong>, di chuyển tới điểm phục kích, kích hoạt hoạt cảnh đụng độ và dẹp loạn! Tăng Danh Vọng (${karmaTitle(save.karma || 0)}), Bạc, Trang Bị &amp; Mảnh.</p></div>`;
     drawerBody.appendChild(head);
+
+    if (activeSideMission) {
+      const actRow = document.createElement('div');
+      actRow.className = 'card-row';
+      actRow.style.cssText = 'background:rgba(244,201,107,0.14);border-color:rgba(244,201,107,0.55);';
+      actRow.innerHTML = `<div><h3>Đang thực hiện: ${activeSideMission.title}</h3><p>${activeSideMission.objective}</p></div>`;
+      const cancelBtn = document.createElement('button');
+      cancelBtn.type = 'button';
+      cancelBtn.className = 'jump-btn';
+      cancelBtn.textContent = 'Về chính truyện';
+      cancelBtn.addEventListener('click', () => {
+        closeDrawer();
+        exitSideMissionToStory('Đã tạm rời nhiệm vụ phụ, quay về cốt truyện chính.');
+      });
+      actRow.appendChild(cancelBtn);
+      drawerBody.appendChild(actRow);
+    }
 
     const vqHdr = document.createElement('div');
     vqHdr.className = 'card-row';
@@ -2199,12 +2243,11 @@ function openDrawer(tab) {
         if (!isDone) {
           btn.addEventListener('click', () => {
             closeDrawer();
-            const vqEp = buildVillagerQuestEpisode(vq);
-            if (vq.introLines && vq.introLines.length) {
-              openDialogue(vq.introLines, () => openBattlePrep(vqEp), `Ủy thác · ${vq.giver}`, false, null);
-            } else {
-              openBattlePrep(vqEp);
-            }
+            activeSideMission = buildVillagerQuestEpisode(vq);
+            overworld.syncEpisode(activeSideMission, { reposition: true, snapCamera: true, forceBanner: true });
+            syncFollowers();
+            syncHud();
+            showToast(`Đã nhận ủy thác của ${vq.giver}! Tiến tới điểm phục kích trên bản đồ.`);
           });
         }
         row.appendChild(btn);
@@ -2240,7 +2283,11 @@ function openDrawer(tab) {
         btn.textContent = 'Nhận truy nã';
         btn.addEventListener('click', () => {
           closeDrawer();
-          openBattlePrep(buildBountyEpisode(b));
+          activeSideMission = buildBountyEpisode(b);
+          overworld.syncEpisode(activeSideMission, { reposition: true, snapCamera: true, forceBanner: true });
+          syncFollowers();
+          syncHud();
+          showToast(`Đã nhận Lệnh Truy Nã! Di chuyển tới điểm phục kích trên bản đồ.`);
         });
         row.appendChild(btn);
       }
