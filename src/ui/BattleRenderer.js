@@ -662,7 +662,7 @@ export class BattleRenderer {
             if (loco.trailCd <= 0) {
               loco.trailCd = 0.055;
               const fGrid = fighterGrid(fighterKey(unit));
-              this.trails.push({ unit, x: loco.x, y: loco.y + liftY, frame: fGrid.frames === 12 ? 2 : 1, facing: loco.facing, life: 0.24, maxLife: 0.24 });
+              this.trails.push({ unit, x: loco.x, y: loco.y + liftY, frame: fGrid.frames === 24 ? 8 : (fGrid.frames === 12 ? 2 : 1), facing: loco.facing, life: 0.24, maxLife: 0.24 });
               if (this.trails.length > 24) this.trails.shift();
             }
           } else if (loco.mode === 'knockback') {
@@ -844,7 +844,7 @@ export class BattleRenderer {
         const phase = String(unit.id).split('').reduce((sum, c) => sum + c.charCodeAt(0), 0) * 0.37;
         const poseInfo = this.poses.get(unit.id);
         const visualState = isMoving && loco.mode !== 'knockback' && !poseInfo ? 'MOVE' : unit.state;
-        const pose = motion ? resolvePoseFrame(visualState, poseInfo, this.visualTime, phase, is12, unit) : 0;
+        const pose = motion ? resolvePoseFrame(visualState, poseInfo, this.visualTime, phase, grid.frames, unit) : 0;
         const progress = poseInfo?.duration > 0 ? Math.min(1, Math.max(0, 1 - poseInfo.life / poseInfo.duration)) : null;
         const isStunned = !poseInfo && Boolean(unit.statusEffects?.some((e) => e.remaining > 0 && e.type === 'stun'));
         const kindOverride = (poseInfo?.kind === 'dodge' || poseInfo?.kind === 'block' || poseInfo?.kind === 'stun')
@@ -1040,7 +1040,7 @@ export class BattleRenderer {
           ctx.save();
           ctx.globalAlpha = Math.min(1, f.life * 2);
           const fGrid = fighterGrid(fighterKey(f.unit));
-          this.drawFighter(f.unit, f.p, sheet, fGrid.frames === 12 ? 11 : 5, false, null);
+          this.drawFighter(f.unit, f.p, sheet, fGrid.frames === 24 ? 23 : (fGrid.frames === 12 ? 11 : 5), false, null);
           ctx.restore();
         }
       }
@@ -1276,7 +1276,8 @@ export class BattleRenderer {
       h = w;
     const facing = facingOverride ?? (unit.team === 'home' ? 1 : -1);
     const phase = String(unit.id).split('').reduce((sum, c) => sum + c.charCodeAt(0), 0) * 0.37;
-    const pose = fighterMotion(frame, this.visualTime, phase, !motion, progress, is12, kindOverride);
+    const is24 = grid.frames === 24;
+    const pose = fighterMotion(frame, this.visualTime, phase, !motion, progress, grid.frames, kindOverride);
     const sx = portrait ? 0 : (frame % cols) * sw;
     const sy = portrait ? 0 : Math.floor(frame / cols) * sh;
     if (motion && kindOverride === 'dodge') {
@@ -1290,7 +1291,7 @@ export class BattleRenderer {
         ctx.restore();
       }
     } else {
-      const isAction = motion && (is12 ? (frame >= 2 && frame <= 8) : (frame >= 1 && frame <= 3));
+      const isAction = motion && (is24 ? (frame >= 6 && frame <= 21) : is12 ? (frame >= 2 && frame <= 8) : (frame >= 1 && frame <= 3));
       if (isAction) {
         ctx.save();
         ctx.globalAlpha = 0.22;

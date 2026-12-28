@@ -176,6 +176,8 @@ export function expressionFor(id, quest = {}, line = '', speaker = '') {
 }
 const CAST_FIGHTERS7=Array.from({length:61},(_,i)=>'companion_'+String(i+1).padStart(2,'0'));
 const NPC_FIGHTERS7=['kha_van','quan_chu','be_na','ba_tu','vu_binh','tay_sai','dao_tinh','tho_bay','son_quan','bach_son','van_khach','lien_su','nguoi_danh_xe','nguoi_lai_do','do_mau','trinh_nghiem','nguoi_phu','cam_tu','cao_le','luc_thu'];
+// 24-pose (6x4) ultra-fluid battle atlases in assets/images/fighters24/ (Trio: Trần Phong, Mai Tước, Lôi Nam)
+export const FIGHTERS_24 = Object.freeze(['companion_01', 'companion_08', 'hero_commander', 'hero_traveler']);
 // 12-pose (4x3) high-fluidity battle atlases in assets/images/fighters8/
 export const FIGHTERS_12 = Object.freeze([...CAST_FIGHTERS7,'huyen_co_tu','nguyet_linh','huyet_sat','thiet_dien_quy','hero_commander','trinh_nghiem','cao_le','mech_chariot','mech_ballista','mech_automaton','mech_firecart','troop_spear','troop_saber','troop_archer','troop_medic','troop_raider','troop_duelist','troop_heavy','troop_shadow','boss_examiner','boss_captain','boss_river','boss_marshal','son_quan','doi_truong','doc_le','do_mau','dao_tinh','bach_son','lien_su','van_khach']);
 // These older-story identities share the exact portrait used to author the 7.0 atlas.
@@ -197,6 +199,7 @@ export const FIGHTERS = Object.freeze([...new Set([...CAST_FIGHTERS7,...NPC_FIGH
 ])]);
 export function fighterGrid(id) {
   const m = LEGACY_FIGHTERS[id] ?? id;
+  if (FIGHTERS_24.includes(m) || FIGHTERS_24.includes(id)) return { cols: 6, rows: 4, frames: 24 };
   return FIGHTERS_12.includes(m) || FIGHTERS_12.includes(id) ? { cols: 4, rows: 3, frames: 12 } : { cols: 3, rows: 2, frames: 6 };
 }
 export function fighterKey(unit) {
@@ -213,6 +216,7 @@ export function fighterKey(unit) {
 }
 export const fighterURL = (id) => {
   const modelId=LEGACY_FIGHTERS[id]??id;
+  if (FIGHTERS_24.includes(modelId)) return asset('fighters24/' + modelId + '.webp');
   if (FIGHTERS_12.includes(modelId)) return asset('fighters8/' + modelId + '.webp');
   return asset((CAST_FIGHTERS7.includes(modelId)?'fighters7/':NPC_FIGHTERS7.includes(modelId)||modelId==='tho_giay'?'fighters7/npc_':'fighters/') + modelId + '.webp');
 };
