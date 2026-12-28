@@ -67,48 +67,213 @@ export function rollBauCua(betFaceId, stake) {
   return { dice, hits, payout, net: payout - stake };
 }
 
-export function spinGacha(save, count = 1) {
-  const results = [];
-  let spins = Number(save.sideStats?.gachaSpins) || 0;
-  for (let i = 0; i < count; i++) {
-    spins += 1;
-    const isPity = spins % 10 === 0;
-    const roll = Math.random();
-    const unrecruited = COMPANIONS.filter((c) => !save.recruited.includes(c.id));
-    const unownedGear = ALL_GEAR.filter((g) => !save.ownedGear.includes(g.id));
+// === 10 ĐỒNG HÀNH CỐT TRUYỆN (Nhận tự động theo mạch truyện chính, không nằm trong pool quay tướng) ===
+export const STORY_RECRUITS_10 = Object.freeze([
+  { id: 'companion_03', meet: 'D03H01', chapter: 3, episode: 1, name: 'Thanh Lan' },
+  { id: 'companion_51', meet: 'D03H02', chapter: 3, episode: 2, name: 'Tiểu Sáo' },
+  { id: 'companion_53', meet: 'D03H10', chapter: 3, episode: 10, name: 'Thiết Yến' },
+  { id: 'companion_52', meet: 'D04H12', chapter: 4, episode: 12, name: 'A Lụa' },
+  { id: 'companion_23', meet: 'D04H20', chapter: 4, episode: 20, name: 'Mộc An' },
+  { id: 'companion_54', meet: 'D05H01', chapter: 5, episode: 1, name: 'Vệ Thanh' },
+  { id: 'companion_08', meet: 'D05H10', chapter: 5, episode: 10, name: 'Mai Tước' },
+  { id: 'companion_55', meet: 'D06H01', chapter: 6, episode: 1, name: 'Thanh Tâm' },
+  { id: 'companion_01', meet: 'D07H20', chapter: 7, episode: 20, name: 'Lôi Nam' },
+  { id: 'companion_07', meet: 'D15H03', chapter: 15, episode: 3, name: 'Ngô Sách' },
+]);
+export const STORY_RECRUIT_ID_SET = new Set(STORY_RECRUITS_10.map((r) => r.id));
 
-    const recruitedComps = COMPANIONS.filter((c) => save.recruited.includes(c.id));
-    if (isPity || roll < 0.30) {
-      const pullDup = unrecruited.length === 0 || (recruitedComps.length > 0 && Math.random() < 0.38);
-      if (!pullDup && unrecruited.length > 0) {
-        const pick = unrecruited[Math.floor(Math.random() * unrecruited.length)];
-        save.recruited.push(pick.id);
-        save.compStars = save.compStars || {};
-        save.compStars[pick.id] = save.compStars[pick.id] || 1;
-        if (save.battleSquad.length < 4) save.battleSquad.push(pick.id);
-        const dvName = DAI_VIET_CAST_BY_ID[pick.id]?.name || pick.name;
-        const portrait = pick.portrait ? `./${pick.portrait}` : `./assets/images/companions/${pick.id}.webp`;
-        results.push({ type: 'companion', compId: pick.id, portrait, title: dvName, sub: `Đồng hành mới (1 Sao) · ${pick.sect || 'Giang Hồ'}`, rare: true });
-      } else if (recruitedComps.length > 0) {
-        const pick = recruitedComps[Math.floor(Math.random() * recruitedComps.length)];
-        save.compShards = save.compShards || {};
-        save.compShards[pick.id] = (save.compShards[pick.id] || 0) + 20;
-        const dvName = DAI_VIET_CAST_BY_ID[pick.id]?.name || pick.name;
-        const portrait = pick.portrait ? `./${pick.portrait}` : `./assets/images/companions/${pick.id}.webp`;
-        results.push({ type: 'shard', compId: pick.id, portrait, title: `${dvName} (+20 Mảnh)`, sub: `Tướng trùng hóa Mảnh Đột Phá · Đang có ${save.compShards[pick.id]} mảnh`, rare: true });
-      }
-    } else if (roll < 0.56 && unownedGear.length > 0) {
-      const pick = unownedGear[Math.floor(Math.random() * unownedGear.length)];
-      save.ownedGear.push(pick.id);
-      const sl = EQUIP_SLOTS.find((s) => s.key === pick.slot)?.label || pick.slot;
-      results.push({ type: 'gear', gearId: pick.id, portrait: getGearIcon(pick), title: pick.name, sub: `Ô ${sl} · Hành Trang`, rare: ['epic', 'excellent', 'legendary', 'exceptional'].includes(pick.rarity) });
-    } else {
-      const silver = 20 + Math.floor(Math.random() * 35);
-      const xp = 30 + Math.floor(Math.random() * 45);
-      results.push({ type: 'supply', portrait: './assets/images/v900/supply_chest.webp', title: `+${silver} Bạc · +${xp} KN`, sub: 'Rương Rối Nước', silver, xp, rare: false });
+// === VÒNG QUAY NHÂN VẬT — Chuẩn 100% GachaData.js từ game gốc ===
+export const HERO_GACHA_RARITIES = Object.freeze([
+  { tier: 1, name: 'Mộc', color: '#94a3b8', rate: 46, refund: 4 },
+  { tier: 2, name: 'Đồng', color: '#4ade80', rate: 28, refund: 6 },
+  { tier: 3, name: 'Ngân', color: '#38bdf8', rate: 16, refund: 8 },
+  { tier: 4, name: 'Tử Ngọc', color: '#c084fc', rate: 8, refund: 10 },
+  { tier: 5, name: 'Long Phượng', color: '#fbbf24', rate: 2, refund: 12 },
+]);
+export const HERO_GACHA_CONFIG = Object.freeze({
+  singleCost: 35,
+  fiveCost: 150,
+  epicPity: 10,
+  legendaryPity: 80,
+});
+
+// === VÒNG QUAY TRANG BỊ — Chuẩn 100% GearCatalog.js từ game gốc ===
+export const GEAR_GACHA_RARITIES = Object.freeze([
+  { rank: 1, id: 'common', name: 'Thường', color: '#aeb9b5', rate: 55 },
+  { rank: 2, id: 'rare', name: 'Hiếm', color: '#65b6ee', rate: 29 },
+  { rank: 3, id: 'excellent', name: 'Xuất Sắc', color: '#bd8beb', rate: 13 },
+  { rank: 4, id: 'exceptional', name: 'Trác Việt', color: '#e7bd62', rate: 3 },
+]);
+export const GEAR_GACHA_CONFIG = Object.freeze({
+  singleCost: 90,
+  fiveCost: 400,
+  excellentPity: 10,
+  exceptionalPity: 50,
+});
+
+export function gearTierRank(item) {
+  const r = item?.rarity || 'common';
+  if (r === 'exceptional' || r === 'legendary') return 4;
+  if (r === 'excellent' || r === 'epic') return 3;
+  if (r === 'rare') return 2;
+  return 1;
+}
+
+export function unlockStoryRecruitsUpTo(save, reachedEpIndex, allEpisodes) {
+  const joined = [];
+  if (!Array.isArray(allEpisodes) || !allEpisodes.length) return joined;
+  const maxIdx = Math.max(0, Number(reachedEpIndex) || 0);
+  for (const sr of STORY_RECRUITS_10) {
+    if (save.recruited.includes(sr.id)) continue;
+    const epIdx = allEpisodes.findIndex((e) => e.id === sr.meet);
+    if (epIdx >= 0 && maxIdx > epIdx) {
+      save.recruited.push(sr.id);
+      save.compStars = save.compStars || {};
+      save.compStars[sr.id] = save.compStars[sr.id] || 1;
+      if (save.battleSquad.length < 4) save.battleSquad.push(sr.id);
+      joined.push(sr);
     }
   }
-  return { results, totalSpins: spins };
+  return joined;
+}
+
+export function spinHeroGacha(save, count = 1) {
+  const results = [];
+  const ss = save.sideStats || (save.sideStats = {});
+  let total = Number(ss.gachaSpins) || 0;
+  let sinceEpic = Number(ss.gachaSinceEpic) || 0;
+  let sinceLeg = Number(ss.gachaSinceLegendary) || 0;
+  const gachaPool = COMPANIONS.filter((c) => !STORY_RECRUIT_ID_SET.has(c.id));
+
+  for (let i = 0; i < count; i++) {
+    const guarantee = sinceLeg >= HERO_GACHA_CONFIG.legendaryPity - 1
+      ? 'legendary'
+      : sinceEpic >= HERO_GACHA_CONFIG.epicPity - 1
+        ? 'epic'
+        : 'none';
+    let ticket = Math.random() * 100;
+    let tier = 5;
+    for (const r of HERO_GACHA_RARITIES) {
+      ticket -= r.rate;
+      if (ticket < 0) { tier = r.tier; break; }
+    }
+    if (guarantee === 'legendary') tier = 5;
+    else if (guarantee === 'epic') tier = Math.max(4, tier);
+
+    let pool = gachaPool.filter((c) => (c.tier || 1) === tier);
+    if (!pool.length) pool = gachaPool;
+    const pick = pool[Math.floor(Math.random() * pool.length)];
+    const actualTier = pick.tier || tier;
+    const tierMeta = HERO_GACHA_RARITIES[actualTier - 1] || HERO_GACHA_RARITIES[0];
+    const duplicate = save.recruited.includes(pick.id);
+    const dvName = DAI_VIET_CAST_BY_ID[pick.id]?.name || pick.name;
+    const portrait = pick.portrait ? `./${pick.portrait}` : `./assets/images/companions/${pick.id}.webp`;
+
+    let refund = 0;
+    if (duplicate) {
+      save.compShards = save.compShards || {};
+      save.compShards[pick.id] = (save.compShards[pick.id] || 0) + 20;
+      refund = tierMeta.refund;
+      save.silver = (save.silver || 0) + refund;
+    } else {
+      save.recruited.push(pick.id);
+      save.compStars = save.compStars || {};
+      save.compStars[pick.id] = Math.max(1, actualTier >= 5 ? 2 : 1);
+      if (save.battleSquad.length < 4) save.battleSquad.push(pick.id);
+    }
+
+    total += 1;
+    sinceEpic = (guarantee === 'epic' || guarantee === 'legendary' || actualTier >= 4) ? 0 : sinceEpic + 1;
+    sinceLeg = (guarantee === 'legendary' || actualTier === 5) ? 0 : sinceLeg + 1;
+
+    results.push({
+      kind: 'hero',
+      compId: pick.id,
+      portrait,
+      title: duplicate ? `${dvName} (+20 Mảnh)` : dvName,
+      sub: duplicate
+        ? `Bậc ${actualTier} · ${tierMeta.name} · Trùng (+${refund}B & +20 Mảnh)`
+        : `Bậc ${actualTier} · ${tierMeta.name} · ${pick.sect || 'Giang Hồ'} · Mới`,
+      tier: actualTier,
+      tierName: tierMeta.name,
+      tierColor: tierMeta.color,
+      guarantee,
+      rare: actualTier >= 4,
+    });
+  }
+
+  ss.gachaSpins = total;
+  ss.gachaSinceEpic = sinceEpic;
+  ss.gachaSinceLegendary = sinceLeg;
+  return { results, totalSpins: total, sinceEpic, sinceLegendary: sinceLeg };
+}
+
+export function spinGearGacha(save, count = 1, pricePaid = 90) {
+  const results = [];
+  const ss = save.sideStats || (save.sideStats = {});
+  let total = Number(ss.gearGachaSpins) || 0;
+  let sinceEx = Number(ss.gearSinceExcellent) || 0;
+  let sinceTop = Number(ss.gearSinceExceptional) || 0;
+
+  for (let i = 0; i < count; i++) {
+    const guarantee = sinceTop >= GEAR_GACHA_CONFIG.exceptionalPity - 1
+      ? 'exceptional'
+      : sinceEx >= GEAR_GACHA_CONFIG.excellentPity - 1
+        ? 'excellent'
+        : 'none';
+    let ticket = Math.random() * 100;
+    let rank = 4;
+    for (const r of GEAR_GACHA_RARITIES) {
+      ticket -= r.rate;
+      if (ticket < 0) { rank = r.rank; break; }
+    }
+    if (guarantee === 'exceptional') rank = 4;
+    else if (guarantee === 'excellent') rank = Math.max(3, rank);
+
+    let pool = ALL_GEAR.filter((g) => gearTierRank(g) === rank);
+    if (!pool.length) pool = ALL_GEAR;
+    const pick = pool[Math.floor(Math.random() * pool.length)];
+    const actualRank = gearTierRank(pick);
+    const meta = GEAR_GACHA_RARITIES[actualRank - 1] || GEAR_GACHA_RARITIES[0];
+    const duplicate = save.ownedGear.includes(pick.id);
+    const sl = EQUIP_SLOTS.find((s) => s.key === pick.slot)?.label || pick.slot;
+
+    let refund = 0;
+    if (duplicate) {
+      refund = Math.round((pricePaid * 0.8) / count);
+      save.silver = (save.silver || 0) + refund;
+    } else {
+      save.ownedGear.push(pick.id);
+    }
+
+    total += 1;
+    sinceEx = (guarantee === 'excellent' || guarantee === 'exceptional' || actualRank >= 3) ? 0 : sinceEx + 1;
+    sinceTop = (guarantee === 'exceptional' || actualRank === 4) ? 0 : sinceTop + 1;
+
+    results.push({
+      kind: 'gear',
+      gearId: pick.id,
+      portrait: getGearIcon(pick),
+      title: pick.name,
+      sub: duplicate
+        ? `Bậc ${actualRank} · ${meta.name} · Ô ${sl} · Trùng (Hoàn +${refund}B)`
+        : `Bậc ${actualRank} · ${meta.name} · Ô ${sl} · Hành Trang`,
+      tier: actualRank,
+      tierName: meta.name,
+      tierColor: meta.color,
+      guarantee,
+      rare: actualRank >= 3,
+    });
+  }
+
+  ss.gearGachaSpins = total;
+  ss.gearSinceExcellent = sinceEx;
+  ss.gearSinceExceptional = sinceTop;
+  return { results, totalSpins: total, sinceExcellent: sinceEx, sinceExceptional: sinceTop };
+}
+
+export function spinGacha(save, count = 1) {
+  return spinHeroGacha(save, count);
 }
 
 export const FISH_TABLE = [
