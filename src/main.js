@@ -24,6 +24,12 @@ import {
   getGearRarityMeta,
   getSignatureIcon,
   UI_ICONS,
+  HERO_ATTRIBUTES,
+  defaultHeroAttributes,
+  allocateHeroAttribute,
+  resetHeroAttributes,
+  learnHeroSkillNode,
+  resetHeroSkillTree,
 } from './data/rpgSystems.js';
 import { BOND_COMBOS } from './data/BondCombosData.js';
 import { SIGNATURE_WEAPONS_BY_OWNER, SIGNATURE_COSTS, SIGNATURE_MAX_LEVEL, signaturePassiveDescription } from './data/SignatureWeaponsData.js';
@@ -53,7 +59,7 @@ import {
 import { getChapterCutsceneByQuest } from './data/ChapterCutscenesData.js';
 import { getCompanionStory } from './data/CompanionStoriesData.js';
 
-const APP_VERSION = '2.29.0';
+const APP_VERSION = '2.30.0';
 const SAVE_KEY = 'daivietgame_save_v1';
 const CINEMATIC_EP_IDS = new Set(['D01H01', 'D01H04', 'D01H06', 'D01H10', 'D01H12', 'D01H14', 'D01H17', 'D01H19', 'D06H18', 'D10H19', 'D15H19', 'D20H19', 'D23H14', 'D28H08']);
 
@@ -196,6 +202,8 @@ function defaultSave() {
     },
     ownedGear: ['thieulam_weapon', 'starter_helmet', 'starter_boots', 'relic_zippo'],
     skills: { sect: 'CaiBang', atkLv: 0, hpLv: 0, critLv: 0, ultLv: 0 },
+    attributes: defaultHeroAttributes(),
+    allocatedSkills: [],
     formation: { hero: { x: 3, y: 1 }, kv: { x: 1, y: 2 } },
     sideStats: defaultSideStats(),
   };
@@ -224,6 +232,8 @@ function sanitizeSaveObject(p) {
     equipped: { ...def.equipped, ...(p?.equipped || {}) },
     ownedGear: Array.isArray(p?.ownedGear) && p.ownedGear.length ? p.ownedGear : def.ownedGear,
     skills: { ...def.skills, ...(p?.skills || {}) },
+    attributes: { ...defaultHeroAttributes(), ...(p?.attributes || {}) },
+    allocatedSkills: Array.isArray(p?.allocatedSkills) ? p.allocatedSkills.filter((x) => typeof x === 'string') : [],
     formation: normalizeFormation(p?.formation),
     sideStats: { ...defaultSideStats(), ...(p?.sideStats || {}) },
   };
@@ -385,7 +395,12 @@ function syncFollowers() {
 
 function syncHud() {
   const prog = computeHeroProgression(save);
-  hudLv.textContent = `Cấp ${save.level}${prog.availPoints > 0 ? ` · ${prog.availPoints}Đ` : ''}`;
+  const totalFreePts = (prog.freeAttrPoints || 0) + (prog.freeSkillPoints || 0);
+  hudLv.textContent = `Cấp ${save.level}${totalFreePts > 0 ? ` · +${totalFreePts}` : ''}`;
+  const shImg = el('skill-hero-img');
+  const shTitle = el('skill-hero-title');
+  if (shImg && prog.skillBar?.ultimate?.icon) shImg.src = prog.skillBar.ultimate.icon;
+  if (shTitle && prog.skillBar?.ultimate?.name) shTitle.textContent = prog.skillBar.ultimate.name;
   hudSilver.textContent = `${save.silver}`;
   if (overworld?.setWorldContext) {
     overworld.setWorldContext({
@@ -817,7 +832,7 @@ const overworld = new OverworldEngine(el('world-canvas'), audio, {
     else if (fac.action === 'view:dungeons') openDrawer('dungeons');
     else if (fac.action === 'view:baucua') openDrawer('baucua');
     else if (fac.action === 'view:gacha') openDrawer('gacha');
-    else if (fac.action === 'view:sect_master') { partySubTab = 'skills'; openDrawer('party'); }
+    else if (fac.action === 'view:sect_master') { heroSubTab = 'skills'; openDrawer('hero'); }
     else if (fac.action === 'view:codex') openDrawer('codex');
     else if (fac.action === 'view:fishing') openDrawer('fishing');
     else if (fac.action === 'view:maze') openDrawer('maze');
@@ -1385,6 +1400,14 @@ function openCompanionStoryView(cid) {
   }
 }
 
+let heroSubTab = 'stats';
+let skillBranchFilter = 'attack';
+
+function renderHeroSkillBarHtml(bar) {
+  const slots = [bar.autoAttack, bar.mmaSkill, bar.ultimate, bar.passive];
+  return `<div class="hero-skill-bar">${slots.map((s) => `<div class="hero-skill-slot${s.unlocked === false ? ' locked' : ''}" title="${s.desc || ''}"><img src="${s.icon}" alt="${s.name}" /><strong>${s.name}</strong><span>${s.tag}</span></div>`).join('')}</div>`;
+}
+
 function gearArtHtml(item, enhLv = 0, small = false) {
   const rm = getGearRarityMeta(item?.rarity);
   const ic = item ? getGearIcon(item) : UI_ICONS.bag;
@@ -1441,12 +1464,267 @@ function openDrawer(tab) {
     }
     return;
   }
-  if (['party', 'quests', 'bag', 'save'].includes(tab)) setActiveDock(tab);
+  if (['hero', 'party', 'quests', 'bag', 'save'].includes(tab)) setActiveDock(tab);
   overworld.paused = true;
   drawerBackdrop.hidden = false;
   drawerBody.replaceChildren();
 
-  if (tab === 'region_npcs') {
+  if (tab === 'hero') {
+    const prog = computeHeroProgression(save);
+    const st = prog.fullStats;
+    const bar = prog.skillBar;
+    const elemIc = UI_ICONS.elem[prog.school.element] || UI_ICONS.focus;
+    drawerTitle.textContent = `Nhân Vật · Cấp ${save.level}`;
+
+    // 3 visual subtabs: Chỉ Số | Kỹ Năng | Tâm Pháp
+    const subBar = document.createElement('div');
+    subBar.className = 'subtab-bar';
+    const subDefs = [
+      ['stats', `Chỉ Số${prog.freeAttrPoints > 0 ? ` (+${prog.freeAttrPoints})` : ''}`],
+      ['skills', `Kỹ Năng${prog.freeSkillPoints > 0 ? ` (+${prog.freeSkillPoints})` : ''}`],
+      ['mind', `Tâm Pháp${prog.availPoints > 0 ? ` (+${prog.availPoints})` : ''}`],
+    ];
+    for (const [k, lbl] of subDefs) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = `subtab-btn${heroSubTab === k ? ' active' : ''}`;
+      b.textContent = lbl;
+      b.addEventListener('click', () => { heroSubTab = k; openDrawer('hero'); });
+      subBar.appendChild(b);
+    }
+    drawerBody.appendChild(subBar);
+
+    // Compact Hero Header Card + Dynamic 4-Slot Skill Bar (changes with Sect!)
+    const xpNeed = Math.max(100, save.level * 120);
+    const xpPct = Math.min(100, Math.round(((save.xp || 0) / xpNeed) * 100));
+    const head = document.createElement('div');
+    head.className = 'card-row';
+    head.style.flexDirection = 'column';
+    head.style.alignItems = 'stretch';
+    head.innerHTML = `
+      <div class="card-visual-lead">
+        <img src="./assets/images/portraits/tran_phong.webp" class="card-thumb-portrait" alt="Trần Phong" />
+        <div style="flex:1;min-width:0;">
+          <h3>Trần Phong · ${prog.school.name.split('·')[0].trim()}</h3>
+          <div class="stat-chip-row">
+            ${statChip(elemIc, prog.school.element)}
+            ${statChip(UI_ICONS.star, `Lv.${save.level}`)}
+            ${statChip(UI_ICONS.xp, `${save.xp || 0}/${xpNeed}`)}
+          </div>
+          <div class="hero-xp-track"><div class="hero-xp-fill" style="width:${xpPct}%;"></div></div>
+        </div>
+      </div>
+      ${renderHeroSkillBarHtml(bar)}
+    `;
+    drawerBody.appendChild(head);
+
+    if (heroSubTab === 'stats') {
+      // 1) Detailed Hero Stats Grid (2x4 with real .webp icons)
+      const statGrid = document.createElement('div');
+      statGrid.className = 'hero-stat-grid';
+      const statItems = [
+        [UI_ICONS.shield, 'Sinh Lực', st.maxHp.toLocaleString('vi-VN')],
+        [UI_ICONS.sword, 'Ngoại Công', st.physicalAtk],
+        [UI_ICONS.lotus, 'Nội Công', st.magicalAtk],
+        [UI_ICONS.focus, 'Ngoại / Nội Thủ', `${st.physicalDef} / ${st.magicalDef}`],
+        [UI_ICONS.star, 'Bạo Kích', `${Math.round(st.critRate * 100)}%`],
+        [UI_ICONS.sword, 'ST Bạo Kích', `${Math.round(st.critDmg * 100)}%`],
+        [UI_ICONS.speed, 'Né Tránh', `${Math.round(st.dodgeRate * 100)}%`],
+        [UI_ICONS.speed, 'Tốc Đánh', `${st.attackSpeed}/s`],
+      ];
+      statGrid.innerHTML = statItems.map(([ic, lbl, val]) => `<div class="hero-stat-cell"><span class="hero-stat-cell-l"><img src="${ic}" class="ui-ic-xs" alt="" />${lbl}</span><strong>${val}</strong></div>`).join('');
+      drawerBody.appendChild(statGrid);
+
+      // 2) Attribute Allocation Table (6 Canonical Game-Gốc Attributes)
+      const attrHdr = document.createElement('div');
+      attrHdr.className = 'card-row';
+      attrHdr.innerHTML = `<div class="card-visual-lead"><img src="${UI_ICONS.star}" class="card-thumb-ic" alt="" /><div><h3>Tiềm Năng: <span style="color:#fde68a">${prog.freeAttrPoints}</span> điểm</h3><p>${prog.sectGuide || 'Mỗi cấp nhận +2 điểm tiềm năng.'}</p></div></div>`;
+      const resetAttrBtn = document.createElement('button');
+      resetAttrBtn.type = 'button';
+      resetAttrBtn.className = 'jump-btn';
+      resetAttrBtn.textContent = 'Tẩy điểm';
+      resetAttrBtn.disabled = prog.attrSummary.spent <= 0;
+      resetAttrBtn.addEventListener('click', () => {
+        const res = resetHeroAttributes(save);
+        if (res.ok) { writeSave(save); syncHud(); }
+        showToast(res.msg);
+        openDrawer('hero');
+      });
+      attrHdr.appendChild(resetAttrBtn);
+      drawerBody.appendChild(attrHdr);
+
+      for (const attr of HERO_ATTRIBUTES) {
+        const curVal = prog.attrSummary.values[attr.key] || 0;
+        const row = document.createElement('div');
+        row.className = 'card-row';
+        row.innerHTML = `<div class="card-visual-lead"><img src="${attr.icon}" class="card-thumb-ic" alt="" /><div><h3>${attr.label}<span class="attr-val-pill">${curVal}</span></h3><p>${attr.desc}</p></div></div>`;
+        const btns = document.createElement('div');
+        btns.className = 'attr-btns';
+        const b1 = document.createElement('button');
+        b1.type = 'button';
+        b1.className = `jump-btn${prog.freeAttrPoints > 0 ? ' cinematic' : ''}`;
+        b1.textContent = '+1';
+        b1.disabled = prog.freeAttrPoints <= 0;
+        b1.addEventListener('click', () => {
+          const res = allocateHeroAttribute(save, attr.key, 1);
+          if (res.ok) { writeSave(save); syncHud(); }
+          showToast(res.msg);
+          openDrawer('hero');
+        });
+        const b5 = document.createElement('button');
+        b5.type = 'button';
+        b5.className = 'jump-btn';
+        b5.textContent = '+5';
+        b5.disabled = prog.freeAttrPoints < 2;
+        b5.addEventListener('click', () => {
+          const res = allocateHeroAttribute(save, attr.key, 5);
+          if (res.ok) { writeSave(save); syncHud(); }
+          showToast(res.msg);
+          openDrawer('hero');
+        });
+        btns.append(b1, b5);
+        row.appendChild(btns);
+        drawerBody.appendChild(row);
+      }
+    } else if (heroSubTab === 'skills') {
+      // 1) Sect Selector (switches Skill Bar & Skill Tree immediately!)
+      const sectBox = document.createElement('div');
+      sectBox.className = 'card-row';
+      sectBox.style.flexDirection = 'column';
+      sectBox.style.alignItems = 'stretch';
+      sectBox.innerHTML = '<h3>Môn Phái (Đổi Thanh Kỹ Năng)</h3>';
+      const sBtns = document.createElement('div');
+      sBtns.className = 'sect-btn-grid';
+      for (const sc of SECT_SCHOOLS) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = `sect-pick-btn${save.skills.sect === sc.id ? ' active' : ''}`;
+        b.innerHTML = `<img src="${UI_ICONS.sectPassive[sc.id] || UI_ICONS.focus}" alt="" /><span>${sc.name.split('·')[0].trim()}</span>`;
+        b.addEventListener('click', () => {
+          if (save.skills.sect !== sc.id) {
+            save.skills.sect = sc.id;
+            save.allocatedSkills = [];
+            overworld.setHeroSect(sc.id, currentEpisode());
+            writeSave(save);
+            syncHud();
+            showToast(`Gia nhập ${sc.name} — đã đổi Thanh Kỹ Năng!`);
+          }
+          openDrawer('hero');
+        });
+        sBtns.appendChild(b);
+      }
+      sectBox.appendChild(sBtns);
+      drawerBody.appendChild(sectBox);
+
+      // 2) Skill Tree Header + Respec
+      const tree = prog.skillTree;
+      const tHdr = document.createElement('div');
+      tHdr.className = 'card-row';
+      tHdr.innerHTML = `<div class="card-visual-lead"><img src="${bar.ultimate.icon}" class="card-thumb-ic" alt="" /><div><h3>Cây Kỹ Năng · <span style="color:#fde68a">${tree.free}</span> điểm</h3><p>Tầng 4 mở khóa Tuyệt Kỹ biến thể mới.</p></div></div>`;
+      const respecBtn = document.createElement('button');
+      respecBtn.type = 'button';
+      respecBtn.className = 'jump-btn';
+      respecBtn.textContent = 'Tẩy';
+      respecBtn.disabled = !tree.learned.length;
+      respecBtn.addEventListener('click', () => {
+        const res = resetHeroSkillTree(save);
+        if (res.ok) { writeSave(save); syncHud(); }
+        showToast(res.msg);
+        openDrawer('hero');
+      });
+      tHdr.appendChild(respecBtn);
+      drawerBody.appendChild(tHdr);
+
+      // 3) Branch Filter (Công Kích / Trung Hòa / Hộ Thể)
+      const brBar = document.createElement('div');
+      brBar.className = 'subtab-bar';
+      for (const [bk, blbl] of [['attack', 'Công Kích'], ['balanced', 'Trung Hòa'], ['guard', 'Hộ Thể']]) {
+        const bb = document.createElement('button');
+        bb.type = 'button';
+        bb.className = `subtab-btn${skillBranchFilter === bk ? ' active' : ''}`;
+        bb.textContent = blbl;
+        bb.addEventListener('click', () => { skillBranchFilter = bk; openDrawer('hero'); });
+        brBar.appendChild(bb);
+      }
+      drawerBody.appendChild(brBar);
+
+      const branchNodes = tree.nodes.filter((n) => n.branch === skillBranchFilter);
+      for (const node of branchNodes) {
+        const learned = tree.learnedSet.has(node.id);
+        const chk = tree.canLearn(node);
+        const stTxt = Object.entries(node.stats || {})
+          .map(([k, v]) => `${STAT_LABELS[k] || k}+${v < 1 ? Math.round(v * 100) + '%' : v}`)
+          .join(' · ');
+        const row = document.createElement('div');
+        row.className = 'card-row';
+        if (learned) row.style.borderColor = 'rgba(251,191,36,0.72)';
+        row.innerHTML = `<div class="card-visual-lead"><div class="gear-icon-frame sm" style="border-color:${learned ? 'rgba(251,191,36,0.85)' : 'rgba(213,162,70,0.35)'};"><img src="./${node.icon}" alt="" /><span class="gear-enh-badge">T${node.tier}</span></div><div><h3>${node.name}${node.ultimate ? ' ★' : ''}</h3><p>${stTxt || node.description}</p></div></div>`;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `jump-btn${learned || chk.ok ? ' cinematic' : ''}`;
+        btn.textContent = learned ? 'Đã học' : chk.reason;
+        btn.disabled = learned || !chk.ok;
+        btn.addEventListener('click', () => {
+          const res = learnHeroSkillNode(save, node.id);
+          if (res.ok) { writeSave(save); syncHud(); }
+          showToast(res.msg);
+          openDrawer('hero');
+        });
+        row.appendChild(btn);
+        drawerBody.appendChild(row);
+      }
+    } else {
+      // Tâm Pháp + Tuyệt Học Tối Thượng
+      const head = document.createElement('div');
+      head.className = 'card-row';
+      head.innerHTML = `<div class="card-visual-lead"><img src="${UI_ICONS.focus}" class="card-thumb-ic" alt="" /><div><h3>Điểm Tâm Pháp: <span style="color:#fde68a">${prog.availPoints}</span></h3></div></div>`;
+      drawerBody.appendChild(head);
+
+      const branchIcons = { atkLv: UI_ICONS.sword, hpLv: UI_ICONS.shield, critLv: UI_ICONS.speed, ultLv: UI_ICONS.focus };
+      for (const br of SKILL_BRANCHES) {
+        const cur = save.skills[br.key] || 0;
+        const row = document.createElement('div');
+        row.className = 'card-row';
+        row.innerHTML = `<div class="card-visual-lead"><img src="${branchIcons[br.key] || UI_ICONS.focus}" class="card-thumb-ic" alt="" /><div><h3>${br.name} <span style="color:#fbbf24">${cur}/${br.max}</span></h3><p>${br.desc}</p></div></div>`;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `jump-btn${prog.availPoints > 0 && cur < br.max ? ' cinematic' : ''}`;
+        btn.textContent = cur >= br.max ? 'Max' : '+1';
+        btn.disabled = cur >= br.max || prog.availPoints <= 0;
+        btn.addEventListener('click', () => {
+          save.skills[br.key] = cur + 1;
+          writeSave(save);
+          syncHud();
+          showToast(`${br.name} +1!`);
+          openDrawer('hero');
+        });
+        row.appendChild(btn);
+        drawerBody.appendChild(row);
+      }
+
+      const maxChReached = getMaxChapterReached(save);
+      for (const art of SUPREME_ART_LIST) {
+        const learned = Array.isArray(save.supremeArts) && save.supremeArts.includes(art.key);
+        const locked = !learned && maxChReached < art.reqChapter && !save.unlockAllRegions;
+        const aRow = document.createElement('div');
+        aRow.className = 'card-row';
+        aRow.innerHTML = `<div class="card-visual-lead"><img src="${locked ? UI_ICONS.lock : UI_ICONS.scroll}" class="card-thumb-ic" alt="" /><div><h3>${art.name}</h3><p>${art.effect}</p></div></div>`;
+        const aBtn = document.createElement('button');
+        aBtn.type = 'button';
+        aBtn.className = `jump-btn${learned ? ' cinematic' : ''}`;
+        aBtn.textContent = learned ? 'Đã học' : locked ? `Ch.${art.reqChapter}` : `${art.cost}B`;
+        aBtn.disabled = learned || locked;
+        aBtn.addEventListener('click', () => {
+          const res = learnSupremeArt(save, art.key, maxChReached);
+          if (res.ok) { writeSave(save); syncHud(); }
+          showToast(res.msg);
+          openDrawer('hero');
+        });
+        aRow.appendChild(aBtn);
+        drawerBody.appendChild(aRow);
+      }
+    }
+  } else if (tab === 'region_npcs') {
     const sc = overworld.getActiveScene();
     const isWorld = sc?.id === 'world';
     drawerTitle.textContent = isWorld ? 'Địa Danh Đại Việt' : `NPC · ${sc?.label || ''}`;
@@ -2619,7 +2897,7 @@ function openDrawer(tab) {
 document.querySelectorAll('.dock-btn').forEach((btn) => {
   btn.addEventListener('click', () => openDrawer(btn.dataset.tab));
 });
-el('btn-open-hero').addEventListener('click', () => openDrawer('party'));
+el('btn-open-hero').addEventListener('click', () => openDrawer('hero'));
 el('drawer-close').addEventListener('click', closeDrawer);
 drawerBackdrop.addEventListener('click', (e) => {
   if (e.target === drawerBackdrop) closeDrawer();

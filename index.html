@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#18130e" />
   <title>Đại Việt Kỳ Hiệp Truyện — 2D Top-Down RPG</title>
   <link rel="manifest" href="./manifest.webmanifest" />
-  <link rel="stylesheet" href="./css/game.css?v=2.29.0" />
+  <link rel="stylesheet" href="./css/game.css?v=2.30.0" />
 </head>
 <body>
   <div id="app">
@@ -66,6 +66,7 @@
       </button>
       <nav class="game-dock" id="game-dock" aria-label="Điều hướng game">
         <button type="button" class="dock-btn active" data-tab="map"><img src="./assets/images/icons/flag.webp" class="dock-ic" alt="" /><span>Thế Giới</span></button>
+        <button type="button" class="dock-btn" data-tab="hero"><img src="./assets/images/icons/profile.webp" class="dock-ic" alt="" /><span>Nhân Vật</span></button>
         <button type="button" class="dock-btn" data-tab="party"><img src="./assets/images/icons/roster.webp" class="dock-ic" alt="" /><span>Đội Hình</span></button>
         <button type="button" class="dock-btn" data-tab="quests"><img src="./assets/images/icons/scroll.webp" class="dock-ic" alt="" /><span>Nhật Ký</span></button>
         <button type="button" class="dock-btn" data-tab="bag"><img src="./assets/images/icons/bag.webp" class="dock-ic" alt="" /><span>Hành Trang</span></button>
@@ -150,9 +151,9 @@
           </div>
           <div class="battle-skills" id="battle-skills">
           <button type="button" class="skill-card" id="skill-hero" disabled>
-            <img src="./assets/images/portraits/tran_phong.webp" alt="Trần Phong" />
+            <img id="skill-hero-img" src="./assets/images/skills7/hero_CaiBang_ult.webp" alt="Tuyệt Kỹ" />
             <div class="skill-info">
-              <div class="skill-title">Liên Hoàn Cước MMA (Hỏa)</div>
+              <div class="skill-title" id="skill-hero-title">Hỏa Côn Liên Hoàn</div>
               <div class="skill-sub" id="skill-hero-sub">Nộ: 0 / 50</div>
             </div>
           </button>
@@ -203,6 +204,6 @@
     </section>
   </div>
 
-  <script type="module" src="./src/main.js?v=2.29.0"></script>
+  <script type="module" src="./src/main.js?v=2.30.0"></script>
 </body>
 </html>

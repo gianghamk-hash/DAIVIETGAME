@@ -5,7 +5,11 @@
  * 3) Karma & Branching Story Choices (50 canonical choices + Ch 23 D23H12 & D23H18)
  */
 import { EQUIPMENT } from './EquipmentData.js';
-import { HERO_SKILLS } from './HeroSkillsData.js';
+import { HERO_SKILLS, HERO_MMA_SKILL } from './HeroSkillsData.js';
+import { SECTS } from './SectsData.js';
+import { SKILL_TREES, SKILLS_BY_ID } from './SkillTreeData.js';
+import { ATTRIBUTE_BONUSES, SECT_PASSIVES } from './ProgressionBalance.js';
+import { ATTRIBUTE_REASONS7 } from './BuildGuides7.js';
 import { STORY_BRANCH_CHOICES, STORY_CHOICE_REACTIONS } from './StoryChoicesData.js';
 import { DAI_VIET_QUESTS } from './DaiVietStoryData.js';
 
@@ -70,11 +74,141 @@ export const SKILL_BRANCHES = [
   { key: 'ultLv', name: 'Tuyệt Kỹ Môn Phái', desc: '+12% Sát thương Tuyệt Kỹ mỗi cấp', max: 10 },
 ];
 
+export const HERO_ATTRIBUTES = [
+  { key: 'canCot',   label: 'Căn Cốt',   icon: './assets/images/icons/shield.webp', desc: '+115 HP · +2.5 Thủ' },
+  { key: 'khiHai',   label: 'Khí Hải',   icon: './assets/images/icons/lotus.webp',  desc: '+14 Nội Công · +4.5 N.Phòng' },
+  { key: 'kinhLuc',  label: 'Kình Lực',  icon: './assets/images/icons/sword.webp',  desc: '+14 Ngoại Công · +1.4% ST Bạo' },
+  { key: 'ngoTinh',  label: 'Ngộ Tính',  icon: './assets/images/icons/focus.webp',  desc: '+1.4% Bạo · +3.5 Nội Công' },
+  { key: 'thanPhap', label: 'Thân Pháp', icon: './assets/images/icons/speed.webp',  desc: '+0.7% Né · +2% Tốc Đánh' },
+  { key: 'coDuyen',  label: 'Cơ Duyên',  icon: './assets/images/icons/star.webp',   desc: '+42 HP · +0.9% Bạo · +1.7% ST Bạo' },
+];
+
+export function defaultHeroAttributes() {
+  return { canCot: 0, khiHai: 0, kinhLuc: 0, ngoTinh: 0, thanPhap: 0, coDuyen: 0 };
+}
+
+export function getHeroAttrSummary(save) {
+  const lv = Math.max(1, Number(save?.level) || 1);
+  const totalPoints = Math.max(0, (lv - 1) * 2);
+  const raw = save?.attributes || {};
+  const values = {};
+  let spent = 0;
+  for (const a of HERO_ATTRIBUTES) {
+    const v = Math.max(0, Math.floor(Number(raw[a.key]) || 0));
+    values[a.key] = v;
+    spent += v;
+  }
+  return { totalPoints, spent, free: Math.max(0, totalPoints - spent), values };
+}
+
+export function allocateHeroAttribute(save, key, count = 1) {
+  if (!ATTRIBUTE_BONUSES[key]) return { ok: false, msg: 'Thuộc tính không hợp lệ.' };
+  const sum = getHeroAttrSummary(save);
+  const add = Math.min(Math.max(1, Math.floor(count)), sum.free);
+  if (add <= 0) return { ok: false, msg: 'Chưa có điểm tiềm năng (lên cấp +2 điểm).' };
+  if (!save.attributes) save.attributes = defaultHeroAttributes();
+  save.attributes[key] = (Number(save.attributes[key]) || 0) + add;
+  const label = HERO_ATTRIBUTES.find((a) => a.key === key)?.label || key;
+  return { ok: true, added: add, msg: `+${add} ${label}!` };
+}
+
+export function resetHeroAttributes(save) {
+  const sum = getHeroAttrSummary(save);
+  if (sum.spent <= 0) return { ok: false, msg: 'Chưa cộng điểm thuộc tính nào.' };
+  save.attributes = defaultHeroAttributes();
+  return { ok: true, msg: `Đã hoàn lại ${sum.spent} điểm tiềm năng!` };
+}
+
+export function getHeroSkillTreeSummary(save) {
+  const sect = save?.skills?.sect || 'CaiBang';
+  const lv = Math.max(1, Number(save?.level) || 1);
+  const nodes = SKILL_TREES[sect] || [];
+  const learned = (Array.isArray(save?.allocatedSkills) ? save.allocatedSkills : [])
+    .filter((id) => SKILLS_BY_ID[id]?.sect === sect);
+  const learnedSet = new Set(learned);
+  let spent = 0;
+  for (const id of learned) spent += Number(SKILLS_BY_ID[id]?.cost || 1);
+  const free = Math.max(0, lv - spent);
+  const canLearn = (node) => {
+    if (!node || learnedSet.has(node.id)) return { ok: false, reason: 'Đã học' };
+    if (lv < node.minLevel) return { ok: false, reason: `Cấp ${node.minLevel}` };
+    if (free < node.cost) return { ok: false, reason: `Cần ${node.cost}Đ` };
+    const missingPre = (node.prerequisites || []).some((pre) => !learnedSet.has(pre));
+    if (missingPre) return { ok: false, reason: 'Cần tầng trước' };
+    return { ok: true, reason: `Học (${node.cost}Đ)` };
+  };
+  return { sect, nodes, learned, learnedSet, totalPoints: lv, spent, free, canLearn };
+}
+
+export function learnHeroSkillNode(save, nodeId) {
+  const tree = getHeroSkillTreeSummary(save);
+  const node = tree.nodes.find((n) => n.id === nodeId);
+  if (!node) return { ok: false, msg: 'Không tìm thấy kỹ năng.' };
+  const chk = tree.canLearn(node);
+  if (!chk.ok) return { ok: false, msg: `Chưa đủ điều kiện: ${chk.reason}.` };
+  if (!Array.isArray(save.allocatedSkills)) save.allocatedSkills = [];
+  save.allocatedSkills = [...tree.learned, node.id];
+  return { ok: true, node, msg: `Lĩnh ngộ ${node.name}!` };
+}
+
+export function resetHeroSkillTree(save) {
+  const tree = getHeroSkillTreeSummary(save);
+  if (!tree.learned.length) return { ok: false, msg: 'Chưa học kỹ năng nào.' };
+  save.allocatedSkills = [];
+  return { ok: true, msg: `Đã tẩy ${tree.spent} điểm kỹ năng!` };
+}
+
+export function getHeroSkillBar(save) {
+  const sect = save?.skills?.sect || 'CaiBang';
+  const lv = Math.max(1, Number(save?.level) || 1);
+  const kit = HERO_SKILLS[sect] || HERO_SKILLS.CaiBang;
+  const tree = getHeroSkillTreeSummary(save);
+  let ultimate = kit.ultimate;
+  for (const id of tree.learned) {
+    const node = SKILLS_BY_ID[id];
+    if (node?.ultimate) ultimate = node.ultimate;
+  }
+  const passives = (SECT_PASSIVES[sect] || []).filter((p) => lv >= p.level);
+  const nextPassive = (SECT_PASSIVES[sect] || [])[0];
+  const passiveObj = passives[passives.length - 1] || nextPassive || { name: 'Nội Tại Môn Phái', description: 'Mở khóa ở Cấp 5', level: 5 };
+  return {
+    sect,
+    autoAttack: {
+      name: kit.autoAttack.name,
+      icon: `./${kit.autoAttack.icon}`,
+      tag: 'Đánh thường',
+      desc: kit.autoAttack.description,
+    },
+    mmaSkill: {
+      name: HERO_MMA_SKILL.name,
+      icon: `./${HERO_MMA_SKILL.icon}`,
+      tag: 'MMA · 50 Nộ',
+      desc: HERO_MMA_SKILL.description,
+    },
+    ultimate: {
+      name: ultimate.name,
+      icon: `./${ultimate.icon}`,
+      tag: 'Tuyệt kỹ · 100 Nộ',
+      desc: ultimate.description,
+    },
+    passive: {
+      name: passiveObj.name,
+      icon: `./assets/images/v910/passive_${sect}.webp`,
+      tag: passives.length ? `Nội tại (${passives.length})` : `Mở Lv.${passiveObj.level || 5}`,
+      desc: passiveObj.description,
+      unlocked: passives.length > 0,
+    },
+  };
+}
+
 export function computeHeroProgression(save) {
+  const lv = Math.max(1, Number(save?.level) || 1);
   const equipped = save.equipped || {};
   let gearHp = 0;
-  let gearAtk = 0;
-  let gearDef = 0;
+  let gearPhysAtk = 0;
+  let gearMagAtk = 0;
+  let gearPhysDef = 0;
+  let gearMagDef = 0;
   let gearCrit = 0;
   let gearDodge = 0;
 
@@ -86,16 +220,51 @@ export function computeHeroProgression(save) {
     const mult = 1 + enhLv * 0.14;
     const st = item.stats;
     gearHp += Math.round(Number(st.maxHp || 0) * mult);
-    gearAtk += Math.round((Number(st.physicalAtk || 0) + Number(st.magicalAtk || 0)) * mult);
-    gearDef += Math.round((Number(st.physicalDef || 0) + Number(st.magicalDef || 0)) * mult);
+    gearPhysAtk += Math.round(Number(st.physicalAtk || 0) * mult);
+    gearMagAtk += Math.round(Number(st.magicalAtk || 0) * mult);
+    gearPhysDef += Math.round(Number(st.physicalDef || 0) * mult);
+    gearMagDef += Math.round(Number(st.magicalDef || 0) * mult);
     gearCrit += Number(st.critRate || 0);
     gearDodge += Number(st.dodge || st.dodgeRate || 0);
   }
 
   const skills = save.skills || { sect: 'CaiBang', atkLv: 0, hpLv: 0, critLv: 0, ultLv: 0 };
   const spent = (skills.atkLv || 0) + (skills.hpLv || 0) + (skills.critLv || 0) + (skills.ultLv || 0);
-  const availPoints = Math.max(0, (save.level || 1) - spent);
+  const availPoints = Math.max(0, lv - spent);
   const school = SECT_SCHOOLS.find((s) => s.id === skills.sect) || SECT_SCHOOLS[2];
+
+  // 6 Canonical Attributes (game gốc ProgressionBalance.js)
+  const attrSummary = getHeroAttrSummary(save);
+  let attrHp = 0, attrPhysAtk = 0, attrMagAtk = 0, attrPhysDef = 0, attrMagDef = 0, attrCrit = 0, attrCritDmg = 0, attrDodge = 0, attrSpd = 0;
+  for (const [key, count] of Object.entries(attrSummary.values)) {
+    if (!count) continue;
+    const b = ATTRIBUTE_BONUSES[key] || {};
+    attrHp += Math.round((b.maxHp || 0) * count);
+    attrPhysAtk += Math.round((b.physicalAtk || 0) * count);
+    attrMagAtk += Math.round((b.magicalAtk || 0) * count);
+    attrPhysDef += Math.round((b.physicalDef || 0) * count);
+    attrMagDef += Math.round((b.magicalDef || 0) * count);
+    attrCrit += (b.critRate || 0) * count;
+    attrCritDmg += (b.critDmg || 0) * count;
+    attrDodge += (b.dodgeRate || 0) * count;
+    if (key === 'thanPhap') attrSpd += 0.02 * count;
+  }
+
+  // Sect Skill Tree Nodes (SkillTreeData.js)
+  const skillTree = getHeroSkillTreeSummary(save);
+  let treeHp = 0, treePhysAtk = 0, treeMagAtk = 0, treePhysDef = 0, treeMagDef = 0, treeCrit = 0, treeDodge = 0, treeSpd = 0;
+  for (const id of skillTree.learned) {
+    const st = SKILLS_BY_ID[id]?.stats;
+    if (!st) continue;
+    treeHp += Number(st.maxHp || 0);
+    treePhysAtk += Number(st.physicalAtk || 0);
+    treeMagAtk += Number(st.magicalAtk || 0);
+    treePhysDef += Number(st.physicalDef || 0);
+    treeMagDef += Number(st.magicalDef || 0);
+    treeCrit += Number(st.critRate || 0);
+    treeDodge += Number(st.dodgeRate || 0);
+    treeSpd += Number(st.attackSpeed || 0);
+  }
 
   const forgeBonusAtk = (save.forgeLv || 0) * 14;
   const forgeBonusHp = (save.forgeLv || 0) * 85;
@@ -104,8 +273,10 @@ export function computeHeroProgression(save) {
   const sigLv = getSignatureLevel(save, school.id);
   const sigStats = sigLv > 0 ? getOwnerSignatureStats(save, school.id) : null;
   const sigHp = sigStats?.maxHp || 0;
-  const sigAtk = (sigStats?.physicalAtk || 0) + (sigStats?.magicalAtk || 0);
-  const sigDef = (sigStats?.physicalDef || 0) + (sigStats?.magicalDef || 0);
+  const sigPhysAtk = sigStats?.physicalAtk || 0;
+  const sigMagAtk = sigStats?.magicalAtk || 0;
+  const sigPhysDef = sigStats?.physicalDef || 0;
+  const sigMagDef = sigStats?.magicalDef || 0;
   const sigCrit = sigStats?.critRate || 0;
   const sigDodge = sigStats?.dodgeRate || sigStats?.dodge || 0;
 
@@ -113,18 +284,64 @@ export function computeHeroProgression(save) {
   const hasPhaQuan = arts.includes('pha_quan_ban_nhuoc');
   const hasKimCang = arts.includes('kim_cang_bat_hoai');
 
+  // Sect Passives at Lv.5 and Lv.10
+  const activePassives = (SECT_PASSIVES[school.id] || []).filter((p) => lv >= p.level);
+  let passHpPct = 0, passAtkPct = 0, passDefPct = 0, passCrit = 0, passDodge = 0, passSpd = 0;
+  for (const p of activePassives) {
+    passHpPct += Number(p.ratios?.maxHp || 0);
+    passAtkPct += Number(p.ratios?.physicalAtk || 0) + Number(p.ratios?.magicalAtk || 0);
+    passDefPct += Number(p.ratios?.physicalDef || 0) + Number(p.ratios?.magicalDef || 0);
+    passSpd += Number(p.ratios?.attackSpeed || 0);
+    passCrit += Number(p.stats?.critRate || 0);
+    passDodge += Number(p.stats?.dodgeRate || 0);
+  }
+
+  const hpPct = 1 + (skills.hpLv || 0) * 0.08 + (hasKimCang ? 0.22 : 0) + passHpPct;
+  const atkPct = 1 + (skills.atkLv || 0) * 0.06 + (hasPhaQuan ? 0.16 : 0) + passAtkPct;
+  const defPct = 1 + (skills.hpLv || 0) * 0.05 + (hasKimCang ? 0.15 : 0) + passDefPct;
+
+  const bonusHp = gearHp + forgeBonusHp + sigHp + attrHp + treeHp;
+  const bonusAtk = gearPhysAtk + gearMagAtk + forgeBonusAtk + sigPhysAtk + sigMagAtk + attrPhysAtk + attrMagAtk + treePhysAtk + treeMagAtk;
+  const bonusDef = gearPhysDef + gearMagDef + forgeBonusDef + sigPhysDef + sigMagDef + attrPhysDef + attrMagDef + treePhysDef + treeMagDef;
+  const bonusCrit = gearCrit + sigCrit + attrCrit + treeCrit + passCrit + (skills.critLv || 0) * 0.03 + (hasPhaQuan ? 0.10 : 0);
+  const bonusDodge = gearDodge + sigDodge + attrDodge + treeDodge + passDodge + (skills.critLv || 0) * 0.02;
+
+  // Compute full detailed readout stats (Base Sect + Level Growth + all bonuses)
+  const sectDef = SECTS[school.id] || SECTS.CaiBang;
+  const bSt = sectDef.baseStats || {};
+  const gSt = sectDef.growthPerLevel || {};
+  const lvG = lv - 1;
+  const fullStats = {
+    maxHp: Math.round(((bSt.maxHp || 1500) + (gSt.maxHp || 160) * lvG + bonusHp) * hpPct),
+    physicalAtk: Math.round(((bSt.physicalAtk || 90) + (gSt.physicalAtk || 14) * lvG + gearPhysAtk + forgeBonusAtk + sigPhysAtk + attrPhysAtk + treePhysAtk) * atkPct),
+    magicalAtk: Math.round(((bSt.magicalAtk || 40) + (gSt.magicalAtk || 8) * lvG + gearMagAtk + sigMagAtk + attrMagAtk + treeMagAtk) * atkPct),
+    physicalDef: Math.round(((bSt.physicalDef || 55) + (gSt.physicalDef || 6) * lvG + gearPhysDef + forgeBonusDef + sigPhysDef + attrPhysDef + treePhysDef) * defPct),
+    magicalDef: Math.round(((bSt.magicalDef || 45) + (gSt.magicalDef || 5) * lvG + gearMagDef + sigMagDef + attrMagDef + treeMagDef) * defPct),
+    critRate: Math.min(0.85, (bSt.critRate || 0.10) + bonusCrit),
+    critDmg: 1.5 + attrCritDmg,
+    dodgeRate: Math.min(0.65, (bSt.dodgeRate || 0.06) + bonusDodge),
+    attackSpeed: Number(((bSt.attackSpeed || 0.9) * (1 + attrSpd + treeSpd + passSpd)).toFixed(2)),
+  };
+
   return {
     school,
     availPoints,
     spentPoints: spent,
-    bonusHp: gearHp + forgeBonusHp + sigHp,
-    bonusAtk: gearAtk + forgeBonusAtk + sigAtk,
-    bonusDef: gearDef + forgeBonusDef + sigDef,
-    bonusCrit: gearCrit + sigCrit + (skills.critLv || 0) * 0.03 + (hasPhaQuan ? 0.10 : 0),
-    bonusDodge: gearDodge + sigDodge + (skills.critLv || 0) * 0.02,
-    hpPct: 1 + (skills.hpLv || 0) * 0.08 + (hasKimCang ? 0.22 : 0),
-    atkPct: 1 + (skills.atkLv || 0) * 0.06 + (hasPhaQuan ? 0.16 : 0),
-    defPct: 1 + (skills.hpLv || 0) * 0.05 + (hasKimCang ? 0.15 : 0),
+    freeAttrPoints: attrSummary.free,
+    freeSkillPoints: skillTree.free,
+    attrSummary,
+    skillTree,
+    skillBar: getHeroSkillBar(save),
+    sectGuide: ATTRIBUTE_REASONS7[school.id] || '',
+    fullStats,
+    bonusHp,
+    bonusAtk,
+    bonusDef,
+    bonusCrit,
+    bonusDodge,
+    hpPct,
+    atkPct,
+    defPct,
     ultMult: 1 + (skills.ultLv || 0) * 0.12 + (hasPhaQuan ? 0.18 : 0),
     sigLv,
     hasPhaQuan,
@@ -535,6 +752,7 @@ export function getSignatureIcon(ownerId) {
 
 export const UI_ICONS = {
   bag: './assets/images/icons/bag.webp',
+  profile: './assets/images/icons/profile.webp',
   roster: './assets/images/icons/roster.webp',
   scroll: './assets/images/icons/scroll.webp',
   flag: './assets/images/icons/flag.webp',
