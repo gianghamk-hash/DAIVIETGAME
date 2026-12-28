@@ -57,7 +57,7 @@ const REGION_CHAPTER_FALLBACK = {
 // Map ALL 9 DAIVIETGAME enemy sprites -> balanced game gốc faction/boss templates
 // Non-boss troops use balanced Bruiser/SubTank/Tank bases + strengthenEnemy() for mixed archetypes
 const ENEMY_IDENTITY_MAP = {
-  ha_lap: { actorId: 'ha_lap', template: 'companion_01', fighterId: 'boss_captain', factionId: 'van_loi' },
+  ha_lap: { actorId: 'ha_lap', template: 'companion_01', fighterId: 'ha_lap', factionId: 'van_loi' },
   van_loi: { actorId: 'tay_sai', template: 'companion_01', factionId: 'van_loi' },
   son_tac: { actorId: 'tay_sai', template: 'companion_01', factionId: 'son_tac' },
   hac_anh: { actorId: 'tay_sai', template: 'companion_01', factionId: 'hac_anh' },
@@ -451,7 +451,8 @@ function resolveBossDirectorId(e, chapter, epId = '') {
   if (hay.includes('nguyet_linh') || hay.includes('nguyệt linh')) return 'nguyet_linh';
   if (hay.includes('huyen_co') || hay.includes('huyền cơ')) return 'huyen_co_tu';
   if (hay.includes('son_quan') || hay.includes('sơn quân')) return 'son_quan';
-  if (hay.includes('ha_lap') || hay.includes('hà lập') || hay.includes('vạn lợi')) return 'do_mau';
+  if (hay.includes('ha_lap') || hay.includes('hà lập')) return 'ha_lap';
+  if (hay.includes('vạn lợi')) return 'do_mau';
   return chapter >= 14 ? 'trinh_nghiem' : (chapter >= 6 ? 'doc_le' : 'doi_truong');
 }
 
@@ -461,7 +462,7 @@ export function resolveEncounterBossRule(epId, battlePack, regionId = null, isWe
   const enemies = Array.isArray(battlePack?.enemies) ? battlePack.enemies : [];
   const lead = enemies.find((e) => e.isBoss) || enemies[0];
   if (isWeeklyBoss) return resolveBossDirectorId(lead, chapter, epId);
-  if (epId === 'D01H19') return 'do_mau';
+  if (epId === 'D01H19') return 'ha_lap';
   return bossSkin(chapter);
 }
 
@@ -685,7 +686,7 @@ export class BattleEngine {
       bossSeqOpts.skin = resolveBossDirectorId(lead, chapter, epId);
       bossSeqOpts.title = lead?.name || pack?.title || 'Boss Tuần';
     } else if (epId === 'D01H19') {
-      bossSeqOpts.skin = 'do_mau';
+      bossSeqOpts.skin = 'ha_lap';
       bossSeqOpts.title = 'Đầu Lĩnh Hà Lập · Vạn Lợi';
     }
     const nextBossWave = isBossFight

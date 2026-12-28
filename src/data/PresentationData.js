@@ -195,7 +195,7 @@ export const FIGHTERS = Object.freeze([...new Set([...CAST_FIGHTERS7,...NPC_FIGH
   'companion_01',
   'companion_03',
   'trinh_nghiem',
-  'tay_sai','kha_van','do_mau','doc_le','quan_chu','companion_02','companion_04','companion_08','nguoi_phu'
+  'ha_lap','tay_sai','kha_van','do_mau','doc_le','quan_chu','companion_02','companion_04','companion_08','nguoi_phu'
 ])]);
 export function fighterGrid(id) {
   const m = LEGACY_FIGHTERS[id] ?? id;

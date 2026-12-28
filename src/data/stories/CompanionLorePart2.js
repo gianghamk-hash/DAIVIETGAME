@@ -98,7 +98,7 @@ export const COMPANION_LORE_PART2 = {
       {
         title: 'Hồi III · Tiêu Còi Truy Ảnh & Truy Phong Đồng Tiêu Ống',
         subtitle: 'Trần Phong · Tiểu Sáo · Bản Mệnh',
-        text: 'Về dưới trướng Trần Phong, Tín Còi kết đôi cùng Tiểu Sáo — cô bé dùng tiếng sáo truyền tín hiệu giữa rừng sâu — tạo thành cặp trinh sát «Tiêu Còi Truy Ảnh» khiến địch không sao giấu nổi hành tung. Ống «Truy Phong Đồng Tiêu Ống» rèn từ ống đồng đựng công văn cũ của cha được Đường Thập Nhị cải tiến thêm rãnh xoắn giúp phóng ám tiêu chuẩn xác gấp đôi; với Tín Còi, mỗi mũi tiêu phóng ra là một bức thư hẹn ngày toàn thắng.'
+        text: 'Về dưới trướng Trần Phong, Tín Còi kết đôi cùng Tiểu Sáo — cậu thiếu niên dùng tiếng sáo truyền tín hiệu giữa rừng sâu — tạo thành cặp trinh sát «Tiêu Còi Truy Ảnh» khiến địch không sao giấu nổi hành tung. Ống «Truy Phong Đồng Tiêu Ống» rèn từ ống đồng đựng công văn cũ của cha được Đường Thập Nhị cải tiến thêm rãnh xoắn giúp phóng ám tiêu chuẩn xác gấp đôi; với Tín Còi, mỗi mũi tiêu phóng ra là một bức thư hẹn ngày toàn thắng.'
       }
     ]
   },
@@ -106,19 +106,19 @@ export const COMPANION_LORE_PART2 = {
     hometown: 'Xóm Đê Làng Chèm · Từ Liêm',
     chapters: [
       {
-        title: 'Hồi I · Lão Tuần Đinh Gõ Mõ Canh Lũ Ven Sông',
+        title: 'Hồi I · Bà Lão Gõ Mõ Canh Lũ Ven Đê Làng Chèm',
         subtitle: 'Xuất xứ Từ Liêm',
-        text: 'Bàu Rách Gõ Mõ vốn là tuần đinh già ở xóm đê làng Chèm, quanh năm mặc chiếc áo tơi rách vai, ôm chiếc mõ gỗ mít đi dọc triền đê báo giờ và canh nước lũ cho dân làng ngủ yên. Con cái đều mất sớm vì trận dịch năm đói kém, ông coi cả xóm đê như nhà mình. Một đêm bão lớn, ông phát hiện bọn buôn lậu vũ khí cập bến lén lút định đục chân đê làm ngập đường tiến quân của nghĩa quân; ông gõ vỡ cả chiếc mõ cũ báo động rồi buộc phải bỏ xóm ra đi vì bị chúng truy sát.'
+        text: 'Bàu Rách Gõ Mõ vốn là bà lão gác đê quen mặt nhất xóm chài làng Chèm, quanh năm khoác chiếc áo vá đỏ nâu cũ kỹ, quấn khăn vải trên mái tóc bạc và ôm chiếc mõ gỗ mít đi dọc triền đê báo giờ, canh mực nước sông Hồng cho cả làng ngủ yên. Chồng con mất sớm trong trận dịch năm đói kém, bà coi từng mái nhà ven đê như ruột thịt của mình. Một đêm bão lớn, bà tình cờ bắt gặp đám thuyền buôn vũ khí lậu của Vạn Lợi cập bến định đục chân đê làm ngập đường tiến quân của nghĩa quân; bà gõ vỡ cả chiếc mõ cũ báo động rồi buộc phải rời xóm ra đi vì bị tay chân chúng truy lùng.'
       },
       {
-        title: 'Hồi II · Tiếng Mõ Phá Tan Âm Mưu Đục Đê',
+        title: 'Hồi II · Ba Hồi Mõ Cứu Ba Thôn Trước Âm Mưu Đỗ Mậu',
         subtitle: 'Biến cố tại Bờ Đê Làng Chèm',
-        text: 'Đêm ấy, tay chân của Trịnh Nghiêm và Đỗ Mậu vây kín ông trên triền đê trơn trượt, đánh rách một bên tai để dằn mặt. Dù đầu đầy máu, Bàu Rách vẫn dùng hơi tàn gõ ba hồi mõ dồn dập đánh thức cả ba thôn kéo đuốc ra giữ đê, cứu hàng nghìn mẫu lúa khỏi cảnh ngập trắng. Kể từ đó, ông nhập vào Cái Bang, đem nội lực nén vào từng nhịp mõ để tiếng gỗ vang lên có thể làm chấn động cả tâm thần quân địch.'
+        text: 'Đêm mưa gió ấy, tay sai của Trịnh Nghiêm và Đỗ Mậu vây kín bà lão trên triền đê trơn trượt để bịt đầu mối. Dù bị đánh rách một bên vai và ngã lăn xuống chân đê, bà Bàu Rách vẫn dùng hơi tàn gõ vang ba hồi mõ dồn dập đánh thức cả ba thôn đốt đuốc kéo ra giữ đê, cứu hàng nghìn mẫu lúa khỏi cảnh ngập trắng. Kể từ đêm đó, bà gia nhập Cái Bang, đem nội lực dưỡng sinh nhiều năm nén vào từng nhịp mõ khiến tiếng gỗ vang lên đủ sức làm chấn động tâm thần cả toán quân địch.'
       },
       {
-        title: 'Hồi III · Trấn Hồn Mộc Ngư Mõ & Bạn Già Trùng Phùng',
+        title: 'Hồi III · Trấn Hồn Mộc Ngư Mõ & Tiếng Cười Giữa Chiến Trận',
         subtitle: 'Trần Phong · Chú Tễu Giữ Cầu · Bản Mệnh',
-        text: 'Theo chân Trần Phong hành quân, Bàu Rách mừng rơi nước mắt khi gặp lại ông bạn già Chú Tễu Giữ Cầu từ hồi còn đi hội làng bên sông Nhuệ. Hai lão già không ngại tuổi tác, cùng nhau tung ra liên chiêu «Cầu Làng Chấn Cổ» khiến cả đám tướng trẻ bên địch cũng phải xây xẩm mặt mày. Chiếc «Trấn Hồn Mộc Ngư Mõ» khoét từ gốc mít trăm năm bị sét đánh mà Vũ Bình tặng lại nay theo ông đi khắp chiến trường, giữ nhịp bình an cho cả đội.'
+        text: 'Theo chân Trần Phong ngược xuôi dẹp loạn từ Thăng Long tới Sông Hồng, bà Bàu Rách mừng rơi nước mắt khi gặp lại người bạn già Chú Tễu Giữ Cầu từ thuở còn đi hội làng bên sông Nhuệ. Hai người già không quản tuổi tác, phối hợp ăn ý tung ra liên chiêu «Cầu Làng Chấn Cổ» khiến cả đám tướng trẻ bên địch cũng phải choáng váng mất nhịp. Chiếc «Trấn Hồn Mộc Ngư Mõ» khoét từ gốc mít trăm năm bị sét đánh mà Vũ Bình tặng lại nay theo bà đi khắp chiến trường, giữ nhịp bình an cho cả đội.'
       }
     ]
   },
@@ -226,19 +226,19 @@ export const COMPANION_LORE_PART2 = {
     hometown: 'Bến Liễu Hồ Gươm · Thăng Long',
     chapters: [
       {
-        title: 'Hồi I · Nữ Kiếm Khách Áo Xanh Dưới Rặng Liễu Thăng Long',
+        title: 'Hồi I · Kiếm Khách Áo Xanh Dưới Rặng Liễu Thăng Long',
         subtitle: 'Xuất xứ Thăng Long',
-        text: 'Liễu Thanh sinh ra trong gia đình võ quan nhỏ sống cạnh hồ Hoàn Kiếm, cha nàng vốn là giáo đầu dạy kiếm cho vệ binh kinh thành nhưng bị cách chức vì không chịu nịnh hót quyền thần. Từ nhỏ nàng đã tập kiếm dưới rặng liễu ven hồ, lấy dáng cành liễu uốn cong trước gió mà hóa thành bộ Liễu Diệp Kiếm Pháp của phái Võ Đang. Sau ngày cha lâm bệnh mất trong uất ức, nàng khoác áo xanh rời kinh thành đi hành hiệp, tìm những kẻ đang phá hoại kỷ cương Đại Việt.'
+        text: 'Liễu Thanh sinh ra trong gia đình võ quan nhỏ sống cạnh hồ Hoàn Kiếm; cha chàng vốn là giáo đầu dạy kiếm cho vệ binh kinh thành nhưng bị cách chức oan vì không chịu nhắm mắt làm ngơ trước đường dây buôn lậu của quyền thần. Từ thuở thiếu niên, chàng sớm vào phái Võ Đang luyện kiếm dưới rặng liễu ven hồ, mượn dáng cành liễu uốn mềm trước gió mà ngộ ra bộ Liễu Diệp Kiếm Pháp thanh thoát mà sắc bén. Sau ngày cha lâm bệnh qua đời trong uất ức, Liễu Thanh khoác áo xanh trắng, tay cầm cành liễu và trường kiếm rời kinh thành đi hành hiệp, quyết tìm ra kẻ đã phá nát kỷ cương Đại Việt.'
       },
       {
         title: 'Hồi II · Đường Kiếm Gãy Nhịp Trước Cạm Bẫy Trịnh Nghiêm',
         subtitle: 'Biến cố tại Quán Trà Cổ Ngư',
-        text: 'Khi điều tra manh mối kẻ từng đẩy cha mình vào chỗ mất chức, Liễu Thanh lần ra tên Trịnh Nghiêm và hẹn đấu tay đôi với tên hộ vệ trưởng của hắn tại đường Cổ Ngư. Không ngờ đối thủ chơi bẩn rắc bột cay mù mắt giữa trận, khiến nàng suýt trúng độc đao nếu không kịp lộn người xuống hồ thoát thân. Vụ ám toán ấy làm nàng trở nên lạnh lùng, ít tin vào danh xưng "chính phái" suông cho tới ngày gặp nhóm Trần Phong.'
+        text: 'Lần theo dấu vết hồ sơ cũ để tìm kẻ đẩy cha mình vào chỗ hàm oan, Liễu Thanh phát hiện cái tên Trịnh Nghiêm và hẹn đấu công bằng với tên hộ vệ trưởng của hắn tại đường Cổ Ngư. Không ngờ đối thủ chơi bẩn rắc bột cay mù mắt giữa trận rồi cho người phóng ám tiễn từ mái quán trà, khiến chàng suýt mất mạng nếu không kịp lộn người xuống mặt hồ thoát thân. Vụ ám toán ấy làm chàng trở nên trầm lặng, lạnh lùng với những danh xưng hào nhoáng cho tới ngày chứng kiến sự thẳng thắn của Trần Phong.'
       },
       {
         title: 'Hồi III · Thanh Liễu Song Kiếm & Liễu Diệp Thanh Phong Kiếm',
         subtitle: 'Trần Phong · Lam Nhi Học Kiếm · Bản Mệnh',
-        text: 'Tình cờ cứu cô gái trẻ Lam Nhi ở bến Lục Đầu rồi cùng nhau gia nhập đội Trần Phong, Liễu Thanh thấy lại hình ảnh thuở mới tập kiếm đầy nhiệt huyết của chính mình. Hai chị em hợp lực tạo nên tuyệt chiêu «Thanh Liễu Song Kiếm» mềm mại như gió xuân mà sắc lạnh như lưỡi dao cạo. Thanh «Liễu Diệp Thanh Phong Kiếm» mỏng nhẹ hình lá liễu — di vật duy nhất cha để lại — nay không còn mang nỗi uất ức cũ, mà bay lượn kiêu hãnh bên cạnh Trần Phong.'
+        text: 'Tình cờ cứu thiếu nữ Lam Nhi ở bến Lục Đầu rồi cùng nhau gia nhập đội ngũ của Trần Phong, Liễu Thanh thấy lại nét nhiệt huyết trong trẻo thuở mới cầm kiếm của chính mình. Hai huynh muội đồng môn Võ Đang hợp lực tạo nên tuyệt chiêu «Thanh Liễu Song Kiếm» uyển chuyển như gió xuân mà sắc lạnh như lưỡi dao cạo. Thanh «Liễu Diệp Thanh Phong Kiếm» mỏng nhẹ hình lá liễu — di vật duy nhất cha để lại — nay không còn mang nỗi uất hận cũ, mà vung lên kiêu hãnh bên cạnh Trần Phong trên mọi mặt trận.'
       }
     ]
   },
@@ -306,19 +306,19 @@ export const COMPANION_LORE_PART2 = {
     hometown: 'Động Hương Tích · Mỹ Đức',
     chapters: [
       {
-        title: 'Hồi I · Đạo Sĩ Ngồi Thiền Bên Suối Yến',
+        title: 'Hồi I · Nữ Đạo Cô Tóc Bạc Ngồi Thiền Bên Suối Yến',
         subtitle: 'Xuất xứ Mỹ Đức',
-        text: 'Hạc Nâu Tĩnh Tọa vốn là con trai một thầy đồ ở vùng Mỹ Đức, từ nhỏ đã thích ngắm đàn hạc trời sải cánh trên dòng suối Yến mỗi độ thu về. Chàng sớm vào đạo quán Võ Đang học phép tĩnh tọa dưỡng khí, luyện được thân pháp nhẹ nhàng mà vững chãi như hạc đứng một chân trước gió lớn. Khi làn khói chiến tranh lan tới vùng núi đá vôi và dân hành hương bị cướp bóc dọc đường, chàng đứng dậy khỏi tảng đá rêu, lần đầu xuống núi nhập thế.'
+        text: 'Hạc Nâu Tĩnh Tọa vốn là con gái một thầy đồ thanh liêm ở vùng Mỹ Đức, từ nhỏ đã thích ngắm đàn hạc trời sải cánh trên dòng suối Yến mỗi độ thu về. Bà sớm xuất gia vào đạo quán Võ Đang chuyên tu phép tĩnh tọa dưỡng khí, luyện được thân pháp nhẹ nhàng mà vững chãi như cánh hạc đứng một chân giữa gió núi. Qua mấy chục năm tu hành mái tóc đã bạc trắng, bà vẫn giữ chiếc đạo bào nâu xanh giản dị cùng cây trượng đầu hạc; cho tới ngày khói lửa chiến tranh lan tới vùng núi đá vôi và dân hành hương bị cướp bóc dọc đường, vị đạo cô cao niên mới đứng dậy khỏi tảng đá rêu, lần đầu xuống núi nhập thế.'
       },
       {
         title: 'Hồi II · Buổi Tĩnh Tọa Bị Phá Vỡ Bởi Trận Đồ Huyền Cơ Tử',
         subtitle: 'Biến cố tại Thung Lũng Đá Vôi',
-        text: 'Trên đường xuống núi, Hạc Nâu bắt gặp một toán đệ tử của Huyền Cơ Tử đang bày trận mê hoặc cướp bóc đoàn thuyền chở gạo trên suối Yến. Chàng vận khí phá giải hai mắt trận cứu được thuyền dân nhưng bị hàn khí phản phệ làm tổn thương phế mạch, phải dưỡng thương suốt hai tháng trời. Biến cố ấy khiến chàng hiểu đạo tâm không chỉ nằm ở chỗ ngồi yên trên núi, mà phải giữ được sự tĩnh tại ngay giữa tâm bão.'
+        text: 'Trên đường xuống núi hộ tống dân lành, đạo cô Hạc Nâu bắt gặp một toán đệ tử của Huyền Cơ Tử đang bày huyễn trận cướp bóc đoàn thuyền chở gạo trên suối Yến. Bà vận nội công Thái Cực dùng trượng đầu hạc phá giải hai mắt trận, cứu trọn đoàn thuyền nhưng bị hàn khí phản phệ làm tổn thương phế mạch, phải ẩn mình dưỡng thương suốt hai tháng. Biến cố ấy giúp bà ngộ ra đạo tâm đích thực không nằm ở việc lánh đời trên núi cao, mà ở chỗ giữ được sự tĩnh tại để che chở bách tính ngay giữa tâm bão.'
       },
       {
-        title: 'Hồi III · Hạc Ảnh Thái Cực & Bạch Hạc Tĩnh Khí Phất',
+        title: 'Hồi III · Hạc Ảnh Thái Cực & Bạch Hạc Tĩnh Khí Trượng',
         subtitle: 'Trần Phong · Vệ Thanh · Bản Mệnh',
-        text: 'Gặp Trần Phong và kết đôi cùng Vệ Thanh — vị hộ vệ Võ Đang trầm ổn — Hạc Nâu tìm thấy mảnh ghép hoàn hảo cho kiếm trận «Hạc Ảnh Thái Cực», lấy nhu thắng cương hóa giải mọi đòn cuồng bạo của địch. Cây «Bạch Hạc Tĩnh Khí Phất» bện từ lông hạc trắng và tơ tầm nhuộm nâu đất mà sư phụ trao tặng nay phát ra làn khí thanh tịnh, giúp chàng đứng vững như núi giữa muôn trùng hiểm nguy.'
+        text: 'Gặp Trần Phong và kết hợp cùng Vệ Thanh — vị hộ vệ Võ Đang trầm ổn — đạo cô Hạc Nâu tìm thấy mảnh ghép hoàn hảo cho trận thế «Hạc Ảnh Thái Cực», lấy nhu thắng cương hóa giải mọi đòn cuồng bạo của địch thủ. Cây «Bạch Hạc Tĩnh Khí Trượng» chạm hình chim hạc cổ kính cùng phất trần lông hạc mà sư phụ truyền lại nay phát ra làn chân khí thanh tịnh, giúp bà đứng vững như núi đá giữa muôn trùng hiểm nguy.'
       }
     ]
   },

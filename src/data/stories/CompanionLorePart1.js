@@ -7,22 +7,22 @@
  */
 export const COMPANION_LORE_PART1 = {
   companion_01: {
-    hometown: 'Bến Chương Dương',
+    hometown: 'Ải Chi Lăng · Bến Chương Dương',
     chapters: [
       {
-        title: 'Hồi I · Bến Đò Chương Dương & Chén Cơm Nghĩa Khí',
-        subtitle: 'Xuất xứ Bến Chương Dương',
-        text: 'Lôi Nam lớn lên trong căn chòi lá cạnh bến Chương Dương, nơi cha làm phu khuân vác còn mẹ bán xôi sáng nuôi hai anh em. Năm mười sáu tuổi, trận lũ lớn cuốn trôi cả kho thóc lẫn bến gỗ, đẩy gia đình vào cảnh trắng tay; Lôi Nam đành gửi em gái lại nhà bà ngoại rồi theo một phân đà Cái Bang ngược sông Hồng lên Thăng Long kiếm sống, mang theo đúng một khúc trúc già cha tiện tay vót cho lúc tiễn chân.'
+        title: 'Hồi I · Kiếm Khách Sương Gió & Dấu Sẹo Biên Ải',
+        subtitle: 'Quá khứ Ải Chi Lăng · Bến Chương Dương',
+        text: 'Trước khi lưu lạc về bến Chương Dương, Lôi Nam từng là kỵ binh trinh sát tiền tiêu đóng giữ dải núi Ải Chi Lăng suốt tám năm trời. Năm ngoài ba mươi tuổi, trong một đêm đông mưa rét, đoàn lương thảo của tiểu đội anh bị phục kích vì có kẻ nội gián tuồn mật lộ cho thương đội Vạn Lợi cấu kết Bắc Triều. Nửa tiểu đội ngã xuống giữa khe đá, còn Lôi Nam mang vết chém dài ngang vai phải thoát ra được, mang theo thanh trường kiếm gãy mũi của đội trưởng cũ cùng nỗi day dứt khôn nguôi. Rời quân ngũ vì không chịu im lặng trước bản tấu che giấu sự thật, người kiếm khách trung niên trầm lặng ấy xuôi về Bến Chương Dương, nương nhờ phân đà Cái Bang kiếm sống qua ngày bằng nghề hộ tiêu lẻ.'
       },
       {
-        title: 'Hồi II · Đêm Kho Vạn Lợi & Nợ Máu Sổ Tô',
-        subtitle: 'Biến cố tại Thăng Long',
-        text: 'Vừa đặt chân lên đất kinh kỳ chưa tròn hai mùa mưa, phân đà Cái Bang nơi Lôi Nam nương thân bị tay sai của Đỗ Mậu vu oan tội trộm muối để xiết nợ sổ tô. Lão đà chủ đứng ra nhận tội thay đàn em rồi chết rũ trong ngục tối, còn Lôi Nam bị đánh gãy hai xương sườn, ném xuống bờ bãi sông Tô Lịch. Từ đêm đó, hắn ghét cay ghét đắng bọn mặt người dạ thú nói chữ nghĩa trên giấy, lúc nào cũng nóng nảy muốn xông lên trước để không một huynh đệ nào phải gánh đòn thay mình nữa.'
+        title: 'Hồi II · Đêm Kho Vạn Lợi & Nợ Máu Sổ Tô Thăng Long',
+        subtitle: 'Biến cố tại Kho Muối Vạn Lợi',
+        text: 'Sống giữa đám huynh đệ Cái Bang nghèo khó ven sông Hồng chưa đầy hai mùa nước lên, Lôi Nam lại một lần nữa chứng kiến bàn tay của thương hội Vạn Lợi vươn tới. Quan kho Đỗ Mậu dựng án giả vu oan phân đà Cái Bang trộm muối công để ép xiết nợ sổ tô và xóa dấu vết những chuyến hàng sắt lậu lên biên ải. Lão đà chủ đứng ra nhận hết tội thay đàn em rồi bỏ mạng trong ngục tối, còn Lôi Nam một mình cầm trường kiếm xông vào kho Vạn Lợi đòi xác sư huynh nhưng trúng mai phục của tay chân Hà Lập, gãy hai xương sườn và bị quăng xuống bãi bồi sông Tô Lịch. Từ đêm mưa ấy, tóc mai anh điểm sương sớm hơn tuổi, ít nói, lạnh mặt, luôn đứng chắn tuyến đầu để không một người đồng hành nào phải gánh đòn thay mình nữa.'
       },
       {
-        title: 'Hồi III · Hành Đường Đồng Tâm & Cửu Tiết Đả Cẩu Bổng',
-        subtitle: 'Trần Phong · Mai Tước · Bản Mệnh',
-        text: 'Gặp Trần Phong ở Quán Rồng Lửa rồi kề vai cùng Mai Tước phá vòng vây kho Vạn Lợi, Lôi Nam lần đầu thấy mình không phải gồng gánh một mình. Mỗi lần Mai Tước lách bóng tung song luân mở góc, Lôi Nam lại vung «Cửu Tiết Đả Cẩu Bổng» quét ngang tạo thành thế hợp kích «Hành Đường Đồng Tâm». Cây trúc chín đốt ấy chính là di vật lão đà chủ trao lại trước khi vào ngục, được Thợ Bảy nẹp thêm vòng đồng giữ khớp; cầm nó bên cạnh Trần Phong và Quán Chủ, Lôi Nam biết lời thề bảo vệ anh em cuối cùng đã có chỗ nương tựa.'
+        title: 'Hồi III · Quán Rồng Lửa, Trần Phong & Lời Thề Hành Đường Đồng Tâm',
+        subtitle: 'Trần Phong · Mai Tước · Chặng đường Đại Việt',
+        text: 'Ngày gặp Trần Phong tại Quán Rồng Lửa — gã thanh niên kỳ lạ ăn nói thực tế, sẵn sàng lao tay không dùng thế võ MMA kỳ dị chắn trước mũi đao Vạn Lợi để cứu dân thường — Lôi Nam chợt thấy lại ngọn lửa chính khí mà anh tưởng đã tắt lịm từ đêm Ải Chi Lăng. Khi kề vai cùng Trần Phong và Mai Tước phá vòng vây Hà Lập rồi lần theo dấu sổ tô Đỗ Mậu tới tận Kinh Thành Thăng Long và Ải Chi Lăng, Lôi Nam trở thành người anh cả trầm tĩnh của cả đội. Mỗi khi Mai Tước lách bóng tung song đoản đao mở góc, Lôi Nam lập tức bước lên tung thế kiếm nặng trĩu sương gió hợp thành tuyệt kỹ «Hành Đường Đồng Tâm» — vừa trả nợ máu cho tiểu đội năm xưa, vừa giữ trọn lời thề bảo vệ mảnh đất Đại Việt tới cùng.'
       }
     ]
   },
@@ -150,19 +150,19 @@ export const COMPANION_LORE_PART1 = {
     hometown: 'Chợ Gạo Phố Hiến · Hưng Yên',
     chapters: [
       {
-        title: 'Hồi I · Cô Bé Nhảy Mái Nhà Chợ Gạo Phố Hiến',
-        subtitle: 'Xuất xứ Phố Hiến',
-        text: 'Mai Tước mồ côi cha mẹ từ nhỏ, lớn lên giữa đám trẻ lang thang quanh bến chợ Gạo Phố Hiến, sống nhờ mấy ổ bánh nguội và những buổi múa lân kiếm xu lẻ. Nhờ thân thủ nhanh như chim sẻ, cô bé được một nữ tiền bối Cái Bang đi ngang thương tình nhận làm đệ tử, dạy khinh công và phép phóng hỏa luân. Năm mười bảy tuổi, băng cướp sông cấu kết quan lại đốt sạch dãy nhà trọ nơi đám trẻ trú ngụ, Mai Tước cõng mấy đứa nhỏ gửi vào chùa rồi một mình lên Thăng Long tìm manh mối.'
+        title: 'Hồi I · Chim Sẻ Áo Đỏ Trên Mái Ngói Phố Hiến',
+        subtitle: 'Xuất xứ Bến Chợ Gạo Phố Hiến',
+        text: 'Mai Tước mất cha mẹ trong trận vỡ đê năm lên sáu, lớn lên giữa đám trẻ bụi đời quanh bến chợ Gạo Phố Hiến, sống qua ngày nhờ những ổ bánh nguội và những buổi lượn lờ trên mái ngói nghe ngóng tin thương thuyền. Nhờ thân thủ nhanh nhẹn như chim sẻ và đôi mắt tinh tường không bỏ sót một ánh nhìn gian trá nào, cô bé được một nữ tiền bối ẩn danh của Cái Bang nhận làm đồ đệ, truyền cho bộ khinh công lướt nóc nhà và cặp song đoản đao sắc lạnh. Năm mười bảy tuổi, băng cướp sông nhận bạc từ thương hội Vạn Lợi phóng hỏa đốt sạch dãy nhà trọ ven bến để cướp đất dựng kho bí mật; Mai Tước liều mình cõng từng đứa trẻ gửi vào chùa rồi khoác chiếc áo đỏ thẫm, đeo bầu rượu ngang hông một mình ngược lên Thăng Long truy tìm kẻ chủ mưu.'
       },
       {
-        title: 'Hồi II · Lưới Tơ Giật Dây Của Trịnh Nghiêm',
+        title: 'Hồi II · Bẫy Tơ Thép Của Trịnh Nghiêm & Mối Duyên Quán Rồng Lửa',
         subtitle: 'Biến cố tại Ngõ Trúc Thăng Long',
-        text: 'Khi Mai Tước lần ra kẻ đứng sau vụ đốt bến chợ là thương hội Vạn Lợi của Trịnh Nghiêm, nàng liều lĩnh đột nhập phủ họ Trịnh ban đêm và sập bẫy tơ thép chăng kín sân. Nếu không nhờ Quán Chủ Quán Rồng Lửa kịp ném pháo khói kéo nàng thoát ra, có lẽ Mai Tước đã bỏ mạng dưới mũi đao hộ vệ. Vết tơ cứa ngang cổ chân tuy đã lành nhưng khiến nàng luôn cảnh giác cao độ với những lời mời ngọt ngào, hễ thấy mùi gian trá là rút vũ khí ngay.'
+        text: 'Lần theo con dấu vận chuyển từ bến Phố Hiến lên Thăng Long, Mai Tước phát hiện kẻ giật dây đứng sau vụ đốt bến chợ chính là Trịnh Nghiêm — bộ não của mạng lưới Vạn Lợi đang bí mật tuồn quân khí cho quân Bắc Triều. Nóng lòng báo thù, nàng liều lĩnh đột nhập hậu viện phủ họ Trịnh giữa đêm không trăng và sập bẫy tơ thép chăng kín sân. Đúng lúc hàng chục mũi đao hộ vệ ập tới, Quán Chủ Quán Rồng Lửa kịp ném pháo khói cắt lưới cứu nàng thoát thân. Vết tơ thép cứa ngang cổ chân đã lành nhưng để lại cho Mai Tước tính khí sắc sảo, miệng luôn châm chọc để giấu nỗi lo cho đồng đội, hễ ngửi thấy mùi lừa lọc là cặp song đoản đao đã nằm gọn trong tay.'
       },
       {
-        title: 'Hồi III · Xích Luyện Song Luân & Lời Hứa Quán Rồng Lửa',
+        title: 'Hồi III · Song Đoản Đao Khóa Hậu & Ngọn Lửa Bên Trần Phong',
         subtitle: 'Trần Phong · Lôi Nam · Bản Mệnh',
-        text: 'Ở bên Trần Phong — gã thanh niên kỳ lạ luôn chịu nghe nàng cằn nhằn mà không bao giờ bỏ rơi đồng đội — Mai Tước dần gỡ bỏ lớp vỏ gai góc. Nàng cùng Lôi Nam trở thành cặp bài trùng khét tiếng với chiêu «Hành Đường Đồng Tâm», người mở đường kẻ khóa hậu. Cặp «Xích Luyện Song Luân» mà sư phụ để lại, nay được Bá Tư giúp tôi thêm tinh thiết đỏ rực, xoay lên như đôi cánh phượng lửa bảo vệ những mái nhà bình yên mà nàng từng đánh mất.'
+        text: 'Ở Quán Rồng Lửa, Mai Tước gặp Trần Phong — người đàn ông xa lạ chẳng màng danh lợi giang hồ, chịu nghe nàng cằn nhằn đủ điều nhưng trước mọi hiểm nguy đều đứng ra gánh vác đến cùng. Nàng cùng người kiếm khách trung niên trầm lặng Lôi Nam trở thành cặp bài trùng khét tiếng khắp Đại Việt với chiêu «Hành Đường Đồng Tâm»: Mai Tước phóng người áp sát xé toạc hậu tuyến địch bằng song đoản đao lóe ánh đỏ, còn Lôi Nam giữ vững chính diện khóa chết đường lui. Cặp song đao cùng bầu rượu cũ theo nàng từ Phố Hiến tới Thăng Long, Sông Hồng rồi Đỉnh Tây Bắc không còn chỉ để trả thù riêng, mà để giữ cho những mái nhà bình yên không bao giờ phải chìm trong lửa đạn một lần nữa.'
       }
     ]
   },

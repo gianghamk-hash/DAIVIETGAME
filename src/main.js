@@ -68,7 +68,7 @@ import {
   ELEMENTAL_TOWERS, isElementalTowerOpen, buildElemTowerBattlePack,
 } from './data/expandedActivities.js';
 
-const APP_VERSION = '2.33.1';
+const APP_VERSION = '2.33.2';
 const SAVE_KEY = 'daivietgame_save_v1';
 const CINEMATIC_EP_IDS = new Set(['D01H01', 'D01H04', 'D01H06', 'D01H10', 'D01H12', 'D01H14', 'D01H17', 'D01H19', 'D06H18', 'D10H19', 'D15H19', 'D20H19', 'D23H14', 'D28H08']);
 
@@ -2175,6 +2175,23 @@ function openDrawer(tab) {
       sub.className = 'card-row';
       sub.innerHTML = `<div class="card-visual-lead"><img src="${UI_ICONS.roster}" class="card-thumb-ic" alt="" /><div><h3>Đồng Hành (${save.recruited.length})</h3><div class="stat-chip-row">${statChip(UI_ICONS.sword, `Ra trận: ${save.battleSquad.length + 2}/6`)}</div></div></div>`;
       drawerBody.appendChild(sub);
+
+      const kvAff = getPairAffinity(save, 'hero', 'kha_van');
+      const kvTier = getAffinityTier(kvAff);
+      const kvRow = document.createElement('div');
+      kvRow.className = 'card-row';
+      kvRow.style.borderColor = 'rgba(244,201,107,0.45)';
+      kvRow.innerHTML = `<div class="card-visual-lead"><img src="./assets/images/portraits/kha_van.webp" alt="Kha Vân" class="card-thumb-portrait" /><div><h3>Kha Vân · Đồng Hành Cốt Lõi</h3><p>Hỗ Trợ · Hữu hảo: <strong style="color:${kvTier.color};">${kvAff}/100 (${kvTier.label})</strong></p></div></div>`;
+      const kvBtns = document.createElement('div');
+      kvBtns.style.cssText = 'display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;';
+      const kvStoryBtn = document.createElement('button');
+      kvStoryBtn.type = 'button';
+      kvStoryBtn.className = 'jump-btn cinematic';
+      kvStoryBtn.textContent = 'Truyện';
+      kvStoryBtn.addEventListener('click', () => openCompanionStoryView('kha_van'));
+      kvBtns.appendChild(kvStoryBtn);
+      kvRow.appendChild(kvBtns);
+      drawerBody.appendChild(kvRow);
 
       for (const cid of save.recruited) {
         if (cid === 'kha_van') continue;

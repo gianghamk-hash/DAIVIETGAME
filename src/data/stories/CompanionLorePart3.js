@@ -86,19 +86,19 @@ export const COMPANION_LORE_PART3 = {
     hometown: 'Phố Hàng Thiếc · Thăng Long',
     chapters: [
       {
-        title: 'Hồi I · Bậc Thầy Cơ Quan Ẩn Mình Giữa Phố Hàng Thiếc',
+        title: 'Hồi I · Nữ Cơ Quan Sư Ẩn Mình Giữa Phố Hàng Thiếc',
         subtitle: 'Xuất xứ Thăng Long',
-        text: 'Yên Vũ Thiên Cơ vốn là chủ một tiệm đồng hồ nước và khóa đồng nhỏ nằm cuối phố Hàng Thiếc, Thăng Long. Ít ai biết ông chính là truyền nhân đời thứ bảy của nhánh Thiên Cơ thuộc Đường Môn, kẻ có thể chế tạo chim gỗ truyền tin và hộp cơ quan trăm biến chỉ bằng vài mảnh đồng thau. Khi con trai ông bị bọn mật thám kho Vạn Lợi bắt cóc để ép ông chế tạo chiến xa công thành cho quân Cao Lệ, ông khóa cửa tiệm, ôm hộp cơ quan bước ra ánh sáng.'
+        text: 'Yên Vũ Thiên Cơ vốn là nữ chủ nhân sắc sảo của một tiệm đồng hồ nước và khóa đồng nhỏ nằm cuối phố Hàng Thiếc, Thăng Long. Ít ai ngờ người phụ nữ luôn đeo chiếc kính cơ quan một mắt ấy lại là truyền nhân đời thứ bảy của nhánh Thiên Cơ thuộc Đường Môn, kẻ có thể chế tạo chim gỗ truyền tin, nỏ liên châu và hộp cơ quan trăm biến chỉ từ vài mảnh đồng thau. Khi em trai nàng bị mật thám kho Vạn Lợi bắt cóc để ép nàng thiết kế chiến xa công thành cho đại quân Bắc Triều của tướng Cao Lệ, nàng lặng lẽ khóa cửa tiệm, khoác bộ chiến bào tím thêu vàng Đường Môn, nâng cây nỏ liên châu bước ra ánh sáng.'
       },
       {
         title: 'Hồi II · Đêm Phá Hủy Bản Vẽ Chiến Xa Của Cao Lệ',
         subtitle: 'Biến cố tại Xưởng Quân Giới Ngoại Thành',
-        text: 'Bị giam lỏng trong xưởng quân giới bí mật của Trịnh Nghiêm, Yên Vũ Thiên Cơ giả vờ hợp tác nhưng lén cài lỗi lệch trục vào mọi bản vẽ chiến xa, rồi nhân đêm mưa bão kích hoạt cơ quan khói cứu con trai thoát ra ngoài. Trong cuộc hỗn chiến, ông bị mảnh thép bắn trúng đầu gối phải khiến từ đó đi đứng chậm hơn người thường, nhưng đổi lại đã làm chậm kế hoạch công thành của Cao Lệ suốt hai tháng trời.'
+        text: 'Bị giam lỏng trong xưởng quân giới bí mật của Trịnh Nghiêm ở ngoại thành Thăng Long, Yên Vũ Thiên Cơ giữ vẻ ngoài điềm tĩnh giả vờ hợp tác nhưng bí mật cài sai số lệch trục vào toàn bộ bản vẽ chiến xa, rồi nhân đêm mưa bão kích hoạt cơ quan khói mù phá khóa cứu em trai thoát ra ngoài. Trong cuộc truy đuổi nghẹt thở dưới mưa, nàng bị mảnh thép bắn sượt qua bả vai nhưng vẫn kịp đốt sạch kho bản vẽ gốc, làm đình trệ kế hoạch công thành của Cao Lệ suốt hai tháng trời.'
       },
       {
         title: 'Hồi III · Yên Vũ Phong Trần & Bách Biến Cơ Quan Hộp',
         subtitle: 'Trần Phong · Phong Trần Lãng Khách · Bản Mệnh',
-        text: 'Nhờ Trần Phong và Kha Vân đưa con trai ông về nơi an toàn dưới sự chăm sóc của Quán Chủ, Yên Vũ Thiên Cơ toàn tâm đem trí tuệ cơ quan phục vụ nghĩa quân. Ông kết hợp cực kỳ ăn ý với Phong Trần Lãng Khách — người chuyên áp sát xé toạc đội hình địch theo từng nhịp mở hộp cơ quan trong chiêu «Yên Vũ Phong Trần». Chiếc «Yên Vũ Bách Biến Cơ Quan Hộp» chứa ba mươi sáu chốt khóa đồng tinh xảo nay trở thành khắc tinh của chính những cỗ chiến xa quân thù.'
+        text: 'Nhờ Trần Phong và Kha Vân kịp thời hộ tống em trai nàng về nơi an toàn dưới sự che chở của Quán Chủ Quán Rồng Lửa, Yên Vũ Thiên Cơ toàn tâm đem trí tuệ cơ quan Đường Môn phục vụ nghĩa quân Đại Việt. Nàng phối hợp cực kỳ ăn ý với Phong Trần Lãng Khách — người chuyên áp sát xé toạc đội hình địch theo từng nhịp bắn nỏ liên châu của nàng trong chiêu «Yên Vũ Phong Trần». Chiếc «Yên Vũ Bách Biến Cơ Quan Hộp» chứa ba mươi sáu chốt khóa đồng tinh xảo nay trở thành khắc tinh của chính những cỗ chiến xa quân thù.'
       }
     ]
   },
@@ -206,19 +206,19 @@ export const COMPANION_LORE_PART3 = {
     hometown: 'Rừng Trúc Ba Bể · Bắc Kạn',
     chapters: [
       {
-        title: 'Hồi I · Cô Bé Thổi Sáo Gọi Chim Bên Hồ Ba Bể',
+        title: 'Hồi I · Cậu Thiếu Niên Thổi Sáo Gọi Chim Bên Hồ Ba Bể',
         subtitle: 'Xuất xứ Bắc Kạn',
-        text: 'Tiểu Sáo lớn lên trên nhà sàn ven hồ Ba Bể, cha là thợ làm sáo trúc nổi tiếng còn mẹ hát then khắp vùng núi rừng Đông Bắc. Từ nhỏ nàng đã biết dùng tiếng sáo trúc bắt chước tiếng chim rừng để báo tin cho người đi săn tránh thú dữ, sau tình cờ học được phép dùng sóng âm dẫn hướng ám tiêu của Đường Môn. Khi toán lính tuần tra biên giới kéo vào bản vơ vét lương thực khiến cha nàng bị đánh thương nặng, nàng giắt cây sáo trúc bên hông xuôi về miền xuôi tìm người giúp đỡ.'
+        text: 'Tiểu Sáo lớn lên trên căn nhà sàn ven hồ Ba Bể, cha là nghệ nhân làm sáo trúc có tiếng còn mẹ hát then khắp vùng núi rừng Đông Bắc. Từ nhỏ cậu thiếu niên hoạt bát ấy đã biết dùng ống sáo tre đeo trước ngực bắt chước tiếng chim rừng để báo tin cho thợ săn tránh thú dữ, về sau tình cờ được một tiền bối Đường Môn truyền cho phép dùng sóng âm dẫn hướng ám tiêu. Khi toán lính tuần tra biên giới câu kết với thương đội gian thương kéo vào bản vơ vét lương thực khiến cha cậu bị đánh trọng thương, Tiểu Sáo đeo gùi đồ, giắt ống sáo trúc trước ngực xuôi về miền xuôi tìm người giúp đỡ.'
       },
       {
         title: 'Hồi II · Khúc Sáo Báo Động Cứu Cả Đoàn Trinh Sát',
         subtitle: 'Biến cố tại Rừng Cấm Lạng Sơn',
-        text: 'Trên đường xuống Thăng Long, Tiểu Sáo tình cờ thấy một nhóm trinh sát nghĩa quân sắp lọt vào ổ phục kích của mật thám Trịnh Nghiêm trong rừng rậm. Nàng leo tít lên ngọn cây cao thổi vang khúc sáo giả tiếng chim ưng báo động giúp họ kịp đổi hướng, nhưng lại bị bọn mật thám phát hiện bắn rụng cành cây khiến nàng ngã trật cổ chân phải lẩn trốn suốt hai ngày. Chính Tín Còi Đưa Thư là người đã lần theo dấu lá bẻ tìm thấy và cõng nàng về doanh trại.'
+        text: 'Trên đường xuống Thăng Long, Tiểu Sáo tình cờ thấy một nhóm trinh sát nghĩa quân sắp lọt vào ổ phục kích của mật thám Trịnh Nghiêm giữa rừng rậm Lạng Sơn. Cậu nhanh trí trèo tít lên ngọn cây cao thổi vang khúc sáo giả tiếng chim ưng báo động giúp họ kịp đổi hướng, nhưng bị bọn mật thám phát hiện bắn gãy cành cây khiến cậu ngã trật cổ chân phải lẩn trốn suốt hai ngày trong khe suối. Chính Tín Còi Đưa Thư là người đã lần theo dấu lá bẻ tìm thấy và cõng cậu về doanh trại.'
       },
       {
         title: 'Hồi III · Tiêu Còi Truy Ảnh & Trúc Thanh Lệ Phong Sáo',
         subtitle: 'Trần Phong · Tín Còi Đưa Thư · Bản Mệnh',
-        text: 'Từ ngày được Trần Phong đón vào đội, Tiểu Sáo và Tín Còi Đưa Thư trở thành đôi tai và đôi mắt nhạy bén nhất của nghĩa quân với chiêu «Tiêu Còi Truy Ảnh». Cây «Trúc Thanh Lệ Phong Sáo» do cha nàng vót từ ống trúc già ven hồ Ba Bể nay được Đường Thập Nhị gắn thêm nòng đồng giấu ám khí bên trong — vừa có thể tấu khúc nhạc quê hương làm dịu lòng anh em, vừa phóng gió lạnh đánh gục kẻ thù từ trăm bước.'
+        text: 'Từ ngày được Trần Phong đón vào đội ngũ, Tiểu Sáo và Tín Còi Đưa Thư trở thành đôi tai và đôi mắt nhạy bén nhất của nghĩa quân với chiêu «Tiêu Còi Truy Ảnh». Ống «Trúc Thanh Lệ Phong Sáo» do cha cậu vót từ trúc già ven hồ Ba Bể nay được Đường Thập Nhị gắn thêm nòng đồng giấu ám khí bên trong — vừa có thể tấu khúc nhạc núi rừng làm dịu lòng anh em bên lửa trại, vừa phóng luồng gió lạnh đánh gục kẻ thù từ trăm bước.'
       }
     ]
   },

@@ -85,6 +85,7 @@ const RULES = {
 const BOSS_SKIN_RULE_ALIAS = Object.freeze({
   boss_examiner: 'dao_tinh',
   boss_captain: 'doi_truong',
+  ha_lap: 'doi_truong',
   boss_river: 'do_mau',
   boss_marshal: 'cao_le',
   mech_automaton: 'son_quan',
@@ -95,6 +96,7 @@ export function resolveBossRuleId(id) {
 const ruleFor=(id,canon)=>{const rid=resolveBossRuleId(id);return canon==='dai-viet'&&rid==='doc_le'?{...RULES[rid],name:'Chiến Lệnh Khóa Tuyến'}:RULES[rid];};
 export const PHASE2_DIALOGUES = Object.freeze({
   doi_truong: 'Đội hình giữ chặt! Toàn quân dốc sức đè bẹp chúng!',
+  ha_lap: 'Hôm nay không có đám đông che chở — nộp cái bật lửa ma hỏa ra đây!',
   doc_le: 'Khóa chặt trận tuyến! Không để một tên nào lọt qua khe đá này!',
   do_mau: 'Dám động vào sổ tô của ta? Nộp mạng lại đây!',
   trinh_nghiem: 'Kịch hay mới chỉ bắt đầu thôi — nếm thử Hắc Phiến của ta đi!',
@@ -111,6 +113,7 @@ export const PHASE2_DIALOGUES = Object.freeze({
 });
 const PHASE2_NAMES = {
   doi_truong: 'Hiệu Lệnh Toàn Quân',
+  ha_lap: 'Bổng Pháp Vạn Lợi',
   do_mau: 'Thu Tô Khắc Nghiệt',
   trinh_nghiem: 'Hắc phiến quét sân',
   huyet_sat: 'Huyết Sát Cuồng Nộ',
