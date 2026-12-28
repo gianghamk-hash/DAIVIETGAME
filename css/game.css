@@ -1817,3 +1817,262 @@ html, body, #app {
 .hud-bottom.dock-collapsed .dock-toggle-btn svg {
   transform: rotate(180deg);
 }
+
+
+/* === v2.29.0: VISUAL-FIRST RASTER ICON & EQUIPMENT ART SYSTEM === */
+.ui-ic-xs { width: 14px; height: 14px; object-fit: contain; vertical-align: middle; flex-shrink: 0; }
+.ui-ic-sm { width: 16px; height: 16px; object-fit: contain; vertical-align: middle; flex-shrink: 0; }
+.ui-ic    { width: 20px; height: 20px; object-fit: contain; vertical-align: middle; flex-shrink: 0; }
+.ui-ic-md { width: 26px; height: 26px; object-fit: contain; vertical-align: middle; flex-shrink: 0; }
+.ui-ic-lg { width: 38px; height: 38px; object-fit: contain; vertical-align: middle; flex-shrink: 0; }
+
+.silver-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.icon-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 10px;
+}
+.close-ic-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 8px;
+}
+.toggle-arrow { transition: transform 0.2s ease; }
+.toggle-arrow.down { transform: rotate(180deg); }
+.quest-tracker.collapsed .toggle-arrow { transform: rotate(180deg); }
+.hud-bottom.dock-collapsed .toggle-arrow.down { transform: rotate(0deg); }
+
+.dock-btn {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 6px 10px;
+  min-width: 68px;
+}
+.dock-ic {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.65));
+}
+.dock-btn span {
+  font-size: 10.5px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+/* Compact visual stat chips (replaces verbose text paragraphs) */
+.stat-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 4px;
+}
+.stat-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(255, 245, 224, 0.07);
+  border: 1px solid rgba(213, 162, 70, 0.28);
+  font-size: 11px;
+  font-weight: 700;
+  color: #f6e7c6;
+  white-space: nowrap;
+}
+.stat-chip img {
+  width: 13px !important;
+  height: 13px !important;
+  border: none !important;
+  border-radius: 0 !important;
+  object-fit: contain !important;
+}
+
+/* Visual Card Lead (icon/portrait + compact text) */
+.card-visual-lead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+.card-visual-lead > div { min-width: 0; }
+.card-thumb-ic {
+  width: 42px !important;
+  height: 42px !important;
+  border-radius: 10px !important;
+  object-fit: cover !important;
+  background: rgba(12, 9, 6, 0.85);
+  border: 1.5px solid rgba(213, 162, 70, 0.48) !important;
+  padding: 3px;
+  flex-shrink: 0;
+}
+.card-thumb-portrait {
+  width: 44px !important;
+  height: 44px !important;
+  border-radius: 10px !important;
+  object-fit: cover !important;
+  object-position: center top !important;
+  border: 1.5px solid rgba(213, 162, 70, 0.58) !important;
+  flex-shrink: 0;
+}
+
+/* Equipment Art Frame & Rarity Glow (Hành Trang) */
+.gear-icon-frame {
+  position: relative;
+  width: 50px;
+  height: 50px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 42%, rgba(44, 34, 22, 0.95), rgba(14, 10, 7, 0.98));
+  border: 2px solid rgba(148, 163, 184, 0.55);
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.gear-icon-frame.sm {
+  width: 44px;
+  height: 44px;
+}
+.gear-icon-frame img {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  border: none !important;
+  border-radius: 0 !important;
+  display: block;
+}
+.gear-enh-badge {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  padding: 1px 4px;
+  border-radius: 5px;
+  background: rgba(14, 10, 6, 0.88);
+  border: 1px solid rgba(251, 191, 36, 0.72);
+  color: #fde68a;
+  font-size: 9.5px;
+  font-weight: 900;
+  line-height: 1.1;
+}
+.gear-rarity-pill {
+  display: inline-block;
+  font-size: 9.5px;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 999px;
+  letter-spacing: 0.03em;
+  vertical-align: middle;
+  margin-left: 5px;
+}
+
+/* Upgraded 6-Slot Equipped Grid (Visual-First) */
+.equip-slot-card {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 8px;
+  transition: border-color 0.16s, background 0.16s, transform 0.12s;
+}
+.equip-slot-card.active-slot {
+  background: rgba(213, 162, 70, 0.16);
+  border-color: #fde68a;
+  box-shadow: 0 0 0 1px rgba(253, 230, 138, 0.28);
+}
+.equip-slot-card:active { transform: scale(0.98); }
+.equip-slot-meta { min-width: 0; flex: 1; }
+.equip-slot-meta strong {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 12px;
+}
+.equip-slot-meta span {
+  font-size: 10.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Sect selector chips with real passive art */
+.sect-btn-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 6px;
+}
+.sect-pick-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 6px 4px;
+  border-radius: 10px;
+  background: rgba(255, 248, 231, 0.05);
+  border: 1px solid rgba(213, 162, 70, 0.28);
+  color: #e6d5b8;
+  font-size: 10px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.sect-pick-btn img {
+  width: 30px !important;
+  height: 30px !important;
+  border-radius: 7px !important;
+  object-fit: cover !important;
+  border: 1px solid rgba(213, 162, 70, 0.45) !important;
+}
+.sect-pick-btn.active {
+  background: rgba(213, 162, 70, 0.24);
+  border-color: #fde68a;
+  color: #fff6df;
+}
+
+/* Visual Bầu Cua tiles & rolled dice */
+.baucua-face {
+  padding: 8px 6px;
+  gap: 4px;
+}
+.baucua-face img {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+  border-radius: 8px;
+  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.55));
+}
+.baucua-face strong { font-size: 12.5px; }
+.dice-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+}
+.dice-pill img {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+}
+
+/* Maze path buttons with real node art */
+.maze-path-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 6px !important;
+}
+.maze-path-btn img {
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+}

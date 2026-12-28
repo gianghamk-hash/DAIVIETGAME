@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#18130e" />
   <title>Đại Việt Kỳ Hiệp Truyện — 2D Top-Down RPG</title>
   <link rel="manifest" href="./manifest.webmanifest" />
-  <link rel="stylesheet" href="./css/game.css?v=2.28.0" />
+  <link rel="stylesheet" href="./css/game.css?v=2.29.0" />
 </head>
 <body>
   <div id="app">
@@ -24,21 +24,18 @@
           </div>
           <div class="hero-sub">
             <span class="zone-pill" id="hud-zone">Trường Quay Sườn Núi</span>
-            <span class="silver-pill" id="hud-silver">30 Bạc</span>
+            <span class="silver-pill" id="hud-silver"><img src="./assets/images/icons/coin.webp" class="ui-ic-xs" alt="" /><span id="hud-silver-val">30</span></span>
           </div>
         </div>
       </div>
       <div class="hud-actions">
-        <button type="button" class="icon-btn" id="btn-region-npcs" aria-label="Danh sách NPC trong vùng">NPC</button>
+        <button type="button" class="icon-btn icon-pill-btn" id="btn-region-npcs" aria-label="NPC"><img src="./assets/images/icons/roster.webp" class="ui-ic-sm" alt="" /><span>NPC</span></button>
         <div class="zoom-group" role="group" aria-label="Thu phóng bản đồ">
           <button type="button" class="zoom-step-btn" id="btn-zoom-out" aria-label="Thu nhỏ bản đồ">−</button>
           <button type="button" class="zoom-step-btn" id="btn-zoom-in" aria-label="Phóng to bản đồ">+</button>
         </div>
         <button type="button" class="icon-btn gear-btn" id="btn-system" aria-label="Hệ thống">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="12" cy="12" r="3"></circle>
-            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-          </svg>
+          <img src="./assets/images/icons/settings.webp" class="ui-ic" alt="Hệ thống" />
         </button>
       </div>
     </header>
@@ -48,9 +45,7 @@
       <div class="qt-header">
         <div class="qt-badge" id="qt-badge">CHƯƠNG 1 · HỒI 1</div>
         <button type="button" class="qt-toggle-btn" id="btn-toggle-quest" aria-label="Ẩn hoặc hiện nhiệm vụ">
-          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <polyline points="18 15 12 9 6 15"></polyline>
-          </svg>
+<img src="./assets/images/icons/up.webp" class="ui-ic-xs toggle-arrow" alt="" />
         </button>
       </div>
       <div class="qt-body" id="qt-body">
@@ -67,15 +62,13 @@
     <div class="hud-bottom" id="hud-bottom">
       <button type="button" class="interact-cta" id="interact-cta">Trò chuyện</button>
       <button type="button" class="dock-toggle-btn" id="btn-toggle-dock" aria-label="Ẩn hoặc hiện thanh công cụ">
-        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <polyline points="6 9 12 15 18 9"></polyline>
-        </svg>
+<img src="./assets/images/icons/up.webp" class="ui-ic-xs toggle-arrow down" alt="" />
       </button>
       <nav class="game-dock" id="game-dock" aria-label="Điều hướng game">
-        <button type="button" class="dock-btn active" data-tab="map">Thế Giới</button>
-        <button type="button" class="dock-btn" data-tab="party">Đội Hình</button>
-        <button type="button" class="dock-btn" data-tab="quests">Nhật Ký</button>
-        <button type="button" class="dock-btn" data-tab="bag">Hành Trang</button>
+        <button type="button" class="dock-btn active" data-tab="map"><img src="./assets/images/icons/flag.webp" class="dock-ic" alt="" /><span>Thế Giới</span></button>
+        <button type="button" class="dock-btn" data-tab="party"><img src="./assets/images/icons/roster.webp" class="dock-ic" alt="" /><span>Đội Hình</span></button>
+        <button type="button" class="dock-btn" data-tab="quests"><img src="./assets/images/icons/scroll.webp" class="dock-ic" alt="" /><span>Nhật Ký</span></button>
+        <button type="button" class="dock-btn" data-tab="bag"><img src="./assets/images/icons/bag.webp" class="dock-ic" alt="" /><span>Hành Trang</span></button>
       </nav>
     </div>
 
@@ -115,7 +108,7 @@
           </div>
           <button type="button" class="icon-btn" id="btn-prep-cancel">Quay lại</button>
         </div>
-        <p class="prep-tip">Chọn nhân vật rồi chạm ô trên bàn cờ 4×4 để xếp vị trí. <strong>2 cột phải</strong> là Tiền Tuyến (-12% sát thương nhận), <strong>2 cột trái</strong> là Hậu Phương (+10–12% Công).</p>
+        <p class="prep-tip">Chạm võ hiệp rồi chọn ô 4×4 · <strong>Phải</strong>: Tiền Tuyến (-12% ST) · <strong>Trái</strong>: Hậu Phương (+12% Công)</p>
         <div class="prep-section-label">Chọn võ hiệp &amp; Xếp trận (4 cột × 4 hàng)</div>
         <div class="formation-4x4-wrap" id="prep-grid"></div>
         <div class="prep-section-label">Địch thủ trước mặt</div>
@@ -203,13 +196,13 @@
       <div class="drawer-sheet">
         <div class="drawer-head">
           <h2 id="drawer-title">Đội Hình</h2>
-          <button type="button" class="icon-btn" id="drawer-close">Đóng</button>
+          <button type="button" class="icon-btn close-ic-btn" id="drawer-close" aria-label="Đóng"><img src="./assets/images/icons/close.webp" class="ui-ic" alt="Đóng" /></button>
         </div>
         <div class="drawer-body" id="drawer-body"></div>
       </div>
     </section>
   </div>
 
-  <script type="module" src="./src/main.js?v=2.28.0"></script>
+  <script type="module" src="./src/main.js?v=2.29.0"></script>
 </body>
 </html>

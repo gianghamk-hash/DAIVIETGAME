@@ -457,3 +457,146 @@ export function resolveStoryEnding(save) {
     lines: STORY_ENDINGS[key] || [],
   };
 }
+
+
+// === v2.29.0: VISUAL-FIRST GEAR, SIGNATURE & UI ICON RESOLVERS ===
+
+export const GEAR_RARITY_META = {
+  common:      { key: 'common',    label: 'Thường',     color: '#cbd5e1', border: 'rgba(148,163,184,0.55)', glow: 'rgba(148,163,184,0.16)' },
+  rare:        { key: 'rare',      label: 'Hiếm',       color: '#38bdf8', border: 'rgba(56,189,248,0.65)',  glow: 'rgba(56,189,248,0.20)' },
+  excellent:   { key: 'epic',      label: 'Tinh Xảo',   color: '#c084fc', border: 'rgba(192,132,252,0.72)', glow: 'rgba(192,132,252,0.22)' },
+  epic:        { key: 'epic',      label: 'Tinh Xảo',   color: '#c084fc', border: 'rgba(192,132,252,0.72)', glow: 'rgba(192,132,252,0.22)' },
+  exceptional: { key: 'legendary', label: 'Tuyệt Phẩm', color: '#fbbf24', border: 'rgba(251,191,36,0.82)',  glow: 'rgba(251,191,36,0.28)' },
+  legendary:   { key: 'legendary', label: 'Tuyệt Phẩm', color: '#fbbf24', border: 'rgba(251,191,36,0.82)',  glow: 'rgba(251,191,36,0.28)' },
+  mythic:      { key: 'legendary', label: 'Thần Phẩm',  color: '#f97316', border: 'rgba(249,115,22,0.85)',  glow: 'rgba(249,115,22,0.28)' },
+};
+
+export function getGearRarityMeta(rarity) {
+  return GEAR_RARITY_META[String(rarity || 'common').toLowerCase()] || GEAR_RARITY_META.common;
+}
+
+const CORE_GEAR_SETS = new Set(['phong_hanh', 'thiet_ve', 'thanh_tam', 'thien_loi', 'tam_anh']);
+const SECT_SET_TO_SIG = {
+  thieulam_set: 'ThieuLam',
+  vodang_set: 'VoDang',
+  caibang_set: 'CaiBang',
+  ngami_set: 'NgaMi',
+  duongmon_set: 'DuongMon',
+};
+const SECT_SET_TO_CORE = {
+  thieulam_set: 'thiet_ve',
+  vodang_set: 'thanh_tam',
+  caibang_set: 'thien_loi',
+  ngami_set: 'phong_hanh',
+  duongmon_set: 'tam_anh',
+};
+const EXTRA_GEAR_ICONS = {
+  starter_boots: './assets/images/gear/starter_boots.webp',
+  boots_thatson: './assets/images/gear/boots_thatson.webp',
+  boots_thanglong: './assets/images/gear/boots_thanglong.webp',
+  boots_huyetnguyet: './assets/images/gear/boots_huyetnguyet.webp',
+  relic_zippo: './assets/images/gear/relic_zippo.webp',
+  relic_ngocboi: './assets/images/v910/relic_lien_hoa_ngoc.webp',
+  relic_longan: './assets/images/v910/relic_loi_an.webp',
+};
+
+export function getGearIcon(itemOrId) {
+  const item = typeof itemOrId === 'string' ? GEAR_BY_ID[itemOrId] : itemOrId;
+  if (!item) return './assets/images/icons/bag.webp';
+  if (EXTRA_GEAR_ICONS[item.id]) return EXTRA_GEAR_ICONS[item.id];
+
+  const slot = item.slot || 'weapon';
+  const rRaw = String(item.rarity || 'common').toLowerCase();
+  const rFile = (rRaw === 'legendary' || rRaw === 'mythic' || rRaw === 'exceptional')
+    ? 'exceptional'
+    : (rRaw === 'epic' || rRaw === 'excellent')
+      ? 'excellent'
+      : (rRaw === 'rare' ? 'rare' : 'common');
+
+  if (CORE_GEAR_SETS.has(item.setId) && ['weapon', 'armor', 'helmet', 'accessory'].includes(slot)) {
+    return `./assets/images/gear/${item.setId}_${rFile}_${slot}.webp`;
+  }
+  if (SECT_SET_TO_SIG[item.setId]) {
+    if (slot === 'weapon') return `./assets/images/signatures/sig_${SECT_SET_TO_SIG[item.setId]}.webp`;
+    const coreSet = SECT_SET_TO_CORE[item.setId] || 'phong_hanh';
+    return `./assets/images/gear/${coreSet}_rare_${slot}.webp`;
+  }
+  if (['weapon', 'armor', 'helmet', 'accessory'].includes(slot)) {
+    return `./assets/images/gear/phong_hanh_common_${slot}.webp`;
+  }
+  return './assets/images/icons/bag.webp';
+}
+
+export function getSignatureIcon(ownerId) {
+  if (!ownerId) return './assets/images/icons/sword.webp';
+  if (ownerId === 'companion_61') return './assets/images/signatures/sig_VoDang.webp';
+  return `./assets/images/signatures/sig_${ownerId}.webp`;
+}
+
+export const UI_ICONS = {
+  bag: './assets/images/icons/bag.webp',
+  roster: './assets/images/icons/roster.webp',
+  scroll: './assets/images/icons/scroll.webp',
+  flag: './assets/images/icons/flag.webp',
+  settings: './assets/images/icons/settings.webp',
+  close: './assets/images/icons/close.webp',
+  coin: './assets/images/icons/coin.webp',
+  sword: './assets/images/icons/sword.webp',
+  shield: './assets/images/icons/shield.webp',
+  speed: './assets/images/icons/speed.webp',
+  focus: './assets/images/icons/focus.webp',
+  hammer: './assets/images/icons/hammer.webp',
+  tea: './assets/images/icons/tea.webp',
+  fish: './assets/images/icons/fish.webp',
+  trophy: './assets/images/icons/trophy.webp',
+  codex: './assets/images/icons/codex.webp',
+  check: './assets/images/icons/check.webp',
+  lock: './assets/images/icons/lock.webp',
+  saves: './assets/images/icons/saves.webp',
+  download: './assets/images/icons/download.webp',
+  upload: './assets/images/icons/upload.webp',
+  refresh: './assets/images/icons/refresh.webp',
+  star: './assets/images/icons/star.webp',
+  gift: './assets/images/icons/gift.webp',
+  camp: './assets/images/icons/camp.webp',
+  lotus: './assets/images/icons/lotus.webp',
+  up: './assets/images/icons/up.webp',
+  boss: './assets/images/v900/node_boss.webp',
+  ambush: './assets/images/v900/node_ambush.webp',
+  merchant: './assets/images/v900/node_merchant.webp',
+  spring: './assets/images/v900/node_spring.webp',
+  recruit: './assets/images/v900/node_recruit.webp',
+  chest: './assets/images/v900/supply_chest.webp',
+  silver: './assets/images/v900/loot_silver.webp',
+  xp: './assets/images/v900/loot_xp.webp',
+  wheel: './assets/images/v910/fortune_wheel_disc.webp',
+  elem: {
+    Kim: './assets/images/v910/elem_Kim.webp',
+    'Mộc': './assets/images/v910/elem_Moc.webp',
+    'Thủy': './assets/images/v910/elem_Thuy.webp',
+    'Hỏa': './assets/images/v910/elem_Hoa.webp',
+    'Thổ': './assets/images/v910/elem_Tho.webp',
+  },
+  sectPassive: {
+    ThieuLam: './assets/images/v910/passive_ThieuLam.webp',
+    VoDang: './assets/images/v910/passive_VoDang.webp',
+    CaiBang: './assets/images/v910/passive_CaiBang.webp',
+    NgaMi: './assets/images/v910/passive_NgaMi.webp',
+    DuongMon: './assets/images/v910/passive_DuongMon.webp',
+  },
+  baucua: {
+    bau: './assets/images/v910/baucua_bau.webp',
+    cua: './assets/images/v910/baucua_cua.webp',
+    tom: './assets/images/v910/baucua_tom.webp',
+    ca: './assets/images/v910/baucua_ca.webp',
+    ga: './assets/images/v910/baucua_ga.webp',
+    nai: './assets/images/v910/baucua_nai.webp',
+  },
+  tower: [
+    './assets/images/v900/tower_kim.webp',
+    './assets/images/v900/tower_moc.webp',
+    './assets/images/v900/tower_thuy.webp',
+    './assets/images/v900/tower_hoa.webp',
+    './assets/images/v900/tower_tho.webp',
+  ],
+};

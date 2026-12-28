@@ -12,7 +12,7 @@ import { DAI_VIET_CAST_BY_ID } from './DaiVietCast.js';
  * - Sổ Án & Đồ Giám Giang Hồ (Thầy Đồ Vũ Bình / Huyền Cơ Tử)
  */
 import { COMPANIONS } from './CompanionsData.js';
-import { ALL_GEAR, EQUIP_SLOTS } from './rpgSystems.js';
+import { ALL_GEAR, EQUIP_SLOTS, getGearIcon } from './rpgSystems.js';
 
 export const REGION_UNLOCK_CHAPTER = {
   inn: 1,
@@ -101,11 +101,11 @@ export function spinGacha(save, count = 1) {
       const pick = unownedGear[Math.floor(Math.random() * unownedGear.length)];
       save.ownedGear.push(pick.id);
       const sl = EQUIP_SLOTS.find((s) => s.key === pick.slot)?.label || pick.slot;
-      results.push({ type: 'gear', title: pick.name, sub: `Trang bị ô ${sl} · Đã cất vào Hành Trang`, rare: pick.rarity === 'epic' || pick.rarity === 'legendary' });
+      results.push({ type: 'gear', gearId: pick.id, portrait: getGearIcon(pick), title: pick.name, sub: `Ô ${sl} · Hành Trang`, rare: ['epic', 'excellent', 'legendary', 'exceptional'].includes(pick.rarity) });
     } else {
       const silver = 20 + Math.floor(Math.random() * 35);
       const xp = 30 + Math.floor(Math.random() * 45);
-      results.push({ type: 'supply', title: `+${silver} Bạc · +${xp} Kinh nghiệm`, sub: 'Quà Rối Nước Chú Tễu', silver, xp, rare: false });
+      results.push({ type: 'supply', portrait: './assets/images/v900/supply_chest.webp', title: `+${silver} Bạc · +${xp} KN`, sub: 'Rương Rối Nước', silver, xp, rare: false });
     }
   }
   return { results, totalSpins: spins };
