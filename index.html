@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#18130e" />
   <title>Đại Việt Kỳ Hiệp Truyện — 2D Top-Down RPG</title>
   <link rel="manifest" href="./manifest.webmanifest" />
-  <link rel="stylesheet" href="./css/game.css?v=2.34.1" />
+  <link rel="stylesheet" href="./css/game.css?v=2.35.0" />
 </head>
 <body>
   <div id="app">
@@ -25,10 +25,13 @@
           <div class="hero-sub">
             <span class="zone-pill" id="hud-zone">Trường Quay Sườn Núi</span>
             <span class="silver-pill" id="hud-silver"><img src="./assets/images/icons/coin.webp" class="ui-ic-xs" alt="" /><span id="hud-silver-val">30</span></span>
+            <span class="power-pill" id="hud-power">LC 120</span>
           </div>
+          <div class="hero-exp-track" aria-label="Tiến độ kinh nghiệm"><div class="hero-exp-fill" id="hud-exp-fill"></div></div>
         </div>
       </div>
       <div class="hud-actions">
+        <button type="button" class="icon-btn icon-pill-btn hud-act-btn" id="btn-quick-activities" aria-label="Hoạt Động &amp; Vòng Quay"><img src="./assets/images/icons/scroll.webp" class="ui-ic-sm" alt="" /><span>HĐ</span></button>
         <button type="button" class="icon-btn icon-pill-btn" id="btn-region-npcs" aria-label="NPC"><img src="./assets/images/icons/roster.webp" class="ui-ic-sm" alt="" /><span>NPC</span></button>
         <div class="zoom-group" role="group" aria-label="Thu phóng bản đồ">
           <button type="button" class="zoom-step-btn" id="btn-zoom-out" aria-label="Thu nhỏ bản đồ">−</button>
@@ -85,12 +88,16 @@
               <span class="dlg-speaker" id="dlg-speaker">Người kể</span>
               <span class="dlg-counter" id="dlg-counter">1 / 4</span>
             </div>
+            <div class="dlg-role" id="dlg-role" hidden></div>
             <p class="dlg-text" id="dlg-text"></p>
           </div>
         </div>
         <div class="dlg-choices" id="dlg-choices" hidden></div>
         <div class="dlg-footer">
-          <button type="button" class="dlg-btn subtle" id="dlg-skip">Bỏ qua</button>
+          <div class="dlg-footer-left">
+            <button type="button" class="dlg-btn subtle" id="dlg-skip">Bỏ qua</button>
+            <button type="button" class="dlg-btn subtle dlg-font-btn" id="dlg-font" title="Đổi cỡ chữ">A+</button>
+          </div>
           <div class="dlg-footer-right">
             <button type="button" class="dlg-btn subtle" id="dlg-prev">Trước</button>
             <button type="button" class="dlg-btn primary" id="dlg-next">Tiếp theo</button>
@@ -217,6 +224,6 @@
     </section>
   </div>
 
-  <script type="module" src="./src/main.js?v=2.34.1"></script>
+  <script type="module" src="./src/main.js?v=2.35.0"></script>
 </body>
 </html>

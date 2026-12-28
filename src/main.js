@@ -72,7 +72,7 @@ import {
   ELEMENTAL_TOWERS, isElementalTowerOpen, buildElemTowerBattlePack,
 } from './data/expandedActivities.js';
 
-const APP_VERSION = '2.34.1';
+const APP_VERSION = '2.35.0';
 const SAVE_KEY = 'daivietgame_save_v1';
 const CINEMATIC_EP_IDS = new Set(['D01H01', 'D01H04', 'D01H06', 'D01H10', 'D01H12', 'D01H14', 'D01H17', 'D01H19', 'D06H18', 'D10H19', 'D15H19', 'D20H19', 'D23H14', 'D28H08']);
 
@@ -254,6 +254,49 @@ function portraitForEnemySprite(sprite) {
   if (sp === 'son_tac') return './assets/images/enemies/faction_son_tac.webp';
   if (sp === 'ngu_vien') return './assets/images/enemies/faction_ngu_vien.webp';
   return './assets/images/enemies/faction_van_loi.webp';
+}
+
+const CAST_ROLE_LOWER = new Map();
+for (const c of DAI_VIET_CAST) {
+  if (c?.name && c?.role) {
+    CAST_ROLE_LOWER.set(c.name.trim().normalize('NFC').toLowerCase(), String(c.role).trim());
+  }
+}
+
+function roleForSpeaker(speaker) {
+  const raw = String(speaker || '').trim().normalize('NFC');
+  const s = raw.toLowerCase();
+  if (!raw || ['người kể', 'trước đó', 'hậu truyện', 'ký ức', 'hệ thống', 'dẫn chuyện'].includes(s)) return '';
+  if (raw === 'Bạn' || s.includes('trần phong')) {
+    const sectName = save?.skills?.hasChosenSect && SECT_SCHOOLS?.[save.skills.sect]?.name
+      ? ` · ${SECT_SCHOOLS[save.skills.sect].name}`
+      : '';
+    return `Nhân vật chính · Cấp ${save?.level || 1}${sectName}`;
+  }
+  const clip = (txt) => {
+    const t = String(txt || '').replace(/\s+/g, ' ').trim();
+    return t.length > 68 ? t.slice(0, 65).trimEnd() + '…' : t;
+  };
+  if (DAI_VIET_CAST_BY_NAME[raw]?.role) return clip(DAI_VIET_CAST_BY_NAME[raw].role);
+  if (CAST_ROLE_LOWER.has(s)) return clip(CAST_ROLE_LOWER.get(s));
+  const baseRaw = raw.split(/\s*[·(—-]\s*/)[0].trim();
+  if (baseRaw && baseRaw !== raw) {
+    if (DAI_VIET_CAST_BY_NAME[baseRaw]?.role) return clip(DAI_VIET_CAST_BY_NAME[baseRaw].role);
+    if (CAST_ROLE_LOWER.has(baseRaw.toLowerCase())) return clip(CAST_ROLE_LOWER.get(baseRaw.toLowerCase()));
+  }
+  const comp = COMPANIONS.find(
+    (c) => c.name === raw || c.legacyName === raw || (baseRaw.length >= 3 && c.name === baseRaw)
+  );
+  if (comp) {
+    const parts = [comp.sect, comp.role].filter(Boolean);
+    if (parts.length) return clip(parts.join(' · '));
+  }
+  const npc = findNPC(raw) || (baseRaw !== raw ? findNPC(baseRaw) : null);
+  if (npc?.role) return clip(npc.role);
+  if (s.includes('bóng áo đỏ')) return 'Nhân vật bí ẩn sau bức bình phong';
+  if (s.includes('sát thủ') || s.includes('hắc ảnh')) return 'Thích khách Hắc Ảnh';
+  if (s.includes('huyết sát')) return 'Huyết Sát Giáo';
+  return '';
 }
 
 function normalizeFormation(raw) {
@@ -470,6 +513,8 @@ const appRoot = el('app');
 const hudLv = el('hud-lv');
 const hudZone = el('hud-zone');
 const hudSilver = el('hud-silver-val') || el('hud-silver');
+const hudPower = el('hud-power');
+const hudExpFill = el('hud-exp-fill');
 const qtBadge = el('qt-badge');
 const qtTitle = el('qt-title');
 const qtHint = el('qt-hint');
@@ -480,8 +525,10 @@ const gameToast = el('game-toast');
 const dlgOverlay = el('dialogue-overlay');
 const dlgPortrait = el('dlg-portrait');
 const dlgSpeaker = el('dlg-speaker');
+const dlgRole = el('dlg-role');
 const dlgCounter = el('dlg-counter');
 const dlgText = el('dlg-text');
+const dlgFontBtn = el('dlg-font');
 const dlgChoices = el('dlg-choices');
 const dlgPrev = el('dlg-prev');
 const dlgNext = el('dlg-next');
@@ -580,6 +627,15 @@ function syncHud() {
   if (shImg && prog.skillBar?.ultimate?.icon) shImg.src = prog.skillBar.ultimate.icon;
   if (shTitle && prog.skillBar?.ultimate?.name) shTitle.textContent = prog.skillBar.ultimate.name;
   hudSilver.textContent = `${save.silver}`;
+  const xpNeed = Math.max(100, (save.level || 1) * 120);
+  const xpPct = Math.max(0, Math.min(100, Math.round(((save.xp || 0) / xpNeed) * 100)));
+  if (hudExpFill) hudExpFill.style.width = `${xpPct}%`;
+  if (hudPower) {
+    const heroPower = Math.round((prog.stats?.atk || 30) * 3.2 + (prog.stats?.maxHp || 180) * 0.45 + (save.forgeLv || 0) * 18);
+    const squadCnt = 1 + (save.battleSquad?.length || 0);
+    const squadPower = squadCnt * Math.round(45 + (save.level || 1) * 16);
+    hudPower.textContent = `LC ${(heroPower + squadPower).toLocaleString('vi-VN')}`;
+  }
   const heroAvatarImg = document.querySelector('#btn-open-hero .hero-avatar');
   const heroApp = currentHeroAppearance();
   if (heroAvatarImg && heroApp?.portraitUrl) heroAvatarImg.src = heroApp.portraitUrl;
@@ -1403,6 +1459,11 @@ function renderDialogue() {
   const [spk, txt] = lines[idx] || ['Người kể', ''];
   dlgPortrait.src = portraitForSpeaker(spk);
   dlgSpeaker.textContent = spk;
+  if (dlgRole) {
+    const rTxt = roleForSpeaker(spk);
+    dlgRole.textContent = rTxt;
+    dlgRole.hidden = !rTxt;
+  }
   dlgCounter.textContent = `${idx + 1} / ${lines.length}`;
   dlgText.textContent = txt;
   dlgPrev.disabled = idx === 0;
@@ -1485,6 +1546,41 @@ dlgNext.addEventListener('click', () => {
 });
 dlgSkip.addEventListener('click', finishDialogue);
 
+const DLG_FONT_MODES = [
+  { cls: '', label: 'A+' },
+  { cls: 'font-md', label: 'A++' },
+  { cls: 'font-lg', label: 'A-' },
+];
+let dlgFontIdx = Number(localStorage.getItem('dvg_dlg_font') || 0) % DLG_FONT_MODES.length;
+function applyDlgFont() {
+  if (!dlgText) return;
+  dlgText.classList.remove('font-md', 'font-lg');
+  const m = DLG_FONT_MODES[dlgFontIdx] || DLG_FONT_MODES[0];
+  if (m.cls) dlgText.classList.add(m.cls);
+  if (dlgFontBtn) dlgFontBtn.textContent = m.label;
+}
+applyDlgFont();
+if (dlgFontBtn) {
+  dlgFontBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    dlgFontIdx = (dlgFontIdx + 1) % DLG_FONT_MODES.length;
+    try { localStorage.setItem('dvg_dlg_font', String(dlgFontIdx)); } catch {}
+    applyDlgFont();
+  });
+}
+const dlgTopEl = document.querySelector('#dialogue-overlay .dlg-top');
+if (dlgTopEl) {
+  dlgTopEl.addEventListener('click', () => {
+    if (!activeDialogue || !dlgChoices.hidden) return;
+    if (activeDialogue.idx < activeDialogue.lines.length - 1) {
+      activeDialogue.idx++;
+      renderDialogue();
+    } else {
+      finishDialogue();
+    }
+  });
+}
+
 // === PREP & BATTLE CONTROLS ===
 el('btn-prep-cancel').addEventListener('click', closeBattlePrep);
 el('btn-prep-start').addEventListener('click', () => {
@@ -1566,6 +1662,8 @@ el('btn-zoom-out').addEventListener('click', () => {
 });
 el('btn-system').addEventListener('click', () => openDrawer('save'));
 el('btn-region-npcs').addEventListener('click', () => openDrawer('region_npcs'));
+const btnQuickAct = el('btn-quick-activities');
+if (btnQuickAct) btnQuickAct.addEventListener('click', () => openDrawer('activities'));
 
 el('btn-toggle-quest').addEventListener('click', (e) => {
   e.stopPropagation();
@@ -1636,6 +1734,7 @@ function openCompanionStoryView(cid) {
   const dvName = comp ? companionDisplayName(comp) : getCharacterProfile(cid).name;
   drawerTitle.textContent = `Truyện Riêng · ${dvName}`;
   drawerBody.replaceChildren();
+  drawerBody.classList.toggle('wide-grid', ['bag', 'party', 'activities', 'region_npcs'].includes(tab));
 
   const backRow = document.createElement('div');
   backRow.className = 'card-row';
@@ -2103,6 +2202,34 @@ function openDrawer(tab) {
         aRow.appendChild(aBtn);
         drawerBody.appendChild(aRow);
       }
+    }
+  } else if (tab === 'activities') {
+    drawerTitle.textContent = 'Hoạt Động Giang Hồ & Vòng Quay';
+    const items = [
+      { title: 'Vòng Quay Nhân Vật & Trang Bị', sub: 'Quay 51 đồng hành & 111 trang bị chuẩn game gốc (có bảo hiểm)', tab: 'gacha', btn: 'Vào Quay', primary: true },
+      { title: 'Lò Rèn & Hành Trang', sub: 'Cường hóa trang bị rơi từ Boss và phó bản', tab: 'bag', btn: 'Mở Lò Rèn' },
+      { title: 'Lửa Trại & Trận Pháp', sub: 'Nấu ăn tăng chỉ số và nâng cấp Trận Pháp đội hình', tab: 'camp', btn: 'Vào Lửa Trại' },
+      { title: 'Lôi Đài Luận Võ', sub: 'Thách đấu cao thủ, tích điểm hạng & nhận Bạc', tab: 'arena', btn: 'Vào Lôi Đài' },
+      { title: 'Tháp 100 Tầng', sub: 'Leo tháp nhận thưởng mốc tầng và trang bị hiếm', tab: 'tower', btn: 'Leo Tháp' },
+      { title: 'Ngũ Hành Các', sub: 'Khiêu chiến 5 tháp Kim · Mộc · Thủy · Hỏa · Thổ', tab: 'elem_tower', btn: 'Vào Các' },
+      { title: 'Áp Tiêu Đường Dài', sub: 'Hộ tống tiêu xa nhận Bạc lớn & rơi trang bị', tab: 'escort', btn: 'Nhận Tiêu' },
+      { title: 'Đài Boss Tuần', sub: 'Khiêu chiến đại cao thủ giang hồ rơi đồ quý', tab: 'weekly_boss', btn: 'Khiêu Chiến' },
+      { title: 'Mê Cung Mật Khố', sub: 'Thám hiểm mê cung tìm rương kho báu', tab: 'maze', btn: 'Vào Mê Cung' },
+      { title: 'Bảng Truy Nã & Ủy Thác', sub: 'Nhận lệnh truy nã và việc vặt dân làng', tab: 'bounties', btn: 'Xem Bảng' },
+      { title: 'Bầu Cua Dân Gian', sub: 'Thử vận may cùng Quán Chủ Quán Rượu', tab: 'baucua', btn: 'Chơi Ngay' },
+      { title: 'Câu Cá Sông Hồng', sub: 'Câu cá lấy nguyên liệu nấu ăn tăng buff trận', tab: 'fishing', btn: 'Đi Câu' },
+    ];
+    for (const it of items) {
+      const row = document.createElement('div');
+      row.className = 'card-row';
+      row.innerHTML = `<div style="flex:1;min-width:0;"><h3 style="font-size:13.5px;color:#fae5b8;">${it.title}</h3><p style="font-size:11.5px;color:#cbbba0;margin-top:2px;">${it.sub}</p></div>`;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = it.primary ? 'jump-btn cinematic' : 'jump-btn';
+      btn.textContent = it.btn;
+      btn.addEventListener('click', () => openDrawer(it.tab));
+      row.appendChild(btn);
+      drawerBody.appendChild(row);
     }
   } else if (tab === 'region_npcs') {
     const sc = overworld.getActiveScene();

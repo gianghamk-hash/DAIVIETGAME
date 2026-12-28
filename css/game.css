@@ -269,9 +269,9 @@ html, body, #app {
 .game-dock {
   pointer-events: auto;
   width: 100%;
-  max-width: 480px;
+  max-width: 540px;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 4px;
   background: var(--glass-strong);
   border: 1px solid var(--border);
@@ -282,12 +282,17 @@ html, body, #app {
 }
 
 .dock-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
   background: transparent;
   color: #d9cbb2;
   border: 1px solid transparent;
   border-radius: 11px;
-  padding: 9px 2px;
-  font-size: 11.5px;
+  padding: 6px 2px;
+  font-size: 10.5px;
   font-weight: 700;
   cursor: pointer;
   white-space: nowrap;
@@ -415,66 +420,7 @@ html, body, #app {
   border: 1.5px solid #63140f;
 }
 
-/* === SEAMLESS BATTLE OVERLAY === */
-.battle-overlay {
-  position: absolute;
-  inset: 0;
-  z-index: 30;
-  background: rgba(12, 9, 7, 0.92);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 10px;
-}
-.battle-overlay[hidden] { display: none !important; }
-
-.battle-card {
-  width: 100%;
-  max-width: 680px;
-  background: linear-gradient(180deg, #241b14 0%, #16100c 100%);
-  border: 2px solid var(--gold);
-  border-radius: 16px;
-  overflow: hidden;
-  box-shadow: 0 20px 55px rgba(0, 0, 0, 0.72);
-}
-
-.battle-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 9px 12px;
-  background: rgba(0, 0, 0, 0.35);
-  border-bottom: 1px solid rgba(213, 162, 70, 0.3);
-}
-.battle-title { font-size: 13.5px; font-weight: 800; color: #f8e2b2; }
-.battle-head-btns { display: flex; gap: 6px; }
-
-.battle-stage {
-  position: relative;
-  width: 100%;
-  max-height: 48vh;
-  background: #1b140f;
-}
-#battle-canvas { width: 100%; height: 100%; display: block; }
-
-.battle-ticker {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 8px 12px;
-  font-size: 12px;
-  color: #eae0cc;
-  background: rgba(0, 0, 0, 0.34);
-}
-.battle-round { color: var(--gold-bright); font-weight: 800; white-space: nowrap; }
-
-.battle-skills {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  padding: 10px;
-}
+/* === BATTLE SKILL CARD STYLES (layout unified below) === */
 .skill-card {
   display: flex;
   align-items: center;
@@ -529,18 +475,7 @@ html, body, #app {
 }
 
 
-.battle-result {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 11px 12px;
-  background: #231911;
-  border-top: 1px solid var(--gold);
-}
-.battle-result[hidden] { display: none !important; }
-.battle-result-msg { font-size: 13px; font-weight: 700; color: #fae4b5; }
-.battle-result-btns { display: flex; gap: 8px; }
+
 
 /* === IN-GAME DRAWER MODAL === */
 .drawer-backdrop {
@@ -2388,4 +2323,90 @@ html, body, #app {
   font-size: 11px;
   color: #efe2c4;
   line-height: 1.35;
+}
+
+
+/* === v2.35.0 UI/UX POLISH === */
+.power-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #ffe39e;
+  background: rgba(213, 162, 70, 0.16);
+  border: 1px solid rgba(213, 162, 70, 0.36);
+  white-space: nowrap;
+}
+.hero-exp-track {
+  width: 100%;
+  height: 3.5px;
+  margin-top: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.11);
+  overflow: hidden;
+}
+.hero-exp-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #d89d2f 0%, #ffe08a 100%);
+  transition: width 0.28s ease;
+}
+.hud-act-btn {
+  border-color: rgba(244, 201, 107, 0.55) !important;
+  background: linear-gradient(180deg, rgba(76, 52, 22, 0.88) 0%, rgba(36, 25, 13, 0.92) 100%) !important;
+  color: #ffe7ad !important;
+}
+.dlg-top {
+  cursor: pointer;
+}
+.dlg-role {
+  font-size: 11px;
+  font-weight: 700;
+  color: #d8be88;
+  letter-spacing: 0.01em;
+  margin: 1px 0 4px;
+  line-height: 1.25;
+}
+.dlg-role[hidden] { display: none !important; }
+.dlg-footer-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.dlg-font-btn {
+  min-width: 38px;
+  padding-left: 8px;
+  padding-right: 8px;
+  font-weight: 800;
+}
+.dlg-text.font-md { font-size: 15.5px; line-height: 1.56; }
+.dlg-text.font-lg { font-size: 17.5px; line-height: 1.62; }
+
+/* Desktop wide-screen drawer layout */
+@media (min-width: 820px) {
+  .drawer-backdrop {
+    align-items: center;
+    padding: 20px;
+  }
+  .drawer-sheet {
+    max-width: 780px;
+    max-height: 84dvh;
+  }
+  .drawer-body.wide-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    align-content: start;
+  }
+  .drawer-body.wide-grid > .card-row.full-span,
+  .drawer-body.wide-grid > .section-header,
+  .drawer-body.wide-grid > .subtab-bar,
+  .drawer-body.wide-grid > .hero-banner-card,
+  .drawer-body.wide-grid > .gacha-stage-card {
+    grid-column: 1 / -1;
+  }
 }

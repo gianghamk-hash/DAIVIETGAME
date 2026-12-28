@@ -1406,21 +1406,38 @@ export class OverworldEngine {
     }
     ctx.restore();
 
-    if (name && alpha > 0.35) {
+    let finalNy = y - targetH - z - 8;
+    const isSubtleAmbient = Boolean(opts.isAmbient && !speaking);
+    if (name && alpha > 0.35 && !opts.hideLabel) {
       ctx.save();
-      ctx.globalAlpha = alpha;
-      ctx.font = '700 11.5px Inter, system-ui, sans-serif';
+      ctx.globalAlpha = isSubtleAmbient ? alpha * 0.82 : alpha;
+      ctx.font = isSubtleAmbient ? '600 10px Inter, system-ui, sans-serif' : '700 11px Inter, system-ui, sans-serif';
       const tw = ctx.measureText(name).width;
-      const ny = y - targetH - z - 8;
-      ctx.fillStyle = 'rgba(20, 14, 10, 0.86)';
+      const pillW = tw + (isSubtleAmbient ? 12 : 14);
+      const pillH = isSubtleAmbient ? 16 : 19;
+      let ny = finalNy;
+      if (Array.isArray(this._frameLabelRects)) {
+        for (let step = 0; step < 3; step++) {
+          const rx = x - pillW / 2 - 2;
+          const ry = ny - pillH / 2 - 2;
+          const rw = pillW + 4;
+          const rh = pillH + 4;
+          const hit = this._frameLabelRects.some((r) => rx < r.x + r.w && rx + rw > r.x && ry < r.y + r.h && ry + rh > r.y);
+          if (!hit) break;
+          ny -= (pillH + 3);
+        }
+        this._frameLabelRects.push({ x: x - pillW / 2, y: ny - pillH / 2, w: pillW, h: pillH });
+      }
+      finalNy = ny;
+      ctx.fillStyle = isSubtleAmbient ? 'rgba(20, 14, 10, 0.68)' : 'rgba(20, 14, 10, 0.86)';
       ctx.beginPath();
-      if (ctx.roundRect) ctx.roundRect(x - tw / 2 - 7, ny - 10, tw + 14, 19, 9);
-      else ctx.rect(x - tw / 2 - 7, ny - 10, tw + 14, 19);
+      if (ctx.roundRect) ctx.roundRect(x - pillW / 2, ny - pillH / 2, pillW, pillH, 8);
+      else ctx.rect(x - pillW / 2, ny - pillH / 2, pillW, pillH);
       ctx.fill();
-      ctx.strokeStyle = activityBadge ? badgeColor : (speaking ? '#7bf0d4' : isPlayer ? '#f4c96b' : (isEnemy || marker === 'battle' ? '#e65a4f' : 'rgba(244, 201, 107, 0.48)'));
+      ctx.strokeStyle = activityBadge ? badgeColor : (speaking ? '#7bf0d4' : isPlayer ? '#f4c96b' : (isEnemy || marker === 'battle' ? '#e65a4f' : (isSubtleAmbient ? 'rgba(213, 162, 70, 0.25)' : 'rgba(244, 201, 107, 0.48)')));
       ctx.lineWidth = speaking || activityBadge ? 1.4 : 1;
       ctx.stroke();
-      ctx.fillStyle = speaking ? '#c2fff0' : isPlayer ? '#ffe59c' : (isEnemy || marker === 'battle' ? '#ffd0ca' : '#f8f0df');
+      ctx.fillStyle = speaking ? '#c2fff0' : isPlayer ? '#ffe59c' : (isEnemy || marker === 'battle' ? '#ffd0ca' : (isSubtleAmbient ? '#ddd2be' : '#f8f0df'));
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(name, x, ny);
@@ -1428,7 +1445,7 @@ export class OverworldEngine {
     }
 
     if (activityBadge && alpha > 0.4) {
-      const floatY = y - targetH - z - 30 + Math.sin(now * 0.005 + x) * 2.6;
+      const floatY = finalNy - 21 + Math.sin(now * 0.005 + x) * 2.4;
       ctx.save();
       ctx.font = '800 9.5px Inter, system-ui, sans-serif';
       const bw = Math.max(52, ctx.measureText(activityBadge).width + 14);
@@ -1880,7 +1897,7 @@ export class OverworldEngine {
 
       // Pill sign above portal
       ctx.globalAlpha = 1;
-      const label = locked ? `Ch.${reqCh} · ${pt.label}` : `↳ ${pt.label}`;
+      const label = locked ? `Ch.${reqCh} · ${pt.label}` : `» ${pt.label}`;
       ctx.font = '700 10px system-ui, sans-serif';
       const tw = Math.max(76, ctx.measureText(label).width + 18);
       const py = pt.y - 18 - (locked ? 0 : pulse * 2.5);
@@ -2019,19 +2036,25 @@ export class OverworldEngine {
         }),
       }));
 
+    this._frameLabelRects = [];
     const ambientRenderItems = !this.director.isCutsceneActive()
-      ? this.ambientNpcs.map((a) => ({
-        y: a.y,
-        draw: () => this.drawChibiActor(a.x, a.y, {
-          spriteKey: a.sprite,
-          name: a.name,
-          scale: a.scale || 0.92,
-          facingX: a.facingX || 1,
-          walkPhase: a.walkPhase || 0,
-          speaking: a.barkLife > 0,
-          now,
-        }),
-      }))
+      ? this.ambientNpcs.map((a) => {
+        const nearPlayer = Math.hypot(a.x - this.player.x, a.y - this.player.y) < 145;
+        return {
+          y: a.y,
+          draw: () => this.drawChibiActor(a.x, a.y, {
+            spriteKey: a.sprite,
+            name: a.name,
+            scale: a.scale || 0.92,
+            facingX: a.facingX || 1,
+            walkPhase: a.walkPhase || 0,
+            speaking: a.barkLife > 0,
+            isAmbient: true,
+            hideLabel: !(nearPlayer || a.barkLife > 0),
+            now,
+          }),
+        };
+      })
       : [];
 
     const renderList = [
@@ -2041,6 +2064,7 @@ export class OverworldEngine {
         const activeLine = this.banter.active && this.banter.active.gap <= 0
           ? this.banter.active.lines[this.banter.active.lineIdx]
           : null;
+        const isSpeaking = Boolean(activeLine && activeLine.speakerId === f.id);
         return {
           y: f.y,
           draw: () => this.drawChibiActor(f.x, f.y, {
@@ -2049,7 +2073,8 @@ export class OverworldEngine {
             scale: 0.88,
             facingX: f.facingX || 1,
             walkPhase: f.walkPhase || 0,
-            speaking: Boolean(activeLine && activeLine.speakerId === f.id),
+            speaking: isSpeaking,
+            hideLabel: !isSpeaking,
             now,
           }),
         };
