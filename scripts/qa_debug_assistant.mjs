@@ -20,6 +20,7 @@ import { runUiLayoutAndJitterAudit } from './qa_ui_layout_auditor.mjs';
 import { runBalanceAndEconomyAudit } from './qa_balance_auditor.mjs';
 import { runNarrativeContinuityAudit } from './qa_narrative_auditor.mjs';
 import { CHAPTER_DIRECTORS, TRILOGY_CHIEF_DIRECTORS, runStudioDirectingPipeline } from '../src/engine/directors/StudioHierarchyDirector.js';
+import { MAI_TUOC_PHONG_BANTER_100, TRIO_STORY_BANTER, STORY_COMPANIONS_BANTER } from '../src/data/MaiTuocPhongBanter100.js';
 import { COMPANION_GIFTS, buildFollowerGreeting, giftCompanion, getCompanionMemoryOverview, buildCampfireDialogue, getSceneCampfire } from '../src/engine/directors/CompanionSoulDirector.js';
 import { ALL_EPISODES } from '../src/data/storyAdapter.js';
 import { COMPANIONS } from '../src/data/CompanionsData.js';
@@ -872,6 +873,42 @@ const SUB_TO_PARENT = {
     fail('STUDIO_GOVERNANCE', `Expected ${TRILOGY_CHIEF_DIRECTORS.length} Trilogy Chief Directors, got ${tcdSet.size}`);
   }
 
+  // Director-General Charter Enforcement (User Mandatory Standards):
+  // 1) Banter depth: >=100 Mai Tuoc-Phong, >=24 Main Trio, >=16 Story Companion
+  if ((MAI_TUOC_PHONG_BANTER_100?.length || 0) < 100) {
+    fail('STUDIO_GOVERNANCE', `MAI_TUOC_PHONG_BANTER_100 has ${MAI_TUOC_PHONG_BANTER_100?.length || 0} (< 100 required)`);
+  }
+  if ((TRIO_STORY_BANTER?.length || 0) < 24) {
+    fail('STUDIO_GOVERNANCE', `TRIO_STORY_BANTER has ${TRIO_STORY_BANTER?.length || 0} (< 24 required)`);
+  }
+  if ((STORY_COMPANIONS_BANTER?.length || 0) < 16) {
+    fail('STUDIO_GOVERNANCE', `STORY_COMPANIONS_BANTER has ${STORY_COMPANIONS_BANTER?.length || 0} (< 16 required)`);
+  }
+  // 2) Story-only overworld followers (never save.battleSquad in overworld)
+  const mainJsTxt = fs.readFileSync(path.join(ROOT, 'src/main.js'), 'utf-8');
+  if (!mainJsTxt.includes('resolveStoryOverworldFollowers')) {
+    fail('STUDIO_GOVERNANCE', 'src/main.js missing resolveStoryOverworldFollowers (story-only overworld followers rule)');
+  }
+  if (!mainJsTxt.includes('isCrossRegionJump')) {
+    fail('STUDIO_GOVERNANCE', 'src/main.js missing isCrossRegionJump seamless cross-region transition rule');
+  }
+  // 3) AFK Arena Hero Roster & Showcase UI present
+  if (!fs.existsSync(path.join(ROOT, 'src/ui/RosterAfkView.js'))) {
+    fail('STUDIO_GOVERNANCE', 'src/ui/RosterAfkView.js missing (AFK Arena roster & showcase standard)');
+  }
+  // 4) Android 3-button bottom nav safe-area clearance in css/game.css
+  const cssTxt = fs.readFileSync(path.join(ROOT, 'css/game.css'), 'utf-8');
+  if (!cssTxt.includes('safe-area-inset-bottom')) {
+    fail('STUDIO_GOVERNANCE', 'css/game.css missing safe-area-inset-bottom Android navigation clearance');
+  }
+  // 5) Charter document exists
+  if (!fs.existsSync(path.join(ROOT, 'scripts/DIRECTOR_GENERAL_CHARTER.md'))) {
+    fail('STUDIO_GOVERNANCE', 'scripts/DIRECTOR_GENERAL_CHARTER.md missing');
+  }
+
+  stats.maiTuocPhongBanters = MAI_TUOC_PHONG_BANTER_100?.length || 0;
+  stats.mainTrioBanters = TRIO_STORY_BANTER?.length || 0;
+  stats.storyCompanionBanters = STORY_COMPANIONS_BANTER?.length || 0;
   stats.episodeAssistantDirectors = eadSet.size;
   stats.chapterDirectors = cdSet.size;
   stats.trilogyChiefDirectors = tcdSet.size;
