@@ -964,6 +964,32 @@ const SUB_TO_PARENT = {
       }
     }
   }
+  // 8) v2.48.1 Scene-vs-Dialogue/Narration Fidelity Gate (Director-General permanent check)
+  let sceneDialogueMismatches = 0;
+  for (const ep of ALL_EPISODES) {
+    const sid = resolveEpisodeSceneId(ep);
+    const titleObj = `${ep.title || ''} ${ep.objective || ''}`.toLowerCase();
+    const leadNarr = (Array.isArray(ep.lines) && ep.lines[0] && String(ep.lines[0][0] || '').toLowerCase().includes('người kể'))
+      ? String(ep.lines[0][1] || '').toLowerCase()
+      : '';
+    const full = `${titleObj} ${leadNarr}`;
+    if (/nóc mái|mái nhà/i.test(titleObj) && sid === 'region3_prison') {
+      sceneDialogueMismatches++;
+      fail('STUDIO_GOVERNANCE', `${ep.id} rooftop/street scene staged inside region3_prison!`);
+    }
+    if (/phòng giam|ngục tối|đại lao|nhân chứng bị giam|người phu bị giam/i.test(full) && !/nóc mái|mái nhà|gia nhập/i.test(titleObj) && sid !== 'region3_prison') {
+      sceneDialogueMismatches++;
+      fail('STUDIO_GOVERNANCE', `${ep.id} prison/captive scene staged on ${sid} instead of region3_prison!`);
+    }
+    if (/chiến thuyền|khoang thuyền|mũi thuyền|cầu gỗ|bến thuyền|luồng lạch dưới nước|nhổ neo/i.test(full) && !/mật khố|đường hầm|mật thất|phòng giam|quán rồng lửa/i.test(titleObj)) {
+      if (sid !== 'region3_dock' && (sid === 'region3_vault' || sid === 'region3_prison' || (ep.chapter <= 10 && sid === 'region3') || ep.id === 'D23H11' || ep.id === 'D27H03')) {
+        sceneDialogueMismatches++;
+        fail('STUDIO_GOVERNANCE', `${ep.id} river/boat/bridge scene staged on ${sid} instead of region3_dock!`);
+      }
+    }
+  }
+  stats.sceneDialogueMismatches = sceneDialogueMismatches;
+
   stats.doubleDotTypos = doubleDotTypos;
   stats.pronounReversals = pronounReversals;
 

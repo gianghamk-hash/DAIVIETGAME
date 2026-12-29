@@ -142,7 +142,11 @@ export function resolveEpisodeSceneId(ep) {
   const loc = String(ep.location || '').toLowerCase();
   const title = String(ep.title || '').toLowerCase();
   const obj = String(ep.objective || '').toLowerCase();
+  const leadNarr = (Array.isArray(ep.lines) && ep.lines[0] && String(ep.lines[0][0] || '').toLowerCase().includes('người kể'))
+    ? String(ep.lines[0][1] || '').toLowerCase()
+    : '';
   const titleObj = `${title} ${obj}`;
+  const sceneCue = `${title} ${obj} ${leadNarr}`;
   const combined = `${loc} ${title} ${obj}`;
 
   // 1) Explicit Lò Rèn Thợ Bảy episodes -> forge (Vùng 1)
@@ -157,6 +161,11 @@ export function resolveEpisodeSceneId(ep) {
     (ep.id === 'D02H19' || ep.id === 'D04H18' || ep.id === 'D08H01' || ep.id === 'D08H02' || ep.id === 'D09H16' || ep.id === 'D23H04' || ep.id === 'D24H05' || ep.id === 'D25H08' || ep.id === 'D28H09')
   ) {
     return 'inn';
+  }
+
+  // 2b) Explicit river-dock epilogue / reunion scene (e.g. D23H11 bên bến thuyền sông Hồng)
+  if (ep.id === 'D23H11' || (/bến thuyền/.test(title) && ch >= 23)) {
+    return 'region3_dock';
   }
 
   // Sub-map beat rotation helper: changes sub-map every 2-3 episodes when no hard location keyword locks it
@@ -178,26 +187,34 @@ export function resolveEpisodeSceneId(ep) {
   };
 
   const refineRegion3 = () => {
+    // 1) Outdoor rooftop / street chase MUST NOT be trapped inside prison by generic 'vu oan' location text
+    if (/nóc mái|mái nhà/i.test(title) || ep.id === 'D05H08' || ep.id === 'D05H10') {
+      return 'region3_dock';
+    }
+    // 2) Prison / jail / captive rescue scenes (checked against title, objective & opening narration)
     if (
-      ep.id === 'D05H13' ||
-      /phòng giam|đại lao|nhà giam|bị giam cầm|giải cứu.*giam|thẩm vấn|vu oan|ngục tối/i.test(combined)
+      ep.id === 'D05H13' || ep.id === 'D08H09' || ep.id === 'D09H04' ||
+      /phòng giam|đại lao|nhà giam|bị giam cầm|bị giam|giải cứu.*giam|thẩm vấn|ngục tối|song sắt/i.test(sceneCue)
     ) {
       return 'region3_prison';
     }
+    // 3) River, dock, boat, bridge, water-channel scenes (checked against title, objective & opening narration)
     if (
-      /mật các|kho đông|phủ kiểm sát|phòng kín|huyết án|lục thư|sổ sách|án thư|nhà kho|kho ẩn|kho vạn lợi|mật khố|phòng chờ/i.test(titleObj) ||
-      ep.id === 'D05H05' || ep.id === 'D05H06' || ep.id === 'D05H07'
-    ) {
-      return 'region3_vault';
-    }
-    if (
-      /bến sông|chương dương|bến cảng|bến thuyền|mái nhà|phố cổ|ngõ nhỏ|phá vòng vây|rút lui|thuyền|đoàn thuyền/i.test(titleObj) ||
-      ep.id === 'D05H08' || ep.id === 'D05H10'
+      /bến sông|chương dương|bến cảng|bến thuyền|cầu gỗ|chiến thuyền|khoang thuyền|mũi thuyền|đoàn thuyền|nhổ neo|xuôi dòng sông hồng|cập bến|bảo vệ bến|luồng lạch dưới nước|trên mặt sông|rẽ sóng.*sông hồng/i.test(sceneCue) ||
+      /phố cổ|ngõ nhỏ|phá vòng vây|rút lui|thuyền/i.test(titleObj)
     ) {
       return 'region3_dock';
     }
-    if (/đại hội|chợ|thương cảng|quảng trường|phố lớn|lôi đài|hành quân|thử sức|gia nhập/i.test(titleObj)) {
+    // 4) Tavern / street / market / tournament square scenes must not fall into underground vault
+    if (/tửu lâu|đại hội|chợ|thương cảng|quảng trường|phố lớn|lôi đài|hành quân|thử sức|gia nhập/i.test(titleObj)) {
       return 'region3';
+    }
+    // 5) Underground vault, secret tunnel, archive & hidden warehouse scenes
+    if (
+      /mật các|kho đông|phủ kiểm sát|phòng kín|huyết án|lục thư|sổ sách|án thư|nhà kho|kho ẩn|kho vạn lợi|mật khố|đường hầm|mật thất|phòng chờ/i.test(titleObj) ||
+      ep.id === 'D05H05' || ep.id === 'D05H06' || ep.id === 'D05H07'
+    ) {
+      return 'region3_vault';
     }
     return ['region3', 'region3_vault', 'region3_dock'][beat3];
   };
