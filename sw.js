@@ -1,7 +1,7 @@
-/* DAIVIETGAME v2.40.0 — Clean Full-Screen 2D Top-Down RPG Service Worker
+/* DAIVIETGAME v2.40.1 — Clean Full-Screen 2D Top-Down RPG Service Worker
  * Dual-cache: SHELL_CACHE (Network-First) + MEDIA_CACHE (Cache-First for WebP/SVG)
  */
-const SHELL_CACHE = 'daivietgame-rpg-shell-v2.40.0';
+const SHELL_CACHE = 'daivietgame-rpg-shell-v2.40.1';
 const MEDIA_CACHE = 'daivietgame-rpg-media-v9';
 const ACTIVE = new Set([SHELL_CACHE, MEDIA_CACHE]);
 
@@ -10,6 +10,11 @@ const CORE_SHELL = [
   './index.html',
   './css/game.css',
   './manifest.webmanifest',
+  './assets/icons/favicon-32.png',
+  './assets/icons/apple-touch-icon.png',
+  './assets/icons/icon-192.png',
+  './assets/icons/icon-512.png',
+  './assets/icons/icon-maskable-512.png',
   './src/combat/AIBehavior.js',
   './src/combat/BattleIntent.js',
   './src/combat/BattleRules6.js',

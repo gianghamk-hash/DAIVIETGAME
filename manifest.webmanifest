@@ -1,9 +1,32 @@
 {
-  "name": "Đại Việt Kỳ Hiệp Truyện — Top-Down RPG",
+  "id": "./",
+  "name": "Đại Việt Kỳ Hiệp Truyện — 2D Top-Down RPG",
   "short_name": "Đại Việt RPG",
+  "description": "Game nhập vai võ hiệp Đại Việt 2D Top-Down với 28 chương, 21 bản đồ và 61 đồng hành.",
   "start_url": "./index.html",
+  "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#14100c",
-  "theme_color": "#1a140f"
+  "theme_color": "#18130e",
+  "icons": [
+    {
+      "src": "./assets/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./assets/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./assets/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
 }

@@ -721,6 +721,13 @@ const SUB_TO_PARENT = {
     if (!idxHtml.includes(`id="${reqId}"`)) fail('UI_V240', `index.html missing #${reqId}`);
   }
 
+  // Verify Chrome PWA installability (manifest icons 192 & 512 + sw.js fetch listener)
+  const mf = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.webmanifest'), 'utf-8'));
+  const has192 = (mf.icons || []).some((ic) => ic.sizes === '192x192' && fs.existsSync(path.join(ROOT, ic.src.replace(/^\.\//, ''))));
+  const has512 = (mf.icons || []).some((ic) => ic.sizes === '512x512' && fs.existsSync(path.join(ROOT, ic.src.replace(/^\.\//, ''))));
+  if (!has192 || !has512) fail('PWA_INSTALL', 'manifest.webmanifest missing valid 192x192 or 512x512 icon file!');
+  const swText = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf-8');
+  if (!/addEventListener\s*\(\s*['"]fetch['"]/.test(swText)) fail('PWA_INSTALL', 'sw.js missing fetch listener required for Chrome PWA install!');
   stats.milestonesVerified = memOk;
   stats.campfireLines = cfLines.length;
 }

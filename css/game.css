@@ -2533,3 +2533,26 @@ body.clean-hud-mode .campfire-float-btn {
   border-color: rgba(52, 211, 153, 0.65);
   background: rgba(19, 41, 34, 0.55);
 }
+
+.clean-hud-float-btn {
+  position: fixed;
+  top: calc(max(12px, env(safe-area-inset-top)) + 64px);
+  right: 12px;
+  z-index: 42;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(235, 196, 118, 0.55);
+  background: rgba(24, 18, 13, 0.84);
+  color: #f5e6c8;
+  font-size: 11px;
+  font-weight: 700;
+  backdrop-filter: blur(5px);
+  cursor: pointer;
+}
+body.clean-hud-mode .clean-hud-float-btn {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+.submap-return-btn {
+  top: calc(max(12px, env(safe-area-inset-top)) + 98px);
+}
