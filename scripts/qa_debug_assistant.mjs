@@ -55,7 +55,7 @@ function warn(suite, msg) {
 const SUB_TO_PARENT = {
   forge: 'inn', arena: 'inn', bamboo: 'inn', east_pass: 'inn', filmset: 'inn',
   region2_hall: 'region2', region2_mountain: 'region2',
-  region3_vault: 'region3', region3_dock: 'region3',
+  region3_vault: 'region3', region3_dock: 'region3', region3_prison: 'region3',
   region4_haivan: 'region4', region4_bacgiang: 'region4',
   region5_refuge: 'region5', region5_supply: 'region5',
   region6_command: 'region6',

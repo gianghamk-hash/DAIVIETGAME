@@ -53,6 +53,7 @@ const REGION_CHAPTER_FALLBACK = {
   region2_mountain: 4,
   region3: 7,
   region3_vault: 6,
+  region3_prison: 6,
   region3_dock: 7,
   region4: 11,
   region4_haivan: 11,

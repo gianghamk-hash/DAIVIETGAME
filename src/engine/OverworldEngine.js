@@ -56,6 +56,9 @@ export const SCENE_FACILITIES = {
   region3_dock: [
     { id: 'fac_portal', name: 'Bến Thuyền Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 580, y: 1110 },
   ],
+  region3_prison: [
+    { id: 'fac_portal', name: 'Cổng Ra Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 335, y: 1065 },
+  ],
   // VÙNG 4: Sông Hồng & Đèo (Độc quyền: Lão Ngư Câu Cá · Vân Khách Mê Cung)
   region4: [
     { id: 'npc_fishing', sprite: 'bau_rach', name: 'Lão Ngư · Câu Cá', badge: 'CÂU CÁ', cta: 'Gặp Lão Ngư · Câu Cá Sông Hồng', action: 'view:fishing', color: '#38bdf8', x: 475, y: 525 },
@@ -178,6 +181,7 @@ export class OverworldEngine {
       r2_mountain: './assets/images/maps/map_r2_mountain.webp',
       r3: './assets/images/maps/map_r3_thanglong.webp',
       r3_vault: './assets/images/maps/map_r3_vault.webp',
+      r3_prison: './assets/images/maps/map_r3_prison.webp',
       r3_dock: './assets/images/maps/map_r3_dock.webp',
       r4: './assets/images/maps/map_r4_riverpass.webp',
       r4_haivan: './assets/images/maps/map_r4_haivan.webp',
@@ -435,7 +439,7 @@ export class OverworldEngine {
     const SUB_TO_PARENT = {
       forge: 'inn', arena: 'inn', bamboo: 'inn', east_pass: 'inn', filmset: 'inn',
       region2_hall: 'region2', region2_mountain: 'region2',
-      region3_vault: 'region3', region3_dock: 'region3',
+      region3_vault: 'region3', region3_dock: 'region3', region3_prison: 'region3',
       region4_haivan: 'region4', region4_bacgiang: 'region4',
       region5_refuge: 'region5', region5_supply: 'region5',
       region6_command: 'region6',

@@ -54,7 +54,7 @@ import {
 } from './data/bountyBoardData.js';
 import { AudioEngine } from './engine/AudioEngine.js';
 import { OverworldEngine } from './engine/OverworldEngine.js';
-import { resolveHeroAppearance } from './engine/EpisodeMapDirector.js';
+import { resolveHeroAppearance, resolveStoryOverworldFollowers } from './engine/EpisodeMapDirector.js';
 import { resolveStoryPartyForEpisode } from './engine/directors/StorySquadDirector.js';
 import { BattleEngine, HOME_COLS, GRID_ROWS, storyEnemyLevel, parseChapterNumber, parseEpisodeNumber, resolveEncounterBossRule } from './engine/BattleEngine.js';
 import { bossGuide } from './combat/BossDirector.js';
@@ -74,7 +74,7 @@ import {
   ELEMENTAL_TOWERS, isElementalTowerOpen, buildElemTowerBattlePack,
 } from './data/expandedActivities.js';
 
-const APP_VERSION = '2.43.0';
+const APP_VERSION = '2.44.0';
 const SAVE_KEY = 'daivietgame_save_v1';
 const CINEMATIC_EP_IDS = new Set(['D01H01', 'D01H04', 'D01H06', 'D01H10', 'D01H12', 'D01H14', 'D01H17', 'D01H19', 'D06H18', 'D10H19', 'D15H19', 'D20H19', 'D23H14', 'D28H08']);
 
@@ -602,13 +602,11 @@ function showBubble(speaker, text) {
 
 function syncFollowers() {
   if (!overworld) return;
-  // Trước hồi D01H03 (chưa gặp Kha Vân tại Quán Rồng Lửa), Trần Phong đi một mình
-  const metKhaVan = (save.epIndex || 0) >= 2;
-  const squadIds = metKhaVan
-    ? ['kha_van', ...(save.battleSquad || []).slice(0, 4)]
-    : [...(save.battleSquad || []).slice(0, 4)];
-  save.activeFollowers = squadIds;
-  const list = squadIds.map((id) => {
+  // v2.44.0: Trần Phong độc hành mặc định; CHỈ các đồng hành cốt truyện của hồi hiện tại mới đi theo
+  const ep = ALL_EPISODES[save.epIndex || 0] || null;
+  const storyIds = resolveStoryOverworldFollowers(ep, save);
+  save.activeFollowers = storyIds;
+  const list = storyIds.map((id) => {
     if (id === 'kha_van') return { id: 'kha_van', name: 'Kha Vân', sprite: 'kha_van' };
     const comp = COMPANIONS.find((c) => c.id === id);
     return {
@@ -694,6 +692,7 @@ function syncHud() {
           region2_mountain: 'Đường Núi Tây Bắc (Vùng 2)',
           region3: 'Thương Cảng Thăng Long (Vùng 3)',
           region3_vault: 'Mật Các Kho Đông (Vùng 3)',
+          region3_prison: 'Phòng Giam Đại Lao (Vùng 3)',
           region3_dock: 'Bến Sông Chương Dương (Vùng 3)',
           region4: 'Bến Sông Hồng (Vùng 4)',
           region4_haivan: 'Đỉnh Hải Vân & Đền Cổ Trận (Vùng 4)',
@@ -883,7 +882,7 @@ function completeEpisode(ep) {
   save.maxEpIndex = Math.max(save.maxEpIndex || 0, save.epIndex);
   const newStoryComps = unlockStoryRecruitsUpTo(save, save.maxEpIndex, ALL_EPISODES);
   if (newStoryComps.length) {
-    save.activeFollowers = ['kha_van', ...save.battleSquad].slice(0, 5);
+    // Overworld followers follow story progression only (v2.44.0)
     syncFollowers();
     showToast(`Đồng hành cốt truyện gia nhập: ${newStoryComps.map((x) => x.name).join(', ')}!`);
   }
@@ -958,6 +957,7 @@ function completeEpisode(ep) {
         region2_mountain: 'Đường Núi Tây Bắc (Vùng 2)',
         region3: 'Thương Cảng Thăng Long (Vùng 3)',
         region3_vault: 'Mật Các Kho Đông (Vùng 3)',
+          region3_prison: 'Phòng Giam Đại Lao (Vùng 3)',
         region3_dock: 'Bến Sông Chương Dương (Vùng 3)',
         region4: 'Bến Sông Hồng (Vùng 4)',
         region4_haivan: 'Đỉnh Hải Vân & Đền Cổ Trận (Vùng 4)',
@@ -2584,7 +2584,7 @@ function openDrawer(tab) {
             save.battleSquad.push(cid);
             showToast('Đã đưa đồng hành vào đội hình ra trận.');
           }
-          save.activeFollowers = ['kha_van', ...save.battleSquad].slice(0, 5);
+          // Overworld followers follow story progression only (v2.44.0)
           writeSave(save);
           syncFollowers();
           openDrawer('party');
@@ -2960,7 +2960,7 @@ function openDrawer(tab) {
         if (save.silver < cost) { showToast(`Cần ${cost} Bạc.`); return; }
         save.silver -= cost;
         const out = spinHeroGacha(save, cnt);
-        save.activeFollowers = ['kha_van', ...save.battleSquad].slice(0, 5);
+        // Overworld followers follow story progression only (v2.44.0)
         lastGachaResults = out.results;
         writeSave(save);
         syncFollowers();

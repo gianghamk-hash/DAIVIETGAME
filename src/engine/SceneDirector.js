@@ -163,6 +163,17 @@ export const SCENES = {
     obstacles: [],
     fx: 'river_mist',
   },
+  region3_prison: {
+    id: 'region3_prison',
+    mapKey: 'r3_prison',
+    label: 'Phòng Giam · Đại Lao Kinh Thành',
+    worldW: 756,
+    worldH: 1344,
+    bounds: { minX: 255, maxX: 500, minY: 205, maxY: 1150 },
+    camBounds: { minX: 0, maxX: 756, minY: 0, maxY: 1344 },
+    obstacles: [],
+    fx: 'campfire_embers',
+  },
   region4: {
     id: 'region4',
     mapKey: 'r4',

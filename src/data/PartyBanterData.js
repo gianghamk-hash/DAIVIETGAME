@@ -1,5 +1,6 @@
 import { COMPANIONS } from './CompanionsData.js';
 import { DAI_VIET_CAST_BY_ID, applyDaiVietName } from './DaiVietCast.js';
+import { MAI_TUOC_PHONG_BANTER_100, TRIO_STORY_BANTER, STORY_COMPANIONS_BANTER } from './MaiTuocPhongBanter100.js';
 
 export const AFFINITY_TIERS = [
   { id: 'so_giao', label: 'Sơ Giao', min: 0, max: 24, color: '#a8a29e' },
@@ -817,6 +818,69 @@ export function pickPartyBanter(memberIds, save, recentIds = []) {
   for (let i = pairs.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [pairs[i], pairs[j]] = [pairs[j], pairs[i]];
+  }
+
+  const curCh = Math.max(1, Number(save?.chapter) || 1);
+
+  // 0. Main Trio 3-way story-progressive banter when Trần Phong + Lôi Nam + Mai Tước travel together
+  if (unique.includes('hero') && unique.includes('companion_01') && unique.includes('companion_08') && Math.random() < 0.42) {
+    const trioMatches = TRIO_STORY_BANTER.filter(
+      (b) => Array.isArray(b.trio) && curCh >= (b.minCh || 1) && curCh <= (b.maxCh || 28) && !recentSet.has(b.id)
+    );
+    if (trioMatches.length) {
+      const chosen = trioMatches[Math.floor(Math.random() * trioMatches.length)];
+      const pA = getCharacterProfile(chosen.trio[0]);
+      const pB = getCharacterProfile(chosen.trio[1]);
+      const pC = getCharacterProfile(chosen.trio[2]);
+      const score = getPairAffinity(save, pA.id, pC.id);
+      return {
+        id: chosen.id,
+        pairKey: getPairKey(pA.id, pC.id),
+        idA: pA.id,
+        idB: pC.id,
+        tier: getAffinityTier(score),
+        lines: chosen.lines.map((ln) => {
+          const sp = ln.who === 'A' ? pA : (ln.who === 'B' ? pB : pC);
+          return { speakerId: sp.id, speakerName: sp.name, text: fillTemplate(ln.text, pA, pC) };
+        }),
+      };
+    }
+  }
+
+  // 0b. 100 chapter-progressive Trần Phong <-> Mai Tước + Trio duo + Story Companions banter
+  const STORY_PAIR_POOL = [
+    ...MAI_TUOC_PHONG_BANTER_100,
+    ...TRIO_STORY_BANTER.filter((b) => Array.isArray(b.pair)),
+    ...STORY_COMPANIONS_BANTER,
+  ];
+  for (const [idA, idB] of pairs) {
+    const key = getPairKey(idA, idB);
+    const score = getPairAffinity(save, idA, idB);
+    const tIdx = tierIndexForScore(score);
+    const storyMatches = STORY_PAIR_POOL.filter(
+      (b) =>
+        getPairKey(b.pair[0], b.pair[1]) === key &&
+        curCh >= (b.minCh || 1) &&
+        curCh <= (b.maxCh || 28) &&
+        (b.minTier || 0) <= tIdx &&
+        !recentSet.has(b.id)
+    );
+    if (storyMatches.length) {
+      const chosen = storyMatches[Math.floor(Math.random() * storyMatches.length)];
+      const pA = getCharacterProfile(chosen.pair[0]);
+      const pB = getCharacterProfile(chosen.pair[1]);
+      return {
+        id: chosen.id,
+        pairKey: key,
+        idA: pA.id,
+        idB: pB.id,
+        tier: getAffinityTier(score),
+        lines: chosen.lines.map((ln) => {
+          const sp = ln.who === 'A' ? pA : pB;
+          return { speakerId: sp.id, speakerName: sp.name, text: fillTemplate(ln.text, pA, pB) };
+        }),
+      };
+    }
   }
 
   // 1. Prioritize curated pair banter matching current affinity tier

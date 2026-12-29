@@ -250,6 +250,7 @@ export const MAP_NAV_DATA = {
     portals: [
       { id: 'pt_r3vault_r3', label: 'Ra Phố Kinh Thành Thăng Long', x: 378, y: 1150, r: 50, toScene: 'region3', spawnX: 375, spawnY: 495, color: '#fbbf24' },
       { id: 'pt_r3vault_dock', label: 'Lối Tắt Ra Bến Chương Dương', x: 600, y: 745, r: 44, toScene: 'region3_dock', spawnX: 378, spawnY: 1060, color: '#38bdf8' },
+      { id: 'pt_r3vault_prison', label: 'Xuống Phòng Giam Đại Lao', x: 175, y: 745, r: 44, toScene: 'region3_prison', spawnX: 378, spawnY: 1040, color: '#f97316' },
     ],
   },
 
@@ -264,6 +265,26 @@ export const MAP_NAV_DATA = {
     portals: [
       { id: 'pt_r3dock_r3', label: 'Về Trung Tâm Thăng Long', x: 378, y: 1150, r: 50, toScene: 'region3', spawnX: 315, spawnY: 1060, color: '#fbbf24' },
       { id: 'pt_r3dock_vault', label: 'Vào Mật Các Kho Đông', x: 155, y: 745, r: 44, toScene: 'region3_vault', spawnX: 378, spawnY: 1060, color: '#f87171' },
+    ],
+  },
+
+  // map_r3_prison.webp (756x1344) — Phòng Giam · Đại Lao Kinh Thành (v2.44.0)
+  region3_prison: {
+    walkablePolys: [
+      // Wide central stone guard corridor from north stone wall to south timber gate
+      [[252, 195], [504, 195], [504, 1155], [252, 1155]],
+    ],
+    blockedPolys: [
+      // North stone wall
+      [[0, 0], [756, 0], [756, 175], [0, 175]],
+      // Guard desk on right side of corridor
+      [[420, 415], [500, 415], [500, 520], [420, 520]],
+      // Weapon rack
+      [[428, 675], [492, 675], [492, 780], [428, 780]],
+    ],
+    portals: [
+      { id: 'pt_r3prison_r3', label: 'Ra Phố Kinh Thành Thăng Long', x: 378, y: 1125, r: 48, toScene: 'region3', spawnX: 375, spawnY: 495, color: '#fbbf24' },
+      { id: 'pt_r3prison_vault', label: 'Lên Mật Các Kho Đông', x: 378, y: 235, r: 44, toScene: 'region3_vault', spawnX: 378, spawnY: 1060, color: '#f87171' },
     ],
   },
 

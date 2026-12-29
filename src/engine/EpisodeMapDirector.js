@@ -175,6 +175,9 @@ export function resolveEpisodeSceneId(ep) {
     return 'region2';
   };
   const refineRegion3 = () => {
+    if (ep.id === 'D05H13' || /phòng giam|đại lao|nhà giam|bị giam cầm|giải cứu.*giam/i.test(combined)) {
+      return 'region3_prison';
+    }
     if (/mật các|kho đông|phủ kiểm sát|phòng kín|huyết án|lục thư|sổ sách|án thư|nhà kho|kho ẩn|bị giam|thẩm vấn|vu oan/i.test(combined)
       || ep.id === 'D05H05' || ep.id === 'D05H06' || ep.id === 'D05H07') {
       return 'region3_vault';
@@ -824,4 +827,73 @@ export function buildAutoEpisodeStage(ep, scenesMap) {
   applyInvestigationStaging(stage, ep, scene, findClearSpot);
   // Assistant Director #5: Hostage rescues, ancient rituals, war councils & arson scenes across Ch.3–28
   return applyWarfrontAndCouncilStaging(stage, ep, scene, findClearSpot);
+}
+
+/**
+ * v2.44.0 — Story-Driven Overworld Followers Only (Trần Phong độc hành mặc định).
+ * NEVER uses save.battleSquad; only canon story companions travelling with Trần Phong
+ * in the active chapter/episode (Kha Vân, Thanh Lan, Mộc An, Mai Tước, Lôi Nam) walk beside him.
+ */
+export function resolveStoryOverworldFollowers(ep, save) {
+  const epId = ep?.id || '';
+  const ch = Number(ep?.chapter || save?.chapter || 1);
+  const m = epId.match(/H(\d{1,2})/i);
+  const epNum = m ? Number(m[1]) : 1;
+
+  // Explicit solo beats: Ch.1 Ep.1-2 (before meeting Kha Vân) & Ch.16 Ep.1-10 (grief arc)
+  if (ch === 1 && epNum <= 2) return [];
+  if (ch === 16 && epNum <= 10) return [];
+
+  const list = [];
+  const add = (id) => { if (id && !list.includes(id)) list.push(id); };
+
+  if (ch <= 2) {
+    add('kha_van');
+  } else if (ch === 3) {
+    add('kha_van');
+    add('companion_03'); // Thanh Lan
+  } else if (ch === 4) {
+    add('companion_03'); // Thanh Lan
+    if (epNum >= 15) add('companion_23'); // Mộc An
+    else add('kha_van');
+  } else if (ch === 5) {
+    if (epNum <= 1) {
+      // Vừa vào cửa thành Thăng Long — Trần Phong đi một mình gặp Vệ Thanh
+      return [];
+    } else if (epNum <= 9) {
+      add('companion_23'); // Mộc An
+    } else if (epNum <= 15) {
+      add('companion_08'); // Mai Tước (từ Mật Các Kho Đông & Phòng Giam D05H13)
+    } else {
+      add('companion_08'); // Mai Tước
+      add('kha_van');      // Kha Vân bảo lãnh
+    }
+  } else if (ch === 6) {
+    add('companion_08'); // Mai Tước
+    add('kha_van');
+  } else if (ch === 7) {
+    add('companion_08'); // Mai Tước
+    if (epNum >= 20) add('companion_01'); // Lôi Nam gia nhập cuối Ch.7
+  } else if (ch <= 15) {
+    // Bộ ba nhân vật chính: Mai Tước + Lôi Nam
+    add('companion_08');
+    add('companion_01');
+  } else if (ch <= 24) {
+    // Thiết Giáp Quân & Chiến dịch Biên Ải: Bộ ba + Kha Vân
+    add('companion_08');
+    add('companion_01');
+    add('kha_van');
+  } else {
+    // Hậu truyện Ch.25-28: Bộ ba đồng hành
+    add('companion_08');
+    add('companion_01');
+  }
+
+  // Also include story companion if they actively speak in this exact episode
+  const speakers = (ep?.dialogue || []).map((d) => String(d?.speaker || '').toLowerCase()).join(' ');
+  if (ch >= 3 && /thanh lan/.test(speakers)) add('companion_03');
+  if (ch >= 4 && /mộc an/.test(speakers)) add('companion_23');
+  if (ch >= 1 && epNum >= 3 && /kha vân/.test(speakers)) add('kha_van');
+
+  return list.slice(0, 4);
 }
