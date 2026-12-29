@@ -19,6 +19,8 @@ import { NPCS_BY_ID, applyStoryIdentity } from '../data/NPCData.js';
 import { DAI_VIET_BY_ID } from '../data/DaiVietStoryData.js';
 import { HERO_MMA_UNTRAINED_SKILL } from '../data/HeroSkillsData.js';
 import { companionStarMultiplier } from '../data/rpgSystems.js';
+import { applyAffinityMilestones } from '../data/AffinityMilestones.js';
+import { pickCombatCallout } from './directors/CompanionSoulDirector.js';
 
 export const GRID_COLS = CONFIG.GRID.COLS; // 8
 export const GRID_ROWS = CONFIG.GRID.ROWS; // 4
@@ -625,11 +627,19 @@ export class BattleEngine {
       { x: 0, y: 1 },
       { x: 0, y: 2 },
     ];
+    const affMap = squadExtra?.affinityById || {};
     extraMembers.forEach((m, idx) => {
       const comp = buildAuthenticCompanion(m, lv);
+      const affVal = Number(affMap[m.id] ?? m.affinity ?? 0);
+      if (affVal > 0) {
+        try { applyAffinityMilestones(comp, Math.max(0, Math.min(100, affVal))); } catch {}
+      }
       placeSafely(grid, comp, m.cell || defaultSlots[idx], 'home');
       units.push(comp);
     });
+    this._cutIn = null;
+    this._phaseBanner = null;
+    this._callout = null;
 
     const homeUnits = units.filter((u) => u.team === 'home');
     applyExtraFormationBonuses(homeUnits, squadExtra?.synergies);
@@ -911,6 +921,11 @@ export class BattleEngine {
       const srcM = this.metrics.get(ev.actorId);
       if (srcM) srcM.heal += healVal;
       this._addBondChargeForActor(ev.actorId, 6);
+      const healer = this.combat?.units?.find((u) => u.id === ev.actorId);
+      const patient = this.combat?.units?.find((u) => u.id === ev.targetId);
+      if (healer && patient && healer.id !== patient.id && patient.team === 'home' && patient.hpRatio < 0.35 && !this._callout) {
+        this._callout = { text: pickCombatCallout('rescue_heal', healer.name, patient.name), t: 0, dur: 2.0 };
+      }
     } else if (ev.type === 'death') {
       const killerM = this.metrics.get(ev.actorId);
       if (killerM && !this.metrics.has(ev.targetId)) killerM.kills += 1;
@@ -925,9 +940,31 @@ export class BattleEngine {
       if (actor) this._setLog(`${actor.name} tung [${skillName}]!`);
     } else if (ev.type === 'bond:combo') {
       this._setLog(`Hợp Kích: ${ev.name || 'Liên Thủ'}!`);
+      const b = this.activeBond;
+      this._cutIn = {
+        title: ev.name || b?.name || 'Hợp Kích Liên Thủ',
+        sub: b ? `${b.tier?.label || 'Tri Kỷ'} · Hợp Lực Phá Trận` : 'Song Hiệp Liên Thủ',
+        portraitA: b?.portraitA || '',
+        portraitB: b?.portraitB || '',
+        t: 0,
+        dur: 1.05,
+      };
+      this._callout = { text: pickCombatCallout('bond_combo', b?.nameA || 'Đồng đội', b?.nameB || ''), t: 0, dur: 2.2 };
+    } else if (ev.type === 'affinity:proc') {
+      const actor = this.combat?.units?.find((u) => u.id === ev.actorId);
+      const label = ev.name || 'Sinh Tử Bất Phụ';
+      this._setLog(`Nội Tại Thân Mật: ${actor?.name || 'Đồng hành'} kích hoạt [${label}]!`);
+      this._callout = { text: pickCombatCallout('affinity_proc', actor?.name || 'Đồng hành'), t: 0, dur: 2.4 };
     } else if (ev.type === 'synergy') {
       if (ev.name) this._setLog(`Kích Duyên: ${ev.name}`);
     } else if (ev.type === 'boss:wave') {
+      const waveNum = ev.wave || ev.phase || 2;
+      this._phaseBanner = {
+        title: `ĐỢT ${waveNum} · ${ev.title || 'BOSS TĂNG CƯỜNG'}`,
+        sub: 'Địch thủ dốc toàn lực phản công — chú ý giữ máu đội hình!',
+        t: 0,
+        dur: 1.75,
+      };
       const p = ev.phase || 2;
       this._setLog(p >= 3 ? 'Phase 3/3 — BOSS TRÙM CUỐI XUẤT TRẬN!' : `Phase ${p}/3 — Mini Boss ${p} cùng viện binh áp sát!`);
     } else if (ev.type === 'boss:tell') {
@@ -1272,6 +1309,9 @@ export class BattleEngine {
       this._finishBattle(this.combat.winner === 'home', this.combat.resultReason);
     }
 
+    if (this._cutIn) { this._cutIn.t += raw; if (this._cutIn.t >= this._cutIn.dur) this._cutIn = null; }
+    if (this._phaseBanner) { this._phaseBanner.t += raw; if (this._phaseBanner.t >= this._phaseBanner.dur) this._phaseBanner = null; }
+    if (this._callout) { this._callout.t += raw; if (this._callout.t >= this._callout.dur) this._callout = null; }
     this._uiTimer += raw;
     if (this._uiTimer >= 0.08) {
       this._uiTimer = 0;
@@ -1279,9 +1319,130 @@ export class BattleEngine {
     }
   }
 
+  _getOverlayImg(url) {
+    if (!url) return null;
+    if (!this._ovImgCache) this._ovImgCache = new Map();
+    if (!this._ovImgCache.has(url)) {
+      const im = new Image();
+      im.src = url;
+      this._ovImgCache.set(url, im);
+    }
+    const im = this._ovImgCache.get(url);
+    return im && im.complete && im.naturalWidth > 0 ? im : null;
+  }
+
+  _renderCombatOverlays() {
+    const ctx = this.canvas?.getContext?.('2d');
+    if (!ctx) return;
+    const W = this.canvas.width || 756;
+    const H = this.canvas.height || 1344;
+
+    // 1. Dual-Portrait Bond Combo Cut-In Splash
+    if (this._cutIn) {
+      const c = this._cutIn;
+      const p = c.t / c.dur;
+      const alpha = p < 0.16 ? p / 0.16 : p > 0.8 ? (1 - p) / 0.2 : 1;
+      const slide = p < 0.18 ? (1 - p / 0.18) * 90 : 0;
+      const cy = H * 0.38;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+      ctx.fillStyle = 'rgba(12, 8, 6, 0.72)';
+      ctx.fillRect(0, cy - 66, W, 132);
+      const grad = ctx.createLinearGradient(0, cy - 66, W, cy + 66);
+      grad.addColorStop(0, 'rgba(180, 118, 28, 0.25)');
+      grad.addColorStop(0.5, 'rgba(245, 200, 102, 0.42)');
+      grad.addColorStop(1, 'rgba(180, 118, 28, 0.25)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, cy - 62, W, 124);
+      ctx.strokeStyle = '#f5d07a';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(0, cy - 64); ctx.lineTo(W, cy - 64);
+      ctx.moveTo(0, cy + 64); ctx.lineTo(W, cy + 64);
+      ctx.stroke();
+
+      const imgA = this._getOverlayImg(c.portraitA);
+      const imgB = this._getOverlayImg(c.portraitB);
+      if (imgA) {
+        ctx.save();
+        ctx.beginPath(); ctx.arc(82 - slide, cy, 46, 0, Math.PI * 2); ctx.clip();
+        ctx.drawImage(imgA, 36 - slide, cy - 46, 92, 92);
+        ctx.restore();
+      }
+      if (imgB) {
+        ctx.save();
+        ctx.beginPath(); ctx.arc(W - 82 + slide, cy, 46, 0, Math.PI * 2); ctx.clip();
+        ctx.drawImage(imgB, W - 128 + slide, cy - 46, 92, 92);
+        ctx.restore();
+      }
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = '800 22px "Noto Serif", Georgia, serif';
+      ctx.fillStyle = '#fff3d1';
+      ctx.fillText(c.title, W / 2, cy - 12);
+      ctx.font = '600 13px sans-serif';
+      ctx.fillStyle = '#f8d27d';
+      ctx.fillText(c.sub, W / 2, cy + 20);
+      ctx.restore();
+    }
+
+    // 2. Boss Phase Transition Banner
+    if (this._phaseBanner) {
+      const b = this._phaseBanner;
+      const p = b.t / b.dur;
+      const alpha = p < 0.15 ? p / 0.15 : p > 0.8 ? (1 - p) / 0.2 : 1;
+      const cy = H * 0.24;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+      ctx.fillStyle = 'rgba(72, 12, 12, 0.86)';
+      ctx.fillRect(0, cy - 36, W, 72);
+      ctx.strokeStyle = '#f87171';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, cy - 36); ctx.lineTo(W, cy - 36);
+      ctx.moveTo(0, cy + 36); ctx.lineTo(W, cy + 36);
+      ctx.stroke();
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = '800 18px "Noto Serif", Georgia, serif';
+      ctx.fillStyle = '#fee2e2';
+      ctx.fillText(b.title, W / 2, cy - 9);
+      ctx.font = '500 12px sans-serif';
+      ctx.fillStyle = '#fca5a5';
+      ctx.fillText(b.sub, W / 2, cy + 15);
+      ctx.restore();
+    }
+
+    // 3. Companion In-Battle Callout Pill
+    if (this._callout) {
+      const co = this._callout;
+      const p = co.t / co.dur;
+      const alpha = p < 0.12 ? p / 0.12 : p > 0.82 ? (1 - p) / 0.18 : 1;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+      ctx.font = '700 13px sans-serif';
+      const tw = Math.min(W - 48, Math.max(180, ctx.measureText(co.text).width + 32));
+      const bx = (W - tw) / 2;
+      const by = H * 0.16;
+      ctx.fillStyle = 'rgba(22, 17, 13, 0.88)';
+      ctx.strokeStyle = 'rgba(245, 206, 120, 0.85)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(bx, by, tw, 32, 16); else ctx.rect(bx, by, tw, 32);
+      ctx.fill();
+      ctx.stroke();
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#fef3c7';
+      ctx.fillText(co.text, W / 2, by + 16);
+      ctx.restore();
+    }
+  }
+
   render(_now) {
     if (!this.combat || !this.renderer) return;
     this.renderer.render(this._lastDt || 0.016);
+    this._renderCombatOverlays();
     this._lastDt = 0;
   }
 }

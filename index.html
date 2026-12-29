@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#18130e" />
   <title>Đại Việt Kỳ Hiệp Truyện — 2D Top-Down RPG</title>
   <link rel="manifest" href="./manifest.webmanifest" />
-  <link rel="stylesheet" href="./css/game.css?v=2.39.0" />
+  <link rel="stylesheet" href="./css/game.css?v=2.40.0" />
 </head>
 <body>
   <div id="app">
@@ -37,6 +37,7 @@
           <button type="button" class="zoom-step-btn" id="btn-zoom-out" aria-label="Thu nhỏ bản đồ">−</button>
           <button type="button" class="zoom-step-btn" id="btn-zoom-in" aria-label="Phóng to bản đồ">+</button>
         </div>
+        <button type="button" class="icon-btn icon-pill-btn" id="btn-clean-hud" aria-label="Chế độ ngắm cảnh"><span>Ngắm</span></button>
         <button type="button" class="icon-btn gear-btn" id="btn-system" aria-label="Hệ thống">
           <img src="./assets/images/icons/settings.webp" class="ui-ic" alt="Hệ thống" />
         </button>
@@ -60,6 +61,11 @@
     <!-- Ambient Speech Bubble & Toast -->
     <div class="ambient-bubble" id="ambient-bubble"></div>
     <div class="game-toast" id="game-toast"></div>
+
+    <!-- Sub-map Quick Return, Campfire Gathering & Clean HUD Restore -->
+    <button type="button" class="submap-return-btn" id="btn-submap-return" hidden>Về Map Chính</button>
+    <button type="button" class="campfire-float-btn" id="btn-campfire-talk" hidden>Họp Lửa Trại</button>
+    <button type="button" class="restore-hud-btn" id="btn-restore-hud" hidden>Hiện HUD</button>
 
     <!-- Floating Bottom Interaction CTA + Collapsible 4-Button Game Dock -->
     <div class="hud-bottom" id="hud-bottom">
@@ -224,6 +230,6 @@
     </section>
   </div>
 
-  <script type="module" src="./src/main.js?v=2.39.0"></script>
+  <script type="module" src="./src/main.js?v=2.40.0"></script>
 </body>
 </html>

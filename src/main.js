@@ -73,7 +73,7 @@ import {
   ELEMENTAL_TOWERS, isElementalTowerOpen, buildElemTowerBattlePack,
 } from './data/expandedActivities.js';
 
-const APP_VERSION = '2.39.0';
+const APP_VERSION = '2.40.0';
 const SAVE_KEY = 'daivietgame_save_v1';
 const CINEMATIC_EP_IDS = new Set(['D01H01', 'D01H04', 'D01H06', 'D01H10', 'D01H12', 'D01H14', 'D01H17', 'D01H19', 'D06H18', 'D10H19', 'D15H19', 'D20H19', 'D23H14', 'D28H08']);
 
@@ -1869,7 +1869,7 @@ function openCompanionStoryView(cid) {
   const dvName = comp ? companionDisplayName(comp) : getCharacterProfile(cid).name;
   drawerTitle.textContent = `Truyện Riêng · ${dvName}`;
   drawerBody.replaceChildren();
-  drawerBody.classList.toggle('wide-grid', ['bag', 'party', 'activities', 'region_npcs'].includes(tab));
+  drawerBody.classList.remove('wide-grid');
 
   const backRow = document.createElement('div');
   backRow.className = 'card-row';
@@ -1881,7 +1881,12 @@ function openCompanionStoryView(cid) {
   backBtn.className = 'jump-btn';
   backBtn.textContent = 'Quay lại';
   backBtn.addEventListener('click', () => openDrawer('party'));
-  backRow.appendChild(backBtn);
+  const soulBtn = document.createElement('button');
+  soulBtn.type = 'button';
+  soulBtn.className = 'jump-btn cinematic';
+  soulBtn.textContent = 'Quà & Ký Ức';
+  soulBtn.addEventListener('click', () => openCompanionSoulDrawer(cid));
+  backRow.append(soulBtn, backBtn);
   drawerBody.appendChild(backRow);
 
   const chapters = story?.chapters || [];

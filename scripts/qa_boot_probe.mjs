@@ -99,12 +99,16 @@ globalThis.removeEventListener = () => {};
 globalThis.requestAnimationFrame = () => 1;
 globalThis.cancelAnimationFrame = () => {};
 globalThis.location = { href: 'http://localhost/', search: '', hash: '', reload() {} };
-globalThis.localStorage = {
-  getItem: (k) => (store.has(k) ? store.get(k) : null),
-  setItem: (k, v) => store.set(k, String(v)),
-  removeItem: (k) => store.delete(k),
-};
-globalThis.navigator = { userAgent: 'QA-Probe', serviceWorker: { register: () => Promise.resolve() } };
+Object.defineProperty(globalThis, 'localStorage', {
+  value: {
+    getItem: (k) => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => store.set(k, String(v)),
+    removeItem: (k) => store.delete(k),
+  },
+  configurable: true,
+  writable: true,
+});
+Object.defineProperty(globalThis, 'navigator', { value: { userAgent: 'QA-Probe', serviceWorker: { register: () => Promise.resolve() } }, configurable: true, writable: true });
 globalThis.document = {
   getElementById: getEl,
   querySelector: () => makeEl('qs'),

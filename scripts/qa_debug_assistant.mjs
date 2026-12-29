@@ -16,6 +16,7 @@ import { COMPANION_LORE_PART1 } from '../src/data/stories/CompanionLorePart1.js'
 import { COMPANION_LORE_PART2 } from '../src/data/stories/CompanionLorePart2.js';
 import { COMPANION_LORE_PART3 } from '../src/data/stories/CompanionLorePart3.js';
 import { BattleEngine } from '../src/engine/BattleEngine.js';
+import { COMPANION_GIFTS, buildFollowerGreeting, giftCompanion, getCompanionMemoryOverview, buildCampfireDialogue, getSceneCampfire } from '../src/engine/directors/CompanionSoulDirector.js';
 import { ALL_EPISODES } from '../src/data/storyAdapter.js';
 import { COMPANIONS } from '../src/data/CompanionsData.js';
 import { DAI_VIET_CAST_BY_ID } from '../src/data/DaiVietCast.js';
@@ -97,6 +98,8 @@ const SUB_TO_PARENT = {
     'src/engine/directors/StoryBeatsDirector.js',
     'src/engine/directors/StorySquadDirector.js',
     'src/engine/directors/WarfrontCouncilDirector.js',
+    'src/engine/directors/CompanionSoulDirector.js',
+    'css/game.css',
   ];
   let emojiHits = 0;
   for (const rel of uiFiles) {
@@ -692,9 +695,40 @@ const SUB_TO_PARENT = {
 }
 
 // =========================================================================
+// SUITE 15: v2.40.0 Companion Soul, Milestones, Campfire & Battle Affinity
+// =========================================================================
+{
+  const testSave = { silver: 500, pairAffinity: {} };
+  let memOk = 0;
+  for (const c of COMPANIONS) {
+    const ov = getCompanionMemoryOverview(testSave, c.id);
+    if (!ov || !Array.isArray(ov.milestones) || ov.milestones.length !== 4) {
+      fail('COMPANION_SOUL', `Companion '${c.id}' missing 4 affinity milestones!`);
+    } else {
+      memOk++;
+    }
+  }
+  const gRes = giftCompanion(testSave, 'companion_08', 'cake');
+  if (!gRes.ok || gRes.affinity < 24) fail('COMPANION_SOUL', 'giftCompanion failed for Mai Tước');
+  const greet = buildFollowerGreeting('companion_08', { chapter: 5, sceneName: 'Mật Các Kho Đông', affinity: gRes.affinity });
+  if (!greet || greet.length < 15) fail('COMPANION_SOUL', 'buildFollowerGreeting returned empty text');
+  const cfLines = buildCampfireDialogue(['kha_van', 'companion_01', 'companion_08'], { chapter: 5, epTitle: 'Lục Thư', sceneName: 'Quán Rồng Lửa' });
+  if (!Array.isArray(cfLines) || cfLines.length < 5) fail('COMPANION_SOUL', 'buildCampfireDialogue returned too few lines');
+  if (!getSceneCampfire('inn')) fail('COMPANION_SOUL', 'Missing campfire coordinates for inn');
+
+  const idxHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf-8');
+  for (const reqId of ['btn-clean-hud', 'btn-restore-hud', 'btn-submap-return', 'btn-campfire-talk']) {
+    if (!idxHtml.includes(`id="${reqId}"`)) fail('UI_V240', `index.html missing #${reqId}`);
+  }
+
+  stats.milestonesVerified = memOk;
+  stats.campfireLines = cfLines.length;
+}
+
+// =========================================================================
 // REPORT
 // =========================================================================
-console.log('=== DAIVIETGAME QA & DEBUG ASSISTANT REPORT (14 SUITES) ===');
+console.log('=== DAIVIETGAME QA & DEBUG ASSISTANT REPORT (15 SUITES) ===');
 console.log(JSON.stringify({ stats, errorCount: errors.length, warningCount: warnings.length }, null, 2));
 if (warnings.length) {
   console.log('\n--- WARNINGS ---');
@@ -705,5 +739,5 @@ if (errors.length) {
   errors.forEach((e) => console.error('  FAIL:', e));
   process.exit(1);
 } else {
-  console.log('\nALL 14 QA SUITES PASSED WITH 0 ERRORS!');
+  console.log('\nALL 15 QA SUITES PASSED WITH 0 ERRORS!');
 }

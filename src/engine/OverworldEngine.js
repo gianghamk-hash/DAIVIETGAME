@@ -8,6 +8,7 @@ import { ALL_CHIBI_KEYS, heroCostumeForChapter, regionForChapter } from './Episo
 import { REGION_UNLOCK_CHAPTER } from '../data/sideActivities.js';
 import { isWalkablePoint, nearestWalkablePoint, findPath, getScenePortals } from './MapNavigation.js';
 import { AMBIENT_NPCS_BY_SCENE, getAmbientBarks } from '../data/AmbientNpcData.js';
+import { getSceneCampfire } from './directors/CompanionSoulDirector.js';
 
 export const SCENE_FACILITIES = {
   // VÙNG 1: Quán Rồng Lửa (Độc quyền: Thợ Bảy Lò Rèn · Quán Chủ Bầu Cua · Bà Tư Lửa Trại · Bảng Truy Nã)
@@ -165,6 +166,10 @@ export class OverworldEngine {
     this._lockedPortalToastCd = 0;
     this.ambientNpcs = [];
     this._ambientSceneId = null;
+    this.footParticles = [];
+    this._stepAccum = 0;
+    this.portalTransition = { alpha: 0, hold: 0, label: '' };
+    this._nearCampfire = null;
 
     this._mapUrls = {
       ch1: './assets/images/maps/map_ch1.webp',
@@ -790,12 +795,17 @@ export class OverworldEngine {
     }
     this.portalCooldown = 1.25;
     this.player.target = null;
+    this.triggerInkTransition(portal.label || SCENES[portal.toScene]?.label || '');
     if (this.cb.onPortalTransition) {
       this.cb.onPortalTransition(portal);
     } else {
       this.teleportToScene(portal.toScene, { spawnX: portal.spawnX, spawnY: portal.spawnY });
     }
     return true;
+  }
+
+  triggerInkTransition(label = '') {
+    this.portalTransition = { alpha: 0.92, hold: 0.24, label: String(label || '') };
   }
 
   walkToFacility(fac) {
@@ -1184,6 +1194,14 @@ export class OverworldEngine {
       if (hitProp) { this.walkToProp(hitProp); return; }
       const hitFac = this.getActiveFacilities().find((f) => Math.hypot(w.x - f.x, w.y - (f.sprite ? f.y - 28 : f.y - 12)) < 68);
       if (hitFac) { this.walkToFacility(hitFac); return; }
+      const hitFollower = this.followers.find((f) => Math.hypot(w.x - f.x, w.y - (f.y - 24)) < 48);
+      if (hitFollower && this.cb.onTapCompanion) {
+        hitFollower.facingX = this.player.x >= hitFollower.x ? 1 : -1;
+        this.player.facingX = hitFollower.x >= this.player.x ? 1 : -1;
+        this.director.spawnDust(hitFollower.x, hitFollower.y, 40, 'rgba(245, 206, 120, 0.75)');
+        this.cb.onTapCompanion(hitFollower);
+        return;
+      }
       const hitAmbient = this.ambientNpcs.find((a) => Math.hypot(w.x - a.x, w.y - (a.y - 26)) < 54);
       if (hitAmbient) { this.walkToAmbientNpc(hitAmbient); return; }
       const hitPortal = this.getActivePortals().find((pt) => Math.hypot(w.x - pt.x, w.y - pt.y) < Math.max(54, (pt.r || 44) + 12));
@@ -1398,8 +1416,84 @@ export class OverworldEngine {
         this._resolveFollowerSeparation();
       }
 
+      // Expressive banter facing: speaking pair face each other
+      if (this.banter.active) {
+        const b = this.banter.active;
+        const fA = b.idA === 'hero' ? this.player : this.followers.find((x) => x.id === b.idA);
+        const fB = b.idB === 'hero' ? this.player : this.followers.find((x) => x.id === b.idB);
+        if (fA && fB && Math.abs(fA.x - fB.x) > 4) {
+          fA.facingX = fB.x >= fA.x ? 1 : -1;
+          fB.facingX = fA.x >= fB.x ? 1 : -1;
+        }
+      }
+
+      // Campfire gathering formation & state notification
+      const scNow = this.getActiveScene();
+      const cf = getSceneCampfire(scNow?.id);
+      const nearCf = cf && Math.hypot(this.player.x - cf.x, this.player.y - cf.y) <= cf.r ? cf : null;
+      if ((nearCf?.label || null) !== (this._nearCampfire?.label || null)) {
+        this._nearCampfire = nearCf;
+        this.cb.onCampfireState?.(nearCf);
+      }
+      if (nearCf && this._playerIdleTime > 1.0 && this.followers.length > 0) {
+        const total = this.followers.length;
+        for (let i = 0; i < total; i++) {
+          const f = this.followers[i];
+          const ang = Math.PI * 0.15 + (i / Math.max(1, total - 1)) * Math.PI * 0.7;
+          const gx = nearCf.x + Math.cos(ang) * 74;
+          const gy = nearCf.y + Math.sin(ang) * 52;
+          const ddx = gx - f.x;
+          const ddy = gy - f.y;
+          const dd = Math.hypot(ddx, ddy);
+          if (dd > 6) {
+            const step = Math.min(dd, 110 * dt);
+            f.x += (ddx / dd) * step;
+            f.y += (ddy / dd) * step;
+            f.walkPhase += dt * 7;
+          } else {
+            f.walkPhase = 0;
+          }
+          f.facingX = nearCf.x >= f.x ? 1 : -1;
+        }
+      }
+
+      // Footstep dust & water ripple particles
+      if (this.player.walkPhase > 0.01) {
+        this._stepAccum += dt;
+        if (this._stepAccum >= 0.16) {
+          this._stepAccum = 0;
+          const isWater =
+            (scNow?.id === 'inn' && this.player.x >= 200 && this.player.x <= 380 && this.player.y >= 730 && this.player.y <= 865) ||
+            (scNow?.id === 'region4' && this.player.x >= 470 && this.player.y >= 820) ||
+            (scNow?.id === 'region3_dock' && this.player.y >= 980);
+          this.footParticles.push({
+            x: this.player.x + (Math.random() - 0.5) * 10,
+            y: this.player.y + 4,
+            kind: isWater ? 'ripple' : 'dust',
+            life: 0,
+            maxLife: isWater ? 0.55 : 0.42,
+            r: isWater ? 6 : 4,
+          });
+          if (this.footParticles.length > 28) this.footParticles.shift();
+        }
+      }
+
       this.updateAmbientNpcs(dt);
       this._updatePartyBanter(dt);
+    }
+
+    // Update foot particles & ink-wash portal transition
+    for (let i = this.footParticles.length - 1; i >= 0; i--) {
+      const fp = this.footParticles[i];
+      fp.life += dt;
+      if (fp.life >= fp.maxLife) this.footParticles.splice(i, 1);
+    }
+    if (this.portalTransition && this.portalTransition.alpha > 0) {
+      if (this.portalTransition.hold > 0) {
+        this.portalTransition.hold = Math.max(0, this.portalTransition.hold - dt);
+      } else {
+        this.portalTransition.alpha = Math.max(0, this.portalTransition.alpha - dt * 1.9);
+      }
     }
 
     this._updateFogReveals(dt);
@@ -2211,6 +2305,7 @@ export class OverworldEngine {
       }),
     ];
 
+    this._renderFootParticles(ctx);
     renderList.sort((a, b) => a.y - b.y);
     for (const r of renderList) r.draw();
 
@@ -2220,6 +2315,7 @@ export class OverworldEngine {
     ctx.restore();
 
     this.director.renderScreenOverlay(ctx, this.viewW, this.viewH);
+    this._renderPortalTransition(ctx);
     this._renderPartyBanterBubble(ctx);
     this._renderAmbientBarkBubbles(ctx);
 
@@ -2239,6 +2335,55 @@ export class OverworldEngine {
       ctx.beginPath(); ctx.arc(kx, ky, 18, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
     }
+  }
+
+  _renderFootParticles(ctx) {
+    if (!this.footParticles || !this.footParticles.length) return;
+    ctx.save();
+    for (const fp of this.footParticles) {
+      const p = fp.life / fp.maxLife;
+      const a = Math.max(0, 1 - p);
+      if (fp.kind === 'ripple') {
+        ctx.strokeStyle = `rgba(186, 230, 253, ${(a * 0.55).toFixed(3)})`;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.ellipse(fp.x, fp.y, fp.r + p * 18, (fp.r + p * 18) * 0.45, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = `rgba(226, 204, 168, ${(a * 0.42).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(fp.x, fp.y - p * 8, fp.r * (0.7 + p * 0.9), 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+
+  _renderPortalTransition(ctx) {
+    const pt = this.portalTransition;
+    if (!pt || pt.alpha <= 0.01) return;
+    ctx.save();
+    ctx.fillStyle = `rgba(14, 11, 9, ${Math.min(0.88, pt.alpha).toFixed(3)})`;
+    ctx.fillRect(0, 0, this.viewW, this.viewH);
+    if (pt.label) {
+      const ta = Math.min(1, pt.alpha * 1.35);
+      ctx.globalAlpha = ta;
+      ctx.strokeStyle = 'rgba(229, 187, 108, 0.65)';
+      ctx.lineWidth = 1.5;
+      const cy = this.viewH * 0.46;
+      ctx.beginPath();
+      ctx.moveTo(this.viewW * 0.22, cy - 24);
+      ctx.lineTo(this.viewW * 0.78, cy - 24);
+      ctx.moveTo(this.viewW * 0.22, cy + 24);
+      ctx.lineTo(this.viewW * 0.78, cy + 24);
+      ctx.stroke();
+      ctx.font = '700 18px "Noto Serif", Georgia, serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#f6dfb0';
+      ctx.fillText(pt.label, this.viewW / 2, cy);
+    }
+    ctx.restore();
   }
 
   _renderPartyBanterBubble(ctx) {
