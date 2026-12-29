@@ -178,6 +178,28 @@ export const SCENES = {
     ],
     fx: 'river_mist',
   },
+  region4_haivan: {
+    id: 'region4_haivan',
+    mapKey: 'r4_haivan',
+    label: 'Đỉnh Hải Vân & Đền Cổ Trận',
+    worldW: 756,
+    worldH: 1344,
+    bounds: { minX: 110, maxX: 645, minY: 325, maxY: 1185 },
+    camBounds: { minX: 0, maxX: 756, minY: 0, maxY: 1344 },
+    obstacles: [],
+    fx: 'river_mist',
+  },
+  region4_bacgiang: {
+    id: 'region4_bacgiang',
+    mapKey: 'r4_bacgiang',
+    label: 'Bến Đò Bắc Giang & Cổ Thành Ngoại Vi',
+    worldW: 756,
+    worldH: 1344,
+    bounds: { minX: 110, maxX: 640, minY: 295, maxY: 1190 },
+    camBounds: { minX: 0, maxX: 756, minY: 0, maxY: 1344 },
+    obstacles: [],
+    fx: 'lantern_petals',
+  },
   region5: {
     id: 'region5',
     mapKey: 'r5',
@@ -193,6 +215,28 @@ export const SCENES = {
       { x: 295, y: 855, w: 225, h: 145 },
     ],
     fx: 'campfire_embers',
+  },
+  region5_refuge: {
+    id: 'region5_refuge',
+    mapKey: 'r5_refuge',
+    label: 'Cửa Ải Hậu Tuyến & Trại Tị Nạn',
+    worldW: 756,
+    worldH: 1344,
+    bounds: { minX: 110, maxX: 645, minY: 315, maxY: 1185 },
+    camBounds: { minX: 0, maxX: 756, minY: 0, maxY: 1344 },
+    obstacles: [],
+    fx: 'campfire_embers',
+  },
+  region5_supply: {
+    id: 'region5_supply',
+    mapKey: 'r5_supply',
+    label: 'Rừng Đá Lạng Sơn & Tuyến Tiếp Tế',
+    worldW: 756,
+    worldH: 1344,
+    bounds: { minX: 115, maxX: 640, minY: 285, maxY: 1190 },
+    camBounds: { minX: 0, maxX: 756, minY: 0, maxY: 1344 },
+    obstacles: [],
+    fx: 'bamboo_leaves',
   },
   region6: {
     id: 'region6',
@@ -210,6 +254,17 @@ export const SCENES = {
     ],
     fx: 'blood_mist',
   },
+  region6_command: {
+    id: 'region6_command',
+    mapKey: 'r6_command',
+    label: 'Đại Doanh Thiết Giáp & Lều Chỉ Huy Chi Lăng',
+    worldW: 756,
+    worldH: 1344,
+    bounds: { minX: 110, maxX: 645, minY: 325, maxY: 1185 },
+    camBounds: { minX: 0, maxX: 756, minY: 0, maxY: 1344 },
+    obstacles: [],
+    fx: 'campfire_embers',
+  },
   region7: {
     id: 'region7',
     mapKey: 'r7',
@@ -224,6 +279,17 @@ export const SCENES = {
       { x: 625, y: 0, w: 131, h: 1344 },
     ],
     fx: 'blood_moon',
+  },
+  region7_dawn: {
+    id: 'region7_dawn',
+    mapKey: 'r7_dawn',
+    label: 'Bình Minh Non Sông · Đài Luận Võ Tây Bắc',
+    worldW: 756,
+    worldH: 1344,
+    bounds: { minX: 110, maxX: 645, minY: 315, maxY: 1185 },
+    camBounds: { minX: 0, maxX: 756, minY: 0, maxY: 1344 },
+    obstacles: [],
+    fx: 'lantern_petals',
   },
   world: {
     id: 'world',
@@ -1943,6 +2009,32 @@ export class SceneDirector {
         ctx.lineWidth = 2.2;
         ctx.beginPath();
         ctx.ellipse(0, 0, 26 + pulse * 7, 12 + pulse * 3.5, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (p.propKind === 'ritual') {
+        ctx.fillStyle = `rgba(168, 85, 247, ${0.22 + pulse * 0.22})`;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 26 + pulse * 7, 12 + pulse * 3.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = `rgba(216, 180, 254, ${0.6 + pulse * 0.35})`;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 32 + pulse * 8, 15 + pulse * 4, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (p.propKind === 'cage') {
+        ctx.strokeStyle = `rgba(251, 191, 36, ${0.6 + pulse * 0.35})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 24 + pulse * 5, 11 + pulse * 2.5, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (p.propKind === 'council') {
+        ctx.fillStyle = `rgba(244, 201, 107, ${0.14 + pulse * 0.14})`;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 24, 11, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = `rgba(244, 201, 107, ${0.5 + pulse * 0.35})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 28 + pulse * 6, 13 + pulse * 3, 0, 0, Math.PI * 2);
         ctx.stroke();
       } else if (p.propKind === 'fire') {
         ctx.fillStyle = `rgba(249, 115, 22, ${0.28 + pulse * 0.28})`;

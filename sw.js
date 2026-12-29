@@ -1,7 +1,7 @@
-/* DAIVIETGAME v2.37.0 — Clean Full-Screen 2D Top-Down RPG Service Worker
+/* DAIVIETGAME v2.38.0 — Clean Full-Screen 2D Top-Down RPG Service Worker
  * Dual-cache: SHELL_CACHE (Network-First) + MEDIA_CACHE (Cache-First for WebP/SVG)
  */
-const SHELL_CACHE = 'daivietgame-rpg-shell-v2.37.0';
+const SHELL_CACHE = 'daivietgame-rpg-shell-v2.38.0';
 const MEDIA_CACHE = 'daivietgame-rpg-media-v9';
 const ACTIVE = new Set([SHELL_CACHE, MEDIA_CACHE]);
 
@@ -121,6 +121,7 @@ const CORE_SHELL = [
   './src/engine/directors/InvestigationDirector.js',
   './src/engine/directors/StoryBeatsDirector.js',
   './src/engine/directors/StorySquadDirector.js',
+  './src/engine/directors/WarfrontCouncilDirector.js',
   './src/engine/MapNavigation.js',
   './src/engine/OverworldEngine.js',
   './src/engine/SceneDirector.js',

@@ -62,20 +62,38 @@ export const SCENE_FACILITIES = {
     { id: 'npc_maze', sprite: 'van_khach', name: 'Vân Khách · Mê Cung', badge: 'MÊ CUNG', cta: 'Gặp Vân Khách · Mê Cung Mật Khố', action: 'view:maze', color: '#c084fc', x: 255, y: 475 },
     { id: 'fac_portal', name: 'Bến Đá Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 545, y: 875 },
   ],
+  region4_haivan: [
+    { id: 'fac_portal', name: 'Cổng Ra Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 580, y: 1110 },
+  ],
+  region4_bacgiang: [
+    { id: 'fac_portal', name: 'Bến Thuyền Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 580, y: 1110 },
+  ],
   // VÙNG 5: Biên Ải Chi Lăng (Độc quyền: Tướng Quân Boss Tuần)
   region5: [
     { id: 'npc_boss', sprite: 'thiet_giap_linh', name: 'Tướng Quân · Boss Tuần', badge: 'BOSS TUẦN', cta: 'Mở Đài Khiêu Chiến Boss Tuần', action: 'view:weekly_boss', color: '#f87171', x: 360, y: 620 },
     { id: 'fac_portal', name: 'Cổng Ra Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 525, y: 1055 },
+  ],
+  region5_refuge: [
+    { id: 'fac_portal', name: 'Cổng Ra Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 580, y: 1110 },
+  ],
+  region5_supply: [
+    { id: 'fac_portal', name: 'Cổng Ra Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 580, y: 1110 },
   ],
   // VÙNG 6: Hẻm Núi Đỏ (Độc quyền: Bạch Sơn Tháp 100 Tầng)
   region6: [
     { id: 'npc_tower', sprite: 'bach_son', name: 'Bạch Sơn · Tháp 100 Tầng', badge: 'THÁP 100', cta: 'Leo Tháp Thí Luyện 100 Tầng', action: 'view:tower', color: '#c084fc', x: 501, y: 581 },
     { id: 'fac_portal', name: 'Cổng Ra Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 245, y: 1110 },
   ],
+  region6_command: [
+    { id: 'fac_portal', name: 'Cổng Ra Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 580, y: 1110 },
+  ],
   // VÙNG 7: Đỉnh Tây Bắc (Độc quyền: Nguyệt Linh Ngũ Hành Các)
   region7: [
     { id: 'npc_elem_tower', sprite: 'nguyet_linh', name: 'Nguyệt Linh · Ngũ Hành Các', badge: 'NGŨ HÀNH', cta: 'Vào Ngũ Hành Các (5 Tháp Hệ)', action: 'view:elem_tower', color: '#22c55e', x: 385, y: 560 },
     { id: 'fac_portal', name: 'Cổng Ra Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 495, y: 845 },
+  ],
+  region7_dawn: [
+    { id: 'fac_portal', name: 'Cổng Ra Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 580, y: 1110 },
   ],
   world: [
     { id: 'gate_r1', name: 'Quán Rồng Lửa · Lò Rèn · Lửa Trại · Bầu Cua · Truy Nã', badge: 'VÙNG 1 · CH.1', cta: 'Vào Vùng 1 (Lò Rèn · Bầu Cua · Lửa Trại · Truy Nã)', action: 'enter:inn', regionId: 'inn', color: '#f59e0b', x: 238, y: 1632 },
@@ -159,9 +177,15 @@ export class OverworldEngine {
       r3_vault: './assets/images/maps/map_r3_vault.webp',
       r3_dock: './assets/images/maps/map_r3_dock.webp',
       r4: './assets/images/maps/map_r4_riverpass.webp',
+      r4_haivan: './assets/images/maps/map_r4_haivan.webp',
+      r4_bacgiang: './assets/images/maps/map_r4_bacgiang.webp',
       r5: './assets/images/maps/map_r5_bordercamp.webp',
+      r5_refuge: './assets/images/maps/map_r5_refuge.webp',
+      r5_supply: './assets/images/maps/map_r5_supply.webp',
       r6: './assets/images/maps/map_r6_redcanyon.webp',
+      r6_command: './assets/images/maps/map_r6_command.webp',
       r7: './assets/images/maps/map_r7_bloodmoon.webp',
+      r7_dawn: './assets/images/maps/map_r7_dawn.webp',
       world: './assets/images/maps/map_world_daiviet.webp',
     };
     this.maps = {};
@@ -409,6 +433,10 @@ export class OverworldEngine {
       forge: 'inn', arena: 'inn', bamboo: 'inn', east_pass: 'inn', filmset: 'inn',
       region2_hall: 'region2', region2_mountain: 'region2',
       region3_vault: 'region3', region3_dock: 'region3',
+      region4_haivan: 'region4', region4_bacgiang: 'region4',
+      region5_refuge: 'region5', region5_supply: 'region5',
+      region6_command: 'region6',
+      region7_dawn: 'region7',
     };
 
     if (curSceneId === 'world' && epSceneId) {

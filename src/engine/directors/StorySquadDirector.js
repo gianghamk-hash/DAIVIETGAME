@@ -1,26 +1,32 @@
 /**
- * DAIVIETGAME v2.37.0 — StorySquadDirector (Assistant Director #4)
- * Guarantees story-faithful battle squads (max 6 units/battle):
- * - Excludes Kha Vân when she is separated from Trần Phong by plot (D01H01–02, D05H01–10).
- * - Automatically stages mandatory story allies fighting alongside Phong (e.g., Mai Tước in Ch.5)
- *   as [CỐT TRUYỆN] Guest Allies even if not yet recruited or not placed in save.battleSquad.
- * - Fills remaining slots (up to strict max 6 units) from the player's save.battleSquad.
+ * DAIVIETGAME v2.38.0 — StorySquadDirector (Assistant Director #4)
+ * Full 28-chapter (530-episode) story-faithful battle squad resolver (strict max 6 units/battle):
+ * - Excludes Kha Vân whenever she is separated from Trần Phong by plot across Ch.1–28.
+ * - Automatically includes mandatory [CỐT TRUYỆN] allies fighting alongside Phong (using exact
+ *   verified DaiVietCast companion_XX IDs) even if not yet recruited or not in save.battleSquad.
+ * - Fills remaining slots (up to max 6 units) from the player's gacha/recruited battleSquad.
  */
 import { DAI_VIET_CAST_BY_ID } from '../../data/DaiVietCast.js';
 
 export const MAX_BATTLE_SQUAD = 6;
 
-// Episodes where Kha Vân is NOT traveling with Trần Phong
+// Chapters where Kha Vân is completely away on separate missions (0 speaking lines in chapter)
+const KV_ABSENT_CHAPTERS = new Set([7, 11, 12, 17, 18, 19, 21, 26, 27]);
+
+// Specific episodes where Kha Vân is absent even inside chapters where she appears elsewhere
 const KV_ABSENT_EPISODES = new Set([
   'D01H01', 'D01H02',
   'D05H01', 'D05H02', 'D05H03', 'D05H04', 'D05H05',
   'D05H06', 'D05H07', 'D05H08', 'D05H09', 'D05H10',
 ]);
 
-// Curated mandatory story combat allies per episode (companion_XX ids)
-// Used when an episode's narrative explicitly has specific allies fighting alongside Phong
+// Curated mandatory story combat allies per episode (exact verified companion_XX IDs)
 const CURATED_STORY_ALLIES = {
-  // Ch.5: Mật Các Kho Đông — Phong & Mai Tước cùng điều tra, bị vu oan và phá vòng vây
+  // Ch.3: Ngũ Viện — Thiết Yến & Mộc An đồng hành khảo hạch
+  D03H18: ['companion_53', 'companion_23'],
+  // Ch.4: Đường núi Tây Bắc — Mộc An
+  D04H19: ['companion_23'],
+  // Ch.5: Mật Các Kho Đông — Mai Tước (companion_08) kề vai tác chiến cùng Phong
   D05H04: ['companion_08'],
   D05H05: ['companion_08'],
   D05H06: ['companion_08'],
@@ -28,13 +34,38 @@ const CURATED_STORY_ALLIES = {
   D05H08: ['companion_08'],
   D05H09: ['companion_08'],
   D05H10: ['companion_08'],
-  // Ch.3–4: Lôi Nam đồng hành tại Ngũ Viện & tuyến núi
-  D03H10: ['companion_05'],
-  D03H18: ['companion_05'],
-  D04H12: ['companion_05'],
+  D05H17: ['companion_08', 'companion_54'], // Mai Tước + Vệ Thanh bảo vệ nhân chứng giữa biển lửa
+  // Ch.6: Thăng Long — Mai Tước
+  D06H18: ['companion_08'],
+  // Ch.7–10: Sông Hồng & Bến Đò — Lôi Nam (companion_01) + Mai Tước (companion_08)
+  D07H19: ['companion_01', 'companion_08'],
+  D08H18: ['companion_08', 'companion_01'],
+  D09H19: ['companion_08', 'companion_01'],
+  D10H19: ['companion_08', 'companion_01'],
+  // Ch.11–12: Đỉnh Hải Vân — Mai Tước + Lôi Nam + Bách Bộ
+  D11H19: ['companion_08', 'companion_01'],
+  D12H19: ['companion_08', 'companion_10'],
+  // Ch.13–14: Bắc Giang & Thăng Long — Mai Tước + Lôi Nam
+  D13H19: ['companion_08', 'companion_01'],
+  D14H19: ['companion_08', 'companion_01'],
+  // Ch.15–19: Biên Ải Thiết Giáp & Lạng Sơn — Lôi Nam + Mai Tước (+ Ngô Sách / Thiết Yến)
+  D15H19: ['companion_01', 'companion_08', 'companion_07'],
+  D16H16: ['companion_08', 'companion_01'],
+  D17H19: ['companion_01', 'companion_08', 'companion_53'],
+  D18H19: ['companion_08', 'companion_01', 'companion_10'],
+  D19H19: ['companion_01', 'companion_08'],
+  // Ch.20–24: Chi Lăng & Huyết Đàn & Bình Minh — Lôi Nam + Mai Tước
+  D20H19: ['companion_01', 'companion_08'],
+  D21H19: ['companion_01', 'companion_08', 'companion_07'],
+  D23H14: ['companion_01', 'companion_08'],
+  D24H14: ['companion_08', 'companion_01'],
+  // Ch.26–28: Hậu chiến — Mai Tước + Lôi Nam + Yên Vũ Thiên Cơ (companion_45)
+  D26H08: ['companion_08', 'companion_01', 'companion_07'],
+  D27H08: ['companion_08', 'companion_45', 'companion_04'],
+  D28H08: ['companion_01', 'companion_08'],
 };
 
-// Build lookup table of companion names -> companion_XX id
+// Build lookup table of ALL companion names -> exact companion_XX id
 const COMPANION_NAME_ENTRIES = Object.entries(DAI_VIET_CAST_BY_ID || {})
   .filter(([id, info]) => /^companion_\d+$/.test(id) && info?.name)
   .map(([id, info]) => ({
@@ -42,21 +73,28 @@ const COMPANION_NAME_ENTRIES = Object.entries(DAI_VIET_CAST_BY_ID || {})
     name: String(info.name).trim(),
     lower: String(info.name).trim().toLowerCase(),
   }))
-  // Longest names first to avoid partial collisions
   .sort((a, b) => b.lower.length - a.lower.length);
 
-// Explicit aliases for story companions that may be addressed by short title in dialogue
+// Verified exact aliases from DaiVietCast.js
 const STORY_ALLY_ALIASES = [
   { re: /mai tước/i, id: 'companion_08' },
-  { re: /lôi nam/i, id: 'companion_05' },
-  { re: /yên vũ thiên cơ|yên vũ/i, id: 'companion_03' },
-  { re: /hàn tuyết/i, id: 'companion_01' },
-  { re: /thanh vân/i, id: 'companion_02' },
-  { re: /lâm thanh/i, id: 'companion_04' },
-  { re: /bạch liên/i, id: 'companion_06' },
-  { re: /mộ dung/i, id: 'companion_07' },
-  { re: /huyền thanh/i, id: 'companion_09' },
-  { re: /tử vi/i, id: 'companion_10' },
+  { re: /lôi nam/i, id: 'companion_01' },
+  { re: /thanh lan/i, id: 'companion_03' },
+  { re: /đường thập nhị/i, id: 'companion_04' },
+  { re: /ngô sách/i, id: 'companion_07' },
+  { re: /bách bộ/i, id: 'companion_10' },
+  { re: /phi thiên đạo tặc/i, id: 'companion_15' },
+  { re: /mộc an/i, id: 'companion_23' },
+  { re: /yên vũ thiên cơ|yên vũ/i, id: 'companion_45' },
+  { re: /tiểu sáo/i, id: 'companion_51' },
+  { re: /a lụa/i, id: 'companion_52' },
+  { re: /thiết yến/i, id: 'companion_53' },
+  { re: /vệ thanh/i, id: 'companion_54' },
+  { re: /thanh tâm/i, id: 'companion_55' },
+  { re: /truy phong/i, id: 'companion_56' },
+  { re: /nguyệt ảnh kiếm cơ/i, id: 'companion_57' },
+  { re: /hùng côn đại hiệp/i, id: 'companion_58' },
+  { re: /kim cang thánh mẫu/i, id: 'companion_59' },
 ];
 
 export function isKhaVanAbsentInEpisode(ep) {
@@ -65,7 +103,14 @@ export function isKhaVanAbsentInEpisode(ep) {
     return false;
   }
   if (ep.kvAbsent === true) return true;
-  return KV_ABSENT_EPISODES.has(ep.id);
+  if (KV_ABSENT_EPISODES.has(ep.id)) return true;
+  const ch = Number(ep.chapter) || 1;
+  if (KV_ABSENT_CHAPTERS.has(ch)) {
+    // Double check: if Kha Vân explicitly speaks in this episode, keep her!
+    const kvSpeaks = (ep.lines || []).some((l) => Array.isArray(l) && /kha vân/i.test(String(l[0] || '')));
+    return !kvSpeaks;
+  }
+  return false;
 }
 
 export function getKhaVanAbsentReason(ep) {
@@ -74,14 +119,17 @@ export function getKhaVanAbsentReason(ep) {
     return 'Kha Vân chưa xuất hiện trong mạch truyện lúc này.';
   }
   if (/^D05H(0[1-9]|10)$/.test(ep.id)) {
-    return 'Kha Vân đang tách tuyến ở ngoại ô (hội ngộ lại ở Hồi 11).';
+    return 'Kha Vân đang tách tuyến ở ngoại ô Thăng Long (hội ngộ lại ở Hồi 11).';
   }
+  const ch = Number(ep.chapter) || 1;
+  if (ch === 7) return 'Kha Vân giữ tuyến hậu phương; Lôi Nam & Mai Tước cùng Phong xuôi bến sông.';
+  if (ch === 11 || ch === 12) return 'Kha Vân đang trinh sát tuyến khác (sẽ tái ngộ tại Bắc Giang Chương 13).';
+  if (ch >= 17 && ch <= 19) return 'Kha Vân đang hỗ trợ tuyến hậu phương trong chiến dịch Lạng Sơn.';
+  if (ch === 21) return 'Kha Vân bọc hậu cánh quân khác trong chiến dịch Chi Lăng.';
+  if (ch === 26 || ch === 27) return 'Kha Vân không đi cùng trong chuyến công du Hải Vân / Vân Đồn này.';
   return 'Kha Vân tạm tách khỏi tuyến truyện ở hồi này.';
 }
 
-/**
- * Extracts companion IDs that actively speak or fight alongside Trần Phong in this story episode.
- */
 function detectStoryAlliesFromEpisode(ep) {
   if (!ep || !ep.id) return [];
   if (ep.isWeeklyBoss || ep.isMazeBattle || ep.isArena || ep.isTower || ep.isBounty || ep.isVillagerQuest) {
@@ -98,7 +146,7 @@ function detectStoryAlliesFromEpisode(ep) {
     curated.forEach(addId);
   }
 
-  // 2) Scan ep.lines speakers for named companion allies
+  // 2) Scan ep.lines speakers for named companion allies fighting in this episode
   const lines = Array.isArray(ep.lines) ? ep.lines : [];
   const enemyNames = new Set(
     (Array.isArray(ep.battlePack?.enemies) ? ep.battlePack.enemies : [])
@@ -111,7 +159,6 @@ function detectStoryAlliesFromEpisode(ep) {
     const low = sp.trim().toLowerCase();
     if (!low || /^(trần phong|bạn|người kể|hệ thống|dẫn chuyện|kha vân)$/i.test(low)) continue;
 
-    // Skip if this speaker is actually an enemy in this episode's battlePack
     let isBattleEnemy = false;
     for (const en of enemyNames) {
       if (en.includes(low) || low.includes(en)) { isBattleEnemy = true; break; }
@@ -137,10 +184,6 @@ function detectStoryAlliesFromEpisode(ep) {
   return found;
 }
 
-/**
- * Resolves the exact battle squad for an episode (or general formation view when ep is null).
- * Always respects MAX_BATTLE_SQUAD = 6 (Hero + optional Kha Vân + mandatory Story Allies + player's battleSquad).
- */
 export function resolveStoryPartyForEpisode(ep, save, companionsCatalog = []) {
   const catalogIds = new Set(companionsCatalog.map((c) => c.id));
   const includeKv = !isKhaVanAbsentInEpisode(ep);
@@ -149,7 +192,7 @@ export function resolveStoryPartyForEpisode(ep, save, companionsCatalog = []) {
   const mandatoryIds = detectStoryAlliesFromEpisode(ep)
     .filter((cid) => catalogIds.size === 0 || catalogIds.has(cid));
 
-  const maxCompanionSlots = MAX_BATTLE_SQUAD - 1 - (includeKv ? 1 : 0); // 4 if kv present, 5 if kv absent
+  const maxCompanionSlots = MAX_BATTLE_SQUAD - 1 - (includeKv ? 1 : 0);
   const ownedSet = new Set(Array.isArray(save?.ownedCompanions) ? save.ownedCompanions : []);
   const playerSquad = Array.isArray(save?.battleSquad) ? save.battleSquad : [];
 

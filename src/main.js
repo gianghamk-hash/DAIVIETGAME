@@ -73,7 +73,7 @@ import {
   ELEMENTAL_TOWERS, isElementalTowerOpen, buildElemTowerBattlePack,
 } from './data/expandedActivities.js';
 
-const APP_VERSION = '2.37.0';
+const APP_VERSION = '2.38.0';
 const SAVE_KEY = 'daivietgame_save_v1';
 const CINEMATIC_EP_IDS = new Set(['D01H01', 'D01H04', 'D01H06', 'D01H10', 'D01H12', 'D01H14', 'D01H17', 'D01H19', 'D06H18', 'D10H19', 'D15H19', 'D20H19', 'D23H14', 'D28H08']);
 
@@ -695,9 +695,15 @@ function syncHud() {
           region3_vault: 'Mật Các Kho Đông (Vùng 3)',
           region3_dock: 'Bến Sông Chương Dương (Vùng 3)',
           region4: 'Bến Sông Hồng (Vùng 4)',
+          region4_haivan: 'Đỉnh Hải Vân & Đền Cổ Trận (Vùng 4)',
+          region4_bacgiang: 'Bến Đò Bắc Giang (Vùng 4)',
           region5: 'Biên Ải Thiết Giáp (Vùng 5)',
+          region5_refuge: 'Trại Tị Nạn Hậu Tuyến (Vùng 5)',
+          region5_supply: 'Rừng Đá Lạng Sơn & Tiếp Tế (Vùng 5)',
           region6: 'Tuyệt Đỉnh Chi Lăng (Vùng 6)',
+          region6_command: 'Đại Doanh Chỉ Huy Chi Lăng (Vùng 6)',
           region7: 'Bí Cảnh Huyết Đàn (Vùng 7)',
+          region7_dawn: 'Đài Bình Minh Tây Bắc (Vùng 7)',
         };
         const destName = SCENE_NAMES_VN[epScId] || REGION_NAMES[epScId] || epScId;
         qtHint.textContent = `Đi tới ${destName} · Chạm để dẫn đường`;
@@ -953,9 +959,15 @@ function completeEpisode(ep) {
         region3_vault: 'Mật Các Kho Đông (Vùng 3)',
         region3_dock: 'Bến Sông Chương Dương (Vùng 3)',
         region4: 'Bến Sông Hồng (Vùng 4)',
+        region4_haivan: 'Đỉnh Hải Vân & Đền Cổ Trận (Vùng 4)',
+        region4_bacgiang: 'Bến Đò Bắc Giang (Vùng 4)',
         region5: 'Biên Ải Thiết Giáp (Vùng 5)',
+        region5_refuge: 'Trại Tị Nạn Hậu Tuyến (Vùng 5)',
+        region5_supply: 'Rừng Đá Lạng Sơn & Tiếp Tế (Vùng 5)',
         region6: 'Tuyệt Đỉnh Chi Lăng (Vùng 6)',
+        region6_command: 'Đại Doanh Chỉ Huy Chi Lăng (Vùng 6)',
         region7: 'Bí Cảnh Huyết Đàn (Vùng 7)',
+        region7_dawn: 'Đài Bình Minh Tây Bắc (Vùng 7)',
       };
       const destLabel = SCENE_NAMES_VN[nextSceneId] || REGION_NAMES[nextSceneId] || nextSceneId;
       showToast(`Hồi tiếp theo tại ${destLabel} — hãy di chuyển tới đó để gặp NPC nhiệm vụ!`);
