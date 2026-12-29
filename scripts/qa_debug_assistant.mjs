@@ -947,6 +947,26 @@ const SUB_TO_PARENT = {
     fail('STUDIO_GOVERNANCE', `Elemental Tower enemyLevel not scaling properly: F1=${e1}, F10=${e10}`);
   }
 
+  // 7) v2.48.0 Full Line-by-Line Script Polish & Pronoun Consistency Gate
+  let doubleDotTypos = 0;
+  let pronounReversals = 0;
+  for (const ep of ALL_EPISODES) {
+    for (const ln of (ep.lines || [])) {
+      const spk = Array.isArray(ln) ? String(ln[0] || '') : '';
+      const txt = Array.isArray(ln) ? String(ln[1] || '') : String(ln || '');
+      if (/(?<!\.)\.\.(?!\.)/.test(txt)) {
+        doubleDotTypos++;
+        fail('STUDIO_GOVERNANCE', `${ep.id} contains broken double-dot (..) ellipsis in dialogue: "${txt.slice(0, 60)}"`);
+      }
+      if (/huyết sát tôn giả/i.test(spk) && /sư huynh/i.test(txt)) {
+        pronounReversals++;
+        fail('STUDIO_GOVERNANCE', `${ep.id} Huyết Sát Tôn Giả calls Huyền Cơ Tử "Sư huynh" instead of "Sư đệ"!`);
+      }
+    }
+  }
+  stats.doubleDotTypos = doubleDotTypos;
+  stats.pronounReversals = pronounReversals;
+
   stats.promotedCombatEpisodes = PROMOTED_COMBAT_EPISODE_IDS.length;
   stats.pureFactionMismatches = pureFactionMismatches;
   stats.towerLevelsSample = `F1:Lv${t1}/F10:Lv${t10}/F50:Lv${t50}`;

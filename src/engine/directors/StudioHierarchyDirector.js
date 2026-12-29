@@ -188,8 +188,8 @@ export function reviewAndCorrectByChiefDirector(stage, ep, scene, findClearSpot,
   const cast = Array.isArray(stage.cast) ? stage.cast : [];
   for (const actor of cast) {
     if (!actor) continue;
-    // Rule 2: Zero premature spoilers (Huyết Sát Tôn Giả cannot appear before Ch.12)
-    if (ch < 12 && (actor.sprite === 'huyet_sat_ton_gia' || /huyết sát tôn giả/i.test(actor.name || ''))) {
+    // Rule 2: Zero premature spoilers (Huyết Sát Tôn Giả cannot appear before canonical Ch.7 debut D07H13)
+    if (ch < 7 && (actor.sprite === 'huyet_sat_ton_gia' || /huyết sát tôn giả/i.test(actor.name || ''))) {
       corrections.push(`Replaced premature spoiler '${actor.name}' in Ch.${ch} with 'Ám Sứ Hắc Ảnh'`);
       actor.id = 'hac_anh';
       actor.name = 'Ám Sứ Hắc Ảnh';

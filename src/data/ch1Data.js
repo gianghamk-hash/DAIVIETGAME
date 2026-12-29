@@ -139,11 +139,11 @@ export const CHAPTER_1_EPISODES = [
       ],
       [
         "Hà Lập",
-        "Hắn.. hắn không cần mồi đuốc mà làm dầu bùng lửa xanh kèm tiếng sét. Lùi lại, ta là Hà Lập thương hội Vạn Lợi, kẻ nào dám làm loạn lễ hội hãy coi chừng bẫy của tên dị nhân này!"
+        "Hắn... hắn không cần mồi đuốc mà làm dầu bùng lửa xanh kèm tiếng sét. Lùi lại, ta là Hà Lập thương hội Vạn Lợi, kẻ nào dám làm loạn lễ hội hãy coi chừng bẫy của tên dị nhân này!"
       ],
       [
         "Trần Phong",
-        "Khoan đã, tôi cũng không cố ý làm bùng lửa.. chỉ là bật lửa đá gặp dầu nóng thôi. Nhưng các ông mà xông vào nữa là cả vũng dầu này cháy to thật đấy."
+        "Khoan đã, tôi cũng không cố ý làm bùng lửa... chỉ là bật lửa đá gặp dầu nóng thôi. Nhưng các ông mà xông vào nữa là cả vũng dầu này cháy to thật đấy."
       ],
       [
         "Kha Vân",

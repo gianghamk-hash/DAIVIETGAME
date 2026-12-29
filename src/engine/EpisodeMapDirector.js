@@ -271,7 +271,7 @@ export function resolveEpisodeSceneId(ep) {
 }
 
 const CHARACTER_MATCHERS = [
-  { re: /huyết sát tôn giả/i, id: 'huyet_sat_ton_gia', name: 'Huyết Sát Tôn Giả', sprite: 'huyet_sat_ton_gia', isEnemy: true, minChapter: 12 },
+  { re: /huyết sát tôn giả/i, id: 'huyet_sat_ton_gia', name: 'Huyết Sát Tôn Giả', sprite: 'huyet_sat_ton_gia', isEnemy: true, minChapter: 7 },
   { re: /cao lệ|bắc triều|tướng địch|chủ tướng/i, id: 'cao_le', name: 'Tướng Cao Lệ', sprite: 'cao_le', isEnemy: true },
   { re: /trịnh nghiêm|chủ vạn lợi|tổng quản vạn lợi/i, id: 'trinh_nghiem', name: 'Trịnh Nghiêm', sprite: 'trinh_nghiem', isEnemy: true },
   { re: /hà lập/i, id: 'ha_lap', name: 'Hà Lập', sprite: 'ha_lap', isEnemy: true },
