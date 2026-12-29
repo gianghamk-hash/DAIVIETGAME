@@ -238,7 +238,7 @@ export function resolveEnemyFactionId({
   unitName = ''
 } = {}) {
   const id = String(bossId ?? '').toLowerCase();
-  const title = `${quest?.title ?? ''} ${quest?.objectiveText ?? ''} ${quest?.summary ?? ''} ${unitName ?? ''}`.toLowerCase();
+  const title = `${quest?.title ?? ''} ${quest?.objectiveText ?? ''} ${quest?.objective ?? ''} ${quest?.summary ?? ''} ${unitName ?? ''}`.toLowerCase();
   const ch = Math.max(1, Math.floor(Number(chapter) || 1));
   const ep = Number(quest?.episode ?? 0);
 
@@ -340,11 +340,11 @@ export function resolveEnemyFactionId({
     return 'son_tac';
   }
 
-  // 5. Story dialogue context fallback (when title/objective is poetic or generic)
+  // 5. Story dialogue context (includes both speaker names AND dialogue text!)
   const rawLines = [...(quest?.lines ?? []), ...(quest?.fullLines ?? [])];
   if (rawLines.length > 0) {
     const storyText = rawLines
-      .map(l => (Array.isArray(l) ? l[1] : (l?.text ?? l?.line ?? l ?? '')))
+      .map(l => (Array.isArray(l) ? `${l[0] || ''} ${l[1] || ''}` : `${l?.speaker || ''} ${l?.text ?? l?.line ?? l ?? ''}`))
       .join(' ')
       .toLowerCase();
     if (storyText.includes('hải tặc') || (storyText.includes('sơn tặc') && (storyText.includes('toán cướp') || storyText.includes('xe dược liệu')))) {
@@ -356,10 +356,12 @@ export function resolveEnemyFactionId({
     if (storyText.includes('huyết sát tôn giả') || storyText.includes('huyết sát giáo') || storyText.includes('huyết đàn') || storyText.includes('huyết độc')) {
       return 'huyet_sat';
     }
-    if (storyText.includes('hắc ảnh minh') || storyText.includes('sát thủ áo đen') || storyText.includes('cao thủ áo đen') || storyText.includes('bóng áo đen') || storyText.includes('thiết diện quỷ')) {
+    const hacAnhHits = (storyText.match(/hắc ảnh|sát thủ áo đen|cao thủ áo đen|bóng áo đen|ám sứ|thiết diện|bóng đen|áo đen viền đỏ/g) || []).length;
+    const vanLoiHits = (storyText.match(/vạn lợi|hà lập|đỗ mậu|trịnh nghiêm|tuần đinh|thương hội/g) || []).length;
+    if (hacAnhHits > 0 && hacAnhHits >= vanLoiHits) {
       return 'hac_anh';
     }
-    if (storyText.includes('vạn lợi') || storyText.includes('hà lập') || storyText.includes('đỗ mậu') || storyText.includes('trịnh nghiêm') || storyText.includes('tuần đinh')) {
+    if (vanLoiHits > 0) {
       return 'van_loi';
     }
     if (storyText.includes('sơn tặc') || storyText.includes('thảo khấu') || storyText.includes('lục lâm')) {

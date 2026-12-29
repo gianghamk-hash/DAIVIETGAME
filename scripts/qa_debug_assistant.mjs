@@ -22,7 +22,8 @@ import { runNarrativeContinuityAudit } from './qa_narrative_auditor.mjs';
 import { CHAPTER_DIRECTORS, TRILOGY_CHIEF_DIRECTORS, runStudioDirectingPipeline } from '../src/engine/directors/StudioHierarchyDirector.js';
 import { MAI_TUOC_PHONG_BANTER_100, TRIO_STORY_BANTER, STORY_COMPANIONS_BANTER } from '../src/data/MaiTuocPhongBanter100.js';
 import { COMPANION_GIFTS, buildFollowerGreeting, giftCompanion, getCompanionMemoryOverview, buildCampfireDialogue, getSceneCampfire } from '../src/engine/directors/CompanionSoulDirector.js';
-import { ALL_EPISODES } from '../src/data/storyAdapter.js';
+import { ALL_EPISODES, PROMOTED_COMBAT_EPISODE_IDS } from '../src/data/storyAdapter.js';
+import { buildArenaBattlePack, buildTowerBattlePack, buildElemTowerBattlePack, ELEMENTAL_TOWERS } from '../src/data/expandedActivities.js';
 import { COMPANIONS } from '../src/data/CompanionsData.js';
 import { DAI_VIET_CAST_BY_ID } from '../src/data/DaiVietCast.js';
 import {
@@ -906,6 +907,50 @@ const SUB_TO_PARENT = {
     fail('STUDIO_GOVERNANCE', 'scripts/DIRECTOR_GENERAL_CHARTER.md missing');
   }
 
+  // 6) v2.47.0 Combat Completeness, Faction Fidelity & Arena/Tower Level Scaling Gate
+  for (const cid of PROMOTED_COMBAT_EPISODE_IDS) {
+    const cep = ALL_EPISODES.find((e) => e.id === cid);
+    if (!cep || !cep.battlePack || !cep.battlePack.enemies?.length) {
+      fail('STUDIO_GOVERNANCE', `Promoted combat episode ${cid} is missing playable battlePack!`);
+    }
+  }
+  let pureFactionMismatches = 0;
+  for (const ep of ALL_EPISODES) {
+    if (!ep.battlePack) continue;
+    const fid = ep.battlePack.factionId;
+    const txt = `${ep.title || ''} ${ep.objective || ''} ${(ep.lines || []).map((l) => Array.isArray(l) ? `${l[0]} ${l[1]}` : '').join(' ')}`;
+    const hasHac = /hắc ảnh|sát thủ áo đen|cao thủ áo đen|bóng áo đen|ám sứ|thiết diện/i.test(txt);
+    const hasVan = /vạn lợi|tuần đinh|hà lập|đỗ mậu|trịnh nghiêm/i.test(txt);
+    if (hasHac && !hasVan && fid === 'van_loi') {
+      pureFactionMismatches++;
+      fail('STUDIO_GOVERNANCE', `${ep.id} dialogue is pure Hắc Ảnh Minh but battlePack spawned van_loi!`);
+    }
+    if (hasVan && !hasHac && fid === 'hac_anh') {
+      pureFactionMismatches++;
+      fail('STUDIO_GOVERNANCE', `${ep.id} dialogue is pure Vạn Lợi Hội but battlePack spawned hac_anh!`);
+    }
+  }
+  const t1 = buildTowerBattlePack(1, 5).battlePack.enemyLevel;
+  const t10 = buildTowerBattlePack(10, 5).battlePack.enemyLevel;
+  const t50 = buildTowerBattlePack(50, 5).battlePack.enemyLevel;
+  if (!(t1 < t10 && t10 < t50 && t50 >= 50)) {
+    fail('STUDIO_GOVERNANCE', `Tower enemyLevel not scaling properly: F1=${t1}, F10=${t10}, F50=${t50}`);
+  }
+  const a0 = buildArenaBattlePack(0, 3).battlePack.enemyLevel;
+  const a800 = buildArenaBattlePack(800, 3).battlePack.enemyLevel;
+  if (!(a0 < a800 && a800 >= 18)) {
+    fail('STUDIO_GOVERNANCE', `Arena enemyLevel not scaling properly: 0pts=${a0}, 800pts=${a800}`);
+  }
+  const e1 = buildElemTowerBattlePack(ELEMENTAL_TOWERS[0], 1, 5).battlePack.enemyLevel;
+  const e10 = buildElemTowerBattlePack(ELEMENTAL_TOWERS[0], 10, 5).battlePack.enemyLevel;
+  if (!(e1 < e10 && e10 >= 24)) {
+    fail('STUDIO_GOVERNANCE', `Elemental Tower enemyLevel not scaling properly: F1=${e1}, F10=${e10}`);
+  }
+
+  stats.promotedCombatEpisodes = PROMOTED_COMBAT_EPISODE_IDS.length;
+  stats.pureFactionMismatches = pureFactionMismatches;
+  stats.towerLevelsSample = `F1:Lv${t1}/F10:Lv${t10}/F50:Lv${t50}`;
+  stats.arenaLevelsSample = `0pt:Lv${a0}/800pt:Lv${a800}`;
   stats.maiTuocPhongBanters = MAI_TUOC_PHONG_BANTER_100?.length || 0;
   stats.mainTrioBanters = TRIO_STORY_BANTER?.length || 0;
   stats.storyCompanionBanters = STORY_COMPANIONS_BANTER?.length || 0;

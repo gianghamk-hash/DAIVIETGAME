@@ -479,11 +479,14 @@ export function resolveEncounterBossRule(epId, battlePack, regionId = null, isWe
   return bossSkin(chapter);
 }
 
-function buildAuthenticEnemy(e, index, chapter, epNum, isWeeklyBoss, isMazeBattle, isBossPack, homeCount = 2, enemyCount = 2, quest = null) {
+function buildAuthenticEnemy(e, index, chapter, epNum, isWeeklyBoss, isMazeBattle, isBossPack, homeCount = 2, enemyCount = 2, quest = null, pack = null) {
   const mapped = ENEMY_IDENTITY_MAP[e.sprite] || { actorId: 'tay_sai', template: 'companion_01', factionId: 'van_loi' };
   const templateId = COMPANIONS_BY_ID[e.templateId] ? e.templateId : mapped.template;
   const isThisBoss = Boolean(e.isBoss || (isWeeklyBoss && index === 0) || /\(boss\)|boss|đầu lĩnh/i.test(e.name || ''));
-  const enemyLevel = storyEnemyLevel(chapter, epNum, isThisBoss, isWeeklyBoss);
+  const explicitLv = Number(e.level || pack?.enemyLevel || 0);
+  const enemyLevel = explicitLv > 0
+    ? Math.max(1, Math.min(100, Math.round(explicitLv)))
+    : storyEnemyLevel(chapter, epNum, isThisBoss, isWeeklyBoss);
   const unit = new Companion(templateId, {
     id: `enemy_${index}`,
     team: 'enemy',
@@ -507,7 +510,8 @@ function buildAuthenticEnemy(e, index, chapter, epNum, isWeeklyBoss, isMazeBattl
   unit.canon = 'dai-viet';
   unit.name = e.name || unit.name;
   unit.isBoss = isThisBoss;
-  if (mapped.factionId) unit.factionId = mapped.factionId;
+  const resolvedFactionId = e.factionId || pack?.factionId || mapped.factionId;
+  if (resolvedFactionId) unit.factionId = resolvedFactionId;
 
   // Ensure every enemy resolves to a real animated fighter sprite & balanced kit
   if (unit.isBoss) {
@@ -526,15 +530,20 @@ function buildAuthenticEnemy(e, index, chapter, epNum, isWeeklyBoss, isMazeBattl
   const budget = unit.isBoss ? 1.0 : minionBudget;
   // Protect early 2-3 unit starting party, and keep Ch.1-2 bosses challenging even vs full 5-6 unit squads
   const earlyPartyMul = homeCount <= 2 ? 0.70 : homeCount === 3 ? 0.84 : (chapter <= 2 && isBossPack && homeCount >= 5 ? 1.38 : 1.0);
-  // Bosses always have commanding HP & ATK over minions across all 28 chapters & Weekly Bosses
-  const baseHpScale = unit.isBoss ? (isWeeklyBoss ? 1.12 : (chapter <= 2 ? 1.34 : 1.06)) : 0.56;
-  const baseAtkScale = unit.isBoss ? (isWeeklyBoss ? 0.78 : (chapter <= 2 ? 0.84 : 0.70)) : 0.48;
-  const mazeMul = isMazeBattle ? 1.08 : 1.0;
+  // v2.47.0 Tactical Challenge Tuning: tougher minions & commanding Bosses + Arena/Tower level scaling
+  const baseHpScale = unit.isBoss ? (isWeeklyBoss ? 1.52 : (chapter <= 2 ? 1.46 : 1.40)) : 0.78;
+  const baseAtkScale = unit.isBoss ? (isWeeklyBoss ? 0.92 : (chapter <= 2 ? 0.90 : 0.86)) : 0.64;
+  const mazeMul = isMazeBattle ? 1.12 : 1.0;
+  const modeScale = explicitLv > 0 ? Math.max(0.95, Math.min(3.2, Number(pack?.enemyScale || 1))) : 1.0;
 
-  unit.stats.maxHp = Math.max(95, Math.round(unit.stats.maxHp * baseHpScale * budget * earlyPartyMul * mazeMul));
+  unit.stats.maxHp = Math.max(110, Math.round(unit.stats.maxHp * baseHpScale * budget * earlyPartyMul * mazeMul * modeScale));
   unit.stats.hp = unit.stats.maxHp;
-  unit.stats.physicalAtk = Math.max(10, Math.round(unit.stats.physicalAtk * baseAtkScale * budget * earlyPartyMul * mazeMul));
-  unit.stats.magicalAtk = Math.max(10, Math.round(unit.stats.magicalAtk * baseAtkScale * budget * earlyPartyMul * mazeMul));
+  unit.stats.physicalAtk = Math.max(12, Math.round(unit.stats.physicalAtk * baseAtkScale * budget * earlyPartyMul * mazeMul * modeScale));
+  unit.stats.magicalAtk = Math.max(12, Math.round(unit.stats.magicalAtk * baseAtkScale * budget * earlyPartyMul * mazeMul * modeScale));
+  if (unit.isBoss || explicitLv > 0) {
+    unit.stats.physicalDef = Math.round((unit.stats.physicalDef || 15) * 1.12);
+    unit.stats.magicalDef = Math.round((unit.stats.magicalDef || 15) * 1.12);
+  }
 
   // Assign mixed EnemyArchetypes (troop_spear/saber/archer/heavy/shadow) matching game gốc EncounterFactory
   if (!unit.isBoss) {
@@ -695,7 +704,8 @@ export class BattleEngine {
         isBossPack,
         homeUnits.length,
         expandedEnemies.length,
-        quest
+        quest,
+        pack
       );
       const ex = typeof e.x === 'number' ? (e.x >= HOME_COLS ? e.x : HOME_COLS + e.x) : HOME_COLS + (idx % 4);
       const ey = typeof e.y === 'number' ? e.y : idx % GRID_ROWS;

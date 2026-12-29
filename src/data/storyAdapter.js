@@ -87,7 +87,7 @@ const FACTION_ROSTER = {
 
 function resolveFactionForQuest(q) {
   try {
-    const fid = resolveEnemyFactionId(q);
+    const fid = resolveEnemyFactionId({ chapter: q.chapter, quest: q });
     if (fid && FACTION_ROSTER[fid]) return { fid, faction: getEnemyFaction(fid), roster: FACTION_ROSTER[fid] };
   } catch {}
   const hay = `${q.title || ''} ${q.location || ''} ${q.objectiveText || ''} ${q.chapterTitle || ''}`.toLowerCase();
@@ -224,9 +224,16 @@ function enrichEpisodeScripts(ep) {
   };
 }
 
+// Verified active-combat story scenes that previously lacked a playable battlePack (v2.47.0 audit)
+export const PROMOTED_COMBAT_EPISODE_IDS = Object.freeze([
+  'D05H08', 'D09H05', 'D10H18', 'D14H16', 'D16H03',
+  'D18H13', 'D19H08', 'D20H15', 'D21H07', 'D27H03',
+]);
+const PROMOTED_COMBAT_SET = new Set(PROMOTED_COMBAT_EPISODE_IDS);
+
 function adaptCanonicalQuest(q) {
   const ch = Number(q.chapter) || 2;
-  const isBattle = Boolean(q.boss || q.battle || q.kind === 'battle' || q.kind === 'boss');
+  const isBattle = Boolean(q.boss || q.battle || q.kind === 'battle' || q.kind === 'boss' || PROMOTED_COMBAT_SET.has(q.id));
   const kind = q.boss || q.kind === 'boss' ? 'boss' : isBattle ? 'battle' : 'story';
 
   const rawLines = Array.isArray(q.lines) && q.lines.length
@@ -241,7 +248,7 @@ function adaptCanonicalQuest(q) {
     ? q.aftermath.map(normalizeLineEntry)
     : null;
 
-  return {
+  const baseEp = {
     id: q.id,
     chapter: ch,
     episode: q.episode || 1,
@@ -249,26 +256,43 @@ function adaptCanonicalQuest(q) {
     title: q.title || `Hồi ${q.episode || 1}`,
     location: q.location || 'Đại Việt Giang Hồ',
     objective: q.objectiveText || q.objective || q.location || 'Tiếp tục hành trình chính truyện.',
+    objectiveText: q.objectiveText || q.objective || '',
     kind,
+    boss: Boolean(q.boss || q.kind === 'boss'),
+    level: q.level,
     isNight: /đêm|huyết nguyệt|sấm|ám sát|mật thất|rạng sáng/i.test(`${q.title} ${q.location}`),
     xp: Number(q.xp) || (15 + ch * 6),
     silver: Number(q.silver) || (5 + ch * 3),
     targetNpc: null,
-    battlePack: isBattle ? buildScaledBattlePack(q) : null,
+    battlePack: null,
     lines: cleanLines,
     aftermath,
   };
+
+  // Enrich dialogue FIRST so resolveEnemyFactionId sees 100% of BattleStoryScripts & COMBAT_APPROACHES!
+  const enriched = enrichEpisodeScripts(baseEp);
+  if (isBattle) {
+    enriched.battlePack = buildScaledBattlePack(enriched);
+  }
+  return enriched;
 }
 
-const ch1 = CHAPTER_1_EPISODES.map((ep) => enrichEpisodeScripts({
-  ...ep,
-  chapter: 1,
-  chapterTitle: 'Sấm Chớp Tây Bắc',
-}));
+const ch1 = CHAPTER_1_EPISODES.map((ep) => {
+  const enriched = enrichEpisodeScripts({
+    ...ep,
+    chapter: 1,
+    chapterTitle: 'Sấm Chớp Tây Bắc',
+  });
+  if (enriched.battlePack && !enriched.battlePack.factionId) {
+    const fid = resolveEnemyFactionId({ chapter: enriched.chapter, quest: enriched });
+    enriched.battlePack = { ...enriched.battlePack, factionId: fid, factionName: getEnemyFaction(fid)?.name || '' };
+  }
+  return enriched;
+});
 
 const ch2Plus = DAI_VIET_QUESTS
   .filter((q) => (Number(q.chapter) || 1) >= 2)
-  .map((q) => enrichEpisodeScripts(adaptCanonicalQuest(q)));
+  .map((q) => adaptCanonicalQuest(q));
 
 export const ALL_EPISODES = [...ch1, ...ch2Plus];
 

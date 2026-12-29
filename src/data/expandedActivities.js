@@ -261,12 +261,13 @@ export function buildArenaBattlePack(points = 0, heroLevel = 1) {
   const tierIdx = ARENA_RANKS.findIndex((r) => r.id === rank.id);
   const ch = ARENA_CHALLENGERS[(tierIdx + Math.floor(points / 35)) % ARENA_CHALLENGERS.length];
   const lv = Math.max(1, Number(heroLevel) || 1);
-  const scale = 0.94 + tierIdx * 0.12;
-  const baseHp = Math.round((155 + lv * 30) * scale);
-  const baseAtk = Math.round((22 + lv * 4.0) * scale);
+  const enemyLevel = Math.min(60, Math.max(lv + 1, 4 + tierIdx * 4 + Math.floor(points / 100)));
+  const scale = 1.08 + tierIdx * 0.18 + Math.min(0.75, points / 1400);
+  const baseHp = Math.round((165 + enemyLevel * 32) * scale);
+  const baseAtk = Math.round((24 + enemyLevel * 4.2) * scale);
   return {
     id: `ARENA_${rank.id}_${Date.now()}`,
-    title: `Lôi Đài · ${rank.name}`,
+    title: `Lôi Đài · ${rank.name} (Cấp ${enemyLevel})`,
     chapter: Math.min(28, 2 + tierIdx * 3),
     episode: 12,
     kind: 'battle',
@@ -286,11 +287,14 @@ export function buildArenaBattlePack(points = 0, heroLevel = 1) {
       label: `Luật Lôi Đài: ${rule.name}`,
     },
     battlePack: {
-      title: `Lôi Đài · ${ch.name}`,
+      title: `Lôi Đài · ${ch.name} (Cấp ${enemyLevel})`,
+      enemyLevel,
+      enemyScale: scale,
+      factionId: 'ngu_vien',
       enemies: [
-        { name: ch.name, sprite: ch.sprite, hp: Math.round(baseHp * 1.28), atk: Math.round(baseAtk * 1.12), isBoss: false, x: 2, y: 1 },
-        { name: 'Đệ Tử Lôi Đài', sprite: ch.mates[0], hp: baseHp, atk: baseAtk, x: 1, y: 0 },
-        { name: 'Cao Thủ Trợ Trận', sprite: ch.mates[1], hp: baseHp, atk: baseAtk, x: 1, y: 2 },
+        { name: ch.name, sprite: ch.sprite, level: enemyLevel + 1, hp: Math.round(baseHp * 1.28), atk: Math.round(baseAtk * 1.12), isBoss: tierIdx >= 3, x: 2, y: 1 },
+        { name: 'Đệ Tử Lôi Đài', sprite: ch.mates[0], level: enemyLevel, hp: baseHp, atk: baseAtk, x: 1, y: 0 },
+        { name: 'Cao Thủ Trợ Trận', sprite: ch.mates[1], level: enemyLevel, hp: baseHp, atk: baseAtk, x: 1, y: 2 },
       ],
     },
   };
@@ -320,12 +324,13 @@ export function buildTowerBattlePack(floor = 1, heroLevel = 1) {
   const fl = Math.max(1, Math.min(TOWER_MAX_FLOOR, Number(floor) || 1));
   const isBossFloor = fl % 5 === 0;
   const boss = TOWER_BOSSES[Math.floor((fl - 1) / 5) % TOWER_BOSSES.length];
-  const scale = 0.78 + fl * 0.045 + (isBossFloor ? 0.12 : 0);
-  const baseHp = Math.round((130 + fl * 26) * scale);
-  const baseAtk = Math.round((19 + fl * 3.2) * scale);
+  const enemyLevel = Math.min(100, 3 + fl + (isBossFloor ? 2 : 0));
+  const scale = 0.96 + fl * 0.036 + (isBossFloor ? 0.20 : 0);
+  const baseHp = Math.round((145 + enemyLevel * 28) * scale);
+  const baseAtk = Math.round((21 + enemyLevel * 3.5) * scale);
   return {
     id: `TOWER_F${fl}`,
-    title: `Tháp Thí Luyện · Tầng ${fl}`,
+    title: `Tháp Thí Luyện · Tầng ${fl} (Cấp ${enemyLevel})`,
     chapter: Math.min(28, 1 + Math.floor(fl / 4)),
     episode: isBossFloor ? 19 : 10,
     kind: isBossFloor ? 'boss' : 'battle',
@@ -334,20 +339,22 @@ export function buildTowerBattlePack(floor = 1, heroLevel = 1) {
     silver: 32 + fl * 9 + (isBossFloor ? 55 : 0),
     xp: 65 + fl * 18 + (isBossFloor ? 90 : 0),
     regionId: fl >= 50 ? 'region6' : fl >= 25 ? 'region4' : 'region2',
-    battleModifiers: { enemyScale: Math.min(2.4, 0.88 + fl * 0.018), label: `Tháp Tầng ${fl}` },
+    battleModifiers: { enemyScale: Math.min(3.5, scale), label: `Tháp Tầng ${fl} · Cấp ${enemyLevel}` },
     battlePack: {
-      title: isBossFloor ? `Boss Tầng ${fl} · ${boss.name}` : `Tháp Thí Luyện · Tầng ${fl}`,
+      title: isBossFloor ? `Boss Tầng ${fl} · ${boss.name} (Cấp ${enemyLevel})` : `Tháp Thí Luyện · Tầng ${fl} (Cấp ${enemyLevel})`,
       boss: isBossFloor,
+      enemyLevel,
+      enemyScale: scale,
       enemies: isBossFloor
         ? [
-            { name: `${boss.name} (Tầng ${fl})`, sprite: boss.sprite, hp: Math.round(baseHp * 1.45), atk: Math.round(baseAtk * 1.15), isBoss: true, x: 2, y: 1 },
-            { name: 'Tháp Vệ Tinh Nhuệ', sprite: 'hac_anh', hp: Math.round(baseHp * 0.75), atk: baseAtk, x: 1, y: 0 },
-            { name: 'Tháp Vệ Hộ Trận', sprite: 'ho_ve', hp: Math.round(baseHp * 0.75), atk: baseAtk, x: 1, y: 2 },
+            { name: `${boss.name} (Tầng ${fl})`, sprite: boss.sprite, level: enemyLevel, hp: Math.round(baseHp * 1.45), atk: Math.round(baseAtk * 1.15), isBoss: true, x: 2, y: 1 },
+            { name: 'Tháp Vệ Tinh Nhuệ', sprite: 'hac_anh', level: Math.max(1, enemyLevel - 1), hp: Math.round(baseHp * 0.78), atk: baseAtk, x: 1, y: 0 },
+            { name: 'Tháp Vệ Hộ Trận', sprite: 'ho_ve', level: Math.max(1, enemyLevel - 1), hp: Math.round(baseHp * 0.78), atk: baseAtk, x: 1, y: 2 },
           ]
         : [
-            { name: `Thủ Tháp Tầng ${fl}`, sprite: 'ho_ve', hp: baseHp, atk: baseAtk, x: 2, y: 1 },
-            { name: 'Hộ Vệ Tháp', sprite: 'tay_sai', hp: Math.round(baseHp * 0.85), atk: Math.round(baseAtk * 0.92), x: 1, y: 0 },
-            { name: 'Ám Vệ Tháp', sprite: 'hac_anh', hp: Math.round(baseHp * 0.85), atk: Math.round(baseAtk * 0.92), x: 1, y: 2 },
+            { name: `Thủ Tháp Tầng ${fl}`, sprite: 'ho_ve', level: enemyLevel, hp: baseHp, atk: baseAtk, x: 2, y: 1 },
+            { name: 'Hộ Vệ Tháp', sprite: 'tay_sai', level: enemyLevel, hp: Math.round(baseHp * 0.88), atk: Math.round(baseAtk * 0.94), x: 1, y: 0 },
+            { name: 'Ám Vệ Tháp', sprite: 'hac_anh', level: enemyLevel, hp: Math.round(baseHp * 0.88), atk: Math.round(baseAtk * 0.94), x: 1, y: 2 },
           ],
     },
   };
@@ -430,12 +437,13 @@ export function isElementalTowerOpen(element, now = Date.now()) {
 export function buildElemTowerBattlePack(tower, floor = 1, heroLevel = 1) {
   const fl = Math.max(1, Math.min(50, Number(floor) || 1));
   const isBossFloor = fl % 5 === 0;
-  const scale = 0.85 + fl * 0.055;
-  const baseHp = Math.round((140 + fl * 28) * scale);
-  const baseAtk = Math.round((20 + fl * 3.4) * scale);
+  const enemyLevel = Math.min(80, 4 + fl * 2 + (isBossFloor ? 2 : 0));
+  const scale = 1.0 + fl * 0.045 + (isBossFloor ? 0.18 : 0);
+  const baseHp = Math.round((150 + enemyLevel * 28) * scale);
+  const baseAtk = Math.round((22 + enemyLevel * 3.6) * scale);
   return {
     id: `ELEM_${tower.element}_F${fl}`,
-    title: `${tower.name} · Tầng ${fl}`,
+    title: `${tower.name} · Tầng ${fl} (Cấp ${enemyLevel})`,
     chapter: Math.min(28, 4 + Math.floor(fl / 2)),
     episode: isBossFloor ? 19 : 11,
     kind: isBossFloor ? 'boss' : 'battle',
@@ -446,14 +454,16 @@ export function buildElemTowerBattlePack(tower, floor = 1, heroLevel = 1) {
     xp: 75 + fl * 22,
     bonusHerb: 1 + Math.floor(fl / 5),
     regionId: 'region4',
-    battleModifiers: { enemyScale: Math.min(2.2, 0.9 + fl * 0.02), label: `${tower.name} · Tầng ${fl}` },
+    battleModifiers: { enemyScale: Math.min(3.5, scale), label: `${tower.name} · Tầng ${fl} · Cấp ${enemyLevel}` },
     battlePack: {
-      title: `${tower.name} · Tầng ${fl}`,
+      title: `${tower.name} · Tầng ${fl} (Cấp ${enemyLevel})`,
       boss: isBossFloor,
+      enemyLevel,
+      enemyScale: scale,
       enemies: [
-        { name: isBossFloor ? `${tower.bossTitle} (Tầng ${fl})` : `Hộ Các ${tower.short} · T${fl}`, sprite: tower.sprite, hp: Math.round(baseHp * (isBossFloor ? 1.4 : 1.1)), atk: baseAtk, isBoss: isBossFloor, x: 2, y: 1 },
-        { name: `Đệ Tử ${tower.name}`, sprite: 'hac_anh', hp: Math.round(baseHp * 0.8), atk: Math.round(baseAtk * 0.9), x: 1, y: 0 },
-        { name: `Vệ Binh ${tower.name}`, sprite: 'ho_ve', hp: Math.round(baseHp * 0.8), atk: Math.round(baseAtk * 0.9), x: 1, y: 2 },
+        { name: isBossFloor ? `${tower.bossTitle} (Tầng ${fl})` : `Hộ Các ${tower.short} · T${fl}`, sprite: tower.sprite, level: enemyLevel, hp: Math.round(baseHp * (isBossFloor ? 1.4 : 1.1)), atk: baseAtk, isBoss: isBossFloor, x: 2, y: 1 },
+        { name: `Đệ Tử ${tower.name}`, sprite: 'hac_anh', level: Math.max(1, enemyLevel - 1), hp: Math.round(baseHp * 0.82), atk: Math.round(baseAtk * 0.92), x: 1, y: 0 },
+        { name: `Vệ Binh ${tower.name}`, sprite: 'ho_ve', level: Math.max(1, enemyLevel - 1), hp: Math.round(baseHp * 0.82), atk: Math.round(baseAtk * 0.92), x: 1, y: 2 },
       ],
     },
   };
