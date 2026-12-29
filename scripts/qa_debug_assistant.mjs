@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { computeHeroProgression } from '../src/data/rpgSystems.js';
 /**
  * DAIVIETGAME — QA & Debug Assistant (Trợ Lý Kiểm Thử & Rà Lỗi Tự Động)
  * Runs 10 comprehensive audit suites across ALL 530 episodes, 21 maps, 87 speakers,
@@ -1018,6 +1019,32 @@ const SUB_TO_PARENT = {
         fail('STUDIO_GOVERNANCE', `D01H19 Ch.1 Boss is UNWINNABLE for Trần Phong Lv.1 + Kha Vân only! (over=${eng.state?.over}, won=${eng.state?.won}, ticks=${ticks})`);
       }
       stats.ch1BossLv1DuoWin = wonLv1;
+
+  // 10) v2.48.3 Hero Stats 1:1 Sync Gate (Character Info UI prog.fullStats === BattleEngine hero.stats)
+  {
+    const testSave = { level: 5, xp: 0, skills: { sect: 'CaiBang', hasChosenSect: true }, equippedGear: {}, attributes: {} };
+    const testProg = computeHeroProgression(testSave);
+    const epSample = ALL_EPISODES.find((e) => e.id === 'D01H19') || ALL_EPISODES[0];
+    const mkCtx2 = () => ({
+      save(){}, restore(){}, translate(){}, scale(){}, rotate(){},
+      clearRect(){}, fillRect(){}, strokeRect(){}, beginPath(){}, closePath(){},
+      moveTo(){}, lineTo(){}, arc(){}, ellipse(){}, roundRect(){},
+      fill(){}, stroke(){}, clip(){}, drawImage(){}, fillText(){}, strokeText(){},
+      measureText: (t) => ({ width: String(t || '').length * 8 }),
+      createLinearGradient: () => ({ addColorStop(){} }),
+      createRadialGradient: () => ({ addColorStop(){} }),
+      setTransform(){}, resetTransform(){}, setLineDash(){},
+    });
+    const mkCv2 = { width: 756, height: 1344, getContext: mkCtx2, style: {}, getBoundingClientRect: () => ({ left: 0, top: 0, width: 756, height: 1344, right: 756, bottom: 1344 }) };
+    const eng2 = new BattleEngine(mkCv2, null, { playSfx(){}, playHit(){}, playSkill(){}, playVictory(){}, playDefeat(){} }, { onHudUpdate(){}, onBattleEnd(){}, onSkillBanner(){} });
+    eng2.start(epSample.battlePack, testSave.level, null, epSample.id, () => {}, { prog: testProg, members: [], includeKv: true });
+    const hUnit = eng2.combat?.units?.find((u) => u.id === 'hero');
+    const synced = hUnit && hUnit.stats.maxHp === testProg.fullStats.maxHp && hUnit.stats.physicalAtk === testProg.fullStats.physicalAtk;
+    if (!synced) {
+      fail('STUDIO_GOVERNANCE', `Hero stats mismatch UI vs Battle! UI HP=${testProg.fullStats.maxHp}/ATK=${testProg.fullStats.physicalAtk} vs Battle HP=${hUnit?.stats?.maxHp}/ATK=${hUnit?.stats?.physicalAtk}`);
+    }
+    stats.heroStatsSynced1to1 = Boolean(synced);
+  }
     }
     for (const rel of [
       'assets/images/chibi/ha_lap.webp',

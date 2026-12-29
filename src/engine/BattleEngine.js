@@ -175,34 +175,43 @@ function shortUnitName(u) {
 
 function applyProgressionToHero(hero, prog) {
   if (!prog || !hero?.stats) return;
-  const addHp = Number(prog.gearHp || 0) + Number(prog.skillHp || 0);
-  const addAtk = Number(prog.gearAtk || 0) + Number(prog.skillAtk || 0);
-  const addDef = Number(prog.gearDef || 0);
-  const addCrit = Number(prog.gearCrit || 0) + Number(prog.skillCrit || 0);
-  const addDodge = Number(prog.gearDodge || 0);
-  const ultBonus = Number(prog.skillUlt || 0);
-
-  if (addHp > 0) {
-    hero.stats.maxHp = Math.round(hero.stats.maxHp + addHp * 3);
-    hero.stats.hp = hero.stats.maxHp;
+  // v2.48.3: Single Source of Truth — apply computeHeroProgression(save).fullStats 1:1
+  // so HP, ATK, MAG, DEF, Crit, CritDmg, Dodge & AttackSpeed match the Character Info screen EXACTLY!
+  const fs = prog.fullStats;
+  if (fs && typeof fs === 'object') {
+    if (Number.isFinite(fs.maxHp) && fs.maxHp > 0) {
+      hero.stats.maxHp = Math.round(fs.maxHp);
+      hero.stats.hp = hero.stats.maxHp;
+    }
+    if (Number.isFinite(fs.physicalAtk)) hero.stats.physicalAtk = Math.round(fs.physicalAtk);
+    if (Number.isFinite(fs.magicalAtk)) hero.stats.magicalAtk = Math.round(fs.magicalAtk);
+    if (Number.isFinite(fs.physicalDef)) hero.stats.physicalDef = Math.round(fs.physicalDef);
+    if (Number.isFinite(fs.magicalDef)) hero.stats.magicalDef = Math.round(fs.magicalDef);
+    if (Number.isFinite(fs.critRate)) hero.stats.critRate = Math.min(0.85, fs.critRate);
+    if (Number.isFinite(fs.critDmg)) hero.stats.critDmg = Math.max(1.5, fs.critDmg);
+    if (Number.isFinite(fs.dodgeRate)) hero.stats.dodgeRate = Math.min(0.65, fs.dodgeRate);
+    if (Number.isFinite(fs.attackSpeed) && fs.attackSpeed > 0) hero.stats.attackSpeed = fs.attackSpeed;
+  } else {
+    // Legacy fallback if caller passed raw bonus fields
+    const addHp = Number(prog.bonusHp || prog.gearHp || 0) + Number(prog.skillHp || 0);
+    const addAtk = Number(prog.bonusAtk || prog.gearAtk || 0) + Number(prog.skillAtk || 0);
+    const addDef = Number(prog.bonusDef || prog.gearDef || 0);
+    const addCrit = Number(prog.bonusCrit || prog.gearCrit || 0) + Number(prog.skillCrit || 0);
+    const addDodge = Number(prog.bonusDodge || prog.gearDodge || 0);
+    if (addHp > 0) { hero.stats.maxHp = Math.round(hero.stats.maxHp + addHp); hero.stats.hp = hero.stats.maxHp; }
+    if (addAtk > 0) { hero.stats.physicalAtk = Math.round(hero.stats.physicalAtk + addAtk); hero.stats.magicalAtk = Math.round(hero.stats.magicalAtk + addAtk); }
+    if (addDef > 0) { hero.stats.physicalDef = Math.round(hero.stats.physicalDef + addDef); hero.stats.magicalDef = Math.round(hero.stats.magicalDef + addDef); }
+    if (addCrit > 0) hero.stats.critRate = Math.min(0.85, (hero.stats.critRate || 0.10) + addCrit);
+    if (addDodge > 0) hero.stats.dodgeRate = Math.min(0.65, (hero.stats.dodgeRate || 0.05) + addDodge);
   }
-  if (addAtk > 0) {
-    hero.stats.physicalAtk = Math.round(hero.stats.physicalAtk + addAtk * 1.4);
-    hero.stats.magicalAtk = Math.round(hero.stats.magicalAtk + addAtk * 1.4);
-  }
-  if (addDef > 0) {
-    hero.stats.physicalDef = Math.round(hero.stats.physicalDef + addDef);
-    hero.stats.magicalDef = Math.round(hero.stats.magicalDef + addDef);
-  }
-  if (addCrit > 0) {
-    hero.stats.critRate = Math.min(0.65, (hero.stats.critRate || 0.08) + addCrit);
-  }
-  if (addDodge > 0) {
-    hero.stats.dodgeRate = Math.min(0.45, (hero.stats.dodgeRate || 0.05) + addDodge);
-  }
-  if (ultBonus > 0 && hero.skills?.ultimate?.dmgMultiplier) {
+  const ultMult = Number(prog.ultMult || 0);
+  if (ultMult > 1 && hero.skills?.ultimate?.dmgMultiplier) {
     hero.skills.ultimate.dmgMultiplier = Number(
-      (hero.skills.ultimate.dmgMultiplier * (1 + ultBonus)).toFixed(3)
+      (hero.skills.ultimate.dmgMultiplier * ultMult).toFixed(3)
+    );
+  } else if (Number(prog.skillUlt || 0) > 0 && hero.skills?.ultimate?.dmgMultiplier) {
+    hero.skills.ultimate.dmgMultiplier = Number(
+      (hero.skills.ultimate.dmgMultiplier * (1 + Number(prog.skillUlt))).toFixed(3)
     );
   }
 }
