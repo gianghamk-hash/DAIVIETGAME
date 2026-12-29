@@ -131,6 +131,7 @@ const SUB_TO_PARENT = {
 // =========================================================================
 {
   const npcRegions = new Map();
+  const npcScenes = new Map();
   let unwalkableNpcs = 0;
   let unwalkablePortals = 0;
 
@@ -146,6 +147,8 @@ const SUB_TO_PARENT = {
       if (f.id?.startsWith('npc_')) {
         if (!npcRegions.has(f.id)) npcRegions.set(f.id, new Set());
         npcRegions.get(f.id).add(parentRegion);
+        if (!npcScenes.has(f.id)) npcScenes.set(f.id, new Set());
+        npcScenes.get(f.id).add(sceneId);
       }
       // Check walkability
       const ok = isWalkablePoint(sceneId, f.x, f.y, 8, sc.bounds);
@@ -162,6 +165,11 @@ const SUB_TO_PARENT = {
   for (const [npcId, regSet] of npcRegions.entries()) {
     if (regSet.size > 1) {
       fail('MAPS_NPCS', `Functional NPC '${npcId}' appears in multiple regions: ${[...regSet].join(', ')}`);
+    }
+  }
+  for (const [npcId, sceneSet] of npcScenes.entries()) {
+    if (sceneSet.size > 1) {
+      fail('MAPS_NPCS', `Functional NPC '${npcId}' duplicated across multiple scenes: ${[...sceneSet].join(', ')}`);
     }
   }
 

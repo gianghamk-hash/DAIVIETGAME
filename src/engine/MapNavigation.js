@@ -8,14 +8,14 @@
 // Shared walkable & blocked geometry for map_ch1.webp (1920x1080)
 // Covers: Quán Rồng Lửa (inn), Sân Hội Tây Bắc (arena), Rừng Trúc (bamboo), Lối Núi Phía Đông (east_pass), free_roam
 const CH1_WALKABLE_POLYS = [
-  // Quán Rồng Lửa stone courtyard terrace
-  [[150, 425], [420, 390], [540, 345], [695, 380], [680, 480], [575, 525], [440, 595], [285, 595], [175, 550]],
-  // Stone steps southwest of inn down to dirt road & forge trail
-  [[95, 555], [220, 555], [320, 685], [240, 750], [90, 685]],
-  // Stepping stones across stream & south dirt road leading east
-  [[210, 735], [360, 745], [375, 865], [1460, 865], [1460, 990], [235, 985], [195, 845]],
+  // Quán Rồng Lửa expanded stone terrace & wide front dirt courtyard (v2.42.0)
+  [[150, 440], [395, 400], [535, 345], [695, 385], [685, 485], [585, 555], [535, 625], [535, 865], [205, 865], [125, 755], [45, 675], [45, 565], [145, 515]],
+  // Stepping stones crossing the slim front brook
+  [[305, 835], [455, 835], [455, 1045], [305, 1045]],
+  // South dirt road east of the brook connecting to Sân Hội
+  [[770, 845], [1460, 865], [1460, 990], [770, 965]],
   // Wooden arch bridge connecting Quán Rồng Lửa (inn) <-> Sân Hội (arena)
-  [[580, 480], [695, 480], [810, 535], [885, 575], [860, 640], [770, 635], [675, 575], [575, 550]],
+  [[575, 465], [705, 465], [855, 530], [885, 585], [845, 640], [745, 635], [645, 570], [575, 545]],
   // Outer dirt ring surrounding Sân Hội Tây Bắc (west, north, east, south roads)
   [[835, 555], [975, 420], [1165, 345], [1515, 345], [1695, 435], [1765, 565], [1755, 685], [1595, 825], [1345, 880], [1055, 855], [875, 735]],
   // Inner octagonal sand arena floor (Sân Hội Tây Bắc)
@@ -35,14 +35,17 @@ const CH1_WALKABLE_POLYS = [
 const CH1_BLOCKED_POLYS = [
   // Quán Rồng Lửa roof & building wall
   [[20, 0], [670, 0], [670, 365], [20, 365]],
-  // Courtyard firepit
-  [[342, 496], [422, 496], [422, 552], [342, 552]],
+  // Courtyard firepit (v2.42.0)
+  [[330, 495], [415, 495], [415, 555], [330, 555]],
   // Courtyard wooden dining table
-  [[536, 322], [652, 322], [652, 392], [536, 392]],
+  [[535, 325], [652, 325], [652, 398], [535, 398]],
   // Upper river/stream north of the wooden bridge
   [[650, 0], [875, 0], [875, 480], [725, 480], [685, 425]],
-  // Lower river/stream south of the wooden bridge (down to stepping stones)
-  [[535, 560], [675, 580], [775, 645], [765, 765], [565, 855], [355, 845], [355, 735], [465, 625]],
+  // Narrow lower stream south of the wooden bridge (v2.42.0)
+  [[585, 580], [715, 595], [765, 650], [755, 825], [680, 915], [585, 925], [585, 845], [625, 765], [555, 645]],
+  // Narrow front brook west & east of stepping stones (leaving x=315..445 walkable)
+  [[0, 915], [315, 915], [315, 995], [0, 995]],
+  [[445, 915], [685, 915], [785, 1005], [785, 1080], [645, 1080], [445, 995]],
   // Octagonal arena wooden fence segments (leaving the 3 exact staircases open!)
   [[1005, 445], [1235, 375], [1245, 415], [1055, 485], [1045, 548], [1005, 548]], // NW fence
   [[1245, 368], [1445, 368], [1445, 412], [1245, 412]],                           // N fence

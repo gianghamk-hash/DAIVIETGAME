@@ -14,7 +14,6 @@ export const SCENE_FACILITIES = {
   // VÙNG 1: Quán Rồng Lửa (Độc quyền: Thợ Bảy Lò Rèn · Quán Chủ Bầu Cua · Bà Tư Lửa Trại · Bảng Truy Nã)
   inn: [
     { id: 'npc_baucua', sprite: 'quan_chu', name: 'Quán Chủ · Bầu Cua', badge: 'BẦU CUA', cta: 'Gặp Quán Chủ · Sới Bầu Cua', action: 'view:baucua', color: '#f59e0b', x: 325, y: 435 },
-    { id: 'npc_forge', sprite: 'tho_bay', name: 'Thợ Bảy · Lò Rèn', badge: 'LÒ RÈN', cta: 'Gặp Thợ Bảy · Cường Hóa & Trang Bị 6 Ô', action: 'view:equipment', color: '#fb923c', x: 565, y: 455 },
     { id: 'npc_camp', sprite: 'ba_tu', name: 'Bà Tư · Lửa Trại & Trận Pháp', badge: 'LỬA TRẠI', cta: 'Nấu Ăn Lửa Trại & Bày Trận Pháp', action: 'view:camp', color: '#f97316', x: 428, y: 560 },
     { id: 'npc_bounty', sprite: 'vu_binh', name: 'Bảng Truy Nã · Dân Làng', badge: 'TRUY NÃ', cta: 'Xem Bảng Truy Nã & Ủy Thác Dân Làng', action: 'view:bounties', color: '#ef4444', x: 625, y: 515 },
     { id: 'fac_portal', name: 'Cổng Ra Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 355, y: 905 },
@@ -110,7 +109,6 @@ export const SCENE_FACILITIES = {
   ],
   free_roam: [
     { id: 'npc_baucua', sprite: 'quan_chu', name: 'Quán Chủ · Bầu Cua', badge: 'BẦU CUA', cta: 'Gặp Quán Chủ · Sới Bầu Cua', action: 'view:baucua', color: '#f59e0b', x: 325, y: 435 },
-    { id: 'npc_forge', sprite: 'tho_bay', name: 'Thợ Bảy · Lò Rèn', badge: 'LÒ RÈN', cta: 'Gặp Thợ Bảy · Cường Hóa & Trang Bị 6 Ô', action: 'view:equipment', color: '#fb923c', x: 565, y: 455 },
     { id: 'npc_camp', sprite: 'ba_tu', name: 'Bà Tư · Lửa Trại & Trận Pháp', badge: 'LỬA TRẠI', cta: 'Nấu Ăn Lửa Trại & Bày Trận Pháp', action: 'view:camp', color: '#f97316', x: 428, y: 560 },
     { id: 'npc_bounty', sprite: 'vu_binh', name: 'Bảng Truy Nã · Dân Làng', badge: 'TRUY NÃ', cta: 'Xem Bảng Truy Nã & Ủy Thác Dân Làng', action: 'view:bounties', color: '#ef4444', x: 625, y: 515 },
     { id: 'fac_portal', name: 'Cổng Ra Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 355, y: 905 },
@@ -1329,14 +1327,36 @@ export class OverworldEngine {
         this.playerTrail.unshift({ x: this.player.x, y: this.player.y, facingX: this.player.facingX });
         if (this.playerTrail.length > 220) this.playerTrail.length = 220;
       }
-      if (this.followers.length && this.getActiveScene().id !== 'filmset') {
+      // Campfire proximity check (computed BEFORE follower target so both systems never fight)
+      const scNow = this.getActiveScene();
+      const cf = getSceneCampfire(scNow?.id);
+      const nearCf = cf && Math.hypot(this.player.x - cf.x, this.player.y - cf.y) <= cf.r ? cf : null;
+      if ((nearCf?.label || null) !== (this._nearCampfire?.label || null)) {
+        this._nearCampfire = nearCf;
+        this.cb.onCampfireState?.(nearCf);
+      }
+      const gatherCampfire = Boolean(nearCf && this._playerIdleTime > 1.0);
+      if (gatherCampfire !== Boolean(this._gatherCampfireActive)) {
+        this._gatherCampfireActive = gatherCampfire;
+        for (const fl of this.followers) fl._settled = false;
+      }
+
+      if (this.followers.length && scNow.id !== 'filmset') {
         const isIdle = this._playerIdleTime > 0.28;
         const total = this.followers.length;
         for (let i = 0; i < total; i++) {
           const f = this.followers[i];
           let tx;
           let ty;
-          if (isIdle || this.playerTrail.length < 4) {
+          if (gatherCampfire) {
+            const ang = Math.PI * 0.15 + (i / Math.max(1, total - 1)) * Math.PI * 0.7;
+            const seat = this._clampWalkable(
+              nearCf.x + Math.cos(ang) * 86,
+              nearCf.y + Math.sin(ang) * 62,
+            );
+            tx = seat.x;
+            ty = seat.y;
+          } else if (isIdle || this.playerTrail.length < 4) {
             const slot = this._computeRestSlot(i, total);
             tx = slot.x;
             ty = slot.y;
@@ -1422,7 +1442,9 @@ export class OverworldEngine {
           } else {
             if (isIdle) f._settled = true;
             f.walkPhase = 0;
-            if (isIdle && Math.abs(this.player.x - f.x) > 16) {
+            if (gatherCampfire && Math.abs(nearCf.x - f.x) > 12) {
+              f.facingX = nearCf.x > f.x ? 1 : -1;
+            } else if (isIdle && Math.abs(this.player.x - f.x) > 16) {
               f.facingX = this.player.x > f.x ? 1 : -1;
             }
           }
@@ -1441,35 +1463,7 @@ export class OverworldEngine {
         }
       }
 
-      // Campfire gathering formation & state notification
-      const scNow = this.getActiveScene();
-      const cf = getSceneCampfire(scNow?.id);
-      const nearCf = cf && Math.hypot(this.player.x - cf.x, this.player.y - cf.y) <= cf.r ? cf : null;
-      if ((nearCf?.label || null) !== (this._nearCampfire?.label || null)) {
-        this._nearCampfire = nearCf;
-        this.cb.onCampfireState?.(nearCf);
-      }
-      if (nearCf && this._playerIdleTime > 1.0 && this.followers.length > 0) {
-        const total = this.followers.length;
-        for (let i = 0; i < total; i++) {
-          const f = this.followers[i];
-          const ang = Math.PI * 0.15 + (i / Math.max(1, total - 1)) * Math.PI * 0.7;
-          const gx = nearCf.x + Math.cos(ang) * 74;
-          const gy = nearCf.y + Math.sin(ang) * 52;
-          const ddx = gx - f.x;
-          const ddy = gy - f.y;
-          const dd = Math.hypot(ddx, ddy);
-          if (dd > 14) {
-            const step = Math.min(dd, 110 * dt);
-            f.x += (ddx / dd) * step;
-            f.y += (ddy / dd) * step;
-            f.walkPhase += dt * 7;
-          } else {
-            f.walkPhase = 0;
-          }
-          f.facingX = nearCf.x >= f.x ? 1 : -1;
-        }
-      }
+      // Campfire gathering unified above to prevent 60fps target-fighting
 
       // Footstep dust & water ripple particles
       if (this.player.walkPhase > 0.01) {

@@ -2570,3 +2570,59 @@ body.clean-hud-mode .clean-hud-float-btn {
 .hero-name {
   white-space: nowrap;
 }
+
+/* === v2.42.0 Android Standalone PWA 3-Button Nav Bar Clearance & Top HUD Polish === */
+:root {
+  --pwa-nav-bottom: env(safe-area-inset-bottom, 0px);
+}
+@media (display-mode: standalone), (display-mode: fullscreen) {
+  :root {
+    --pwa-nav-bottom: max(env(safe-area-inset-bottom, 0px), 52px);
+  }
+}
+.hud-bottom {
+  bottom: calc(10px + var(--pwa-nav-bottom));
+}
+.dialogue-overlay {
+  padding: 12px 10px calc(14px + var(--pwa-nav-bottom));
+}
+.drawer-sheet {
+  padding-bottom: var(--pwa-nav-bottom);
+}
+.prep-overlay {
+  padding-bottom: calc(14px + var(--pwa-nav-bottom));
+}
+.campfire-float-btn {
+  bottom: calc(max(14px, var(--pwa-nav-bottom)) + 126px);
+}
+@media (max-width: 430px) {
+  .hud-top {
+    left: 6px;
+    right: 6px;
+    gap: 5px;
+  }
+  .hero-chip {
+    gap: 6px;
+    padding: 3px 9px 3px 3px;
+    max-width: calc(100% - 178px);
+  }
+  .hero-avatar {
+    width: 34px;
+    height: 34px;
+    flex: 0 0 34px;
+  }
+  .hero-name {
+    font-size: 12px;
+  }
+  .hero-lv {
+    font-size: 9.5px;
+    padding: 1px 5px;
+  }
+  .hud-actions {
+    gap: 4px;
+  }
+  .icon-btn {
+    padding: 6px 8px;
+    font-size: 11px;
+  }
+}
