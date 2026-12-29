@@ -67,7 +67,7 @@ export const CHAPTER_1_EPISODES = [
       ],
       [
         "Người kể",
-        "Giữa lúc đám đông lễ khai hội Tây Bắc nháo nhào vì Trần Phong vừa rơi từ trên cao xuống, lão Bàu Rách — người ăn mày Cái Bang vốn ngồi gốc đa ngoài cổng sân hội từ sáng sớm và quen gõ mõ giữ trật tự mỗi dịp hội làng — lập tức bước ra gõ ba tiếng mõ gỗ đanh gọn. Tiếng mõ trầm ấm kéo mọi người khỏi cơn hoảng loạn, chừa ra một khoảng sân an toàn."
+        "Giữa lúc đám đông lễ khai hội Tây Bắc nháo nhào vì Trần Phong vừa rơi từ trên cao xuống, bà lão Bàu Rách — người ăn mày Cái Bang vốn ngồi gốc đa ngoài cổng sân hội từ sáng sớm và quen gõ mõ giữ trật tự mỗi dịp hội làng — lập tức bước ra gõ ba tiếng mõ gỗ đanh gọn. Tiếng mõ trầm ấm kéo mọi người khỏi cơn hoảng loạn, chừa ra một khoảng sân an toàn."
       ],
       [
         "Bàu Rách Gõ Mõ",

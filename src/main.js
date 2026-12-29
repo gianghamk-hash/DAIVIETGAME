@@ -74,7 +74,7 @@ import {
   ELEMENTAL_TOWERS, isElementalTowerOpen, buildElemTowerBattlePack,
 } from './data/expandedActivities.js';
 
-const APP_VERSION = '2.48.1';
+const APP_VERSION = '2.48.2';
 const SAVE_KEY = 'daivietgame_save_v1';
 const CINEMATIC_EP_IDS = new Set(['D01H01', 'D01H04', 'D01H06', 'D01H10', 'D01H12', 'D01H14', 'D01H17', 'D01H19', 'D06H18', 'D10H19', 'D15H19', 'D20H19', 'D23H14', 'D28H08']);
 
@@ -602,7 +602,7 @@ function showBubble(speaker, text) {
 
 function syncFollowers() {
   if (!overworld) return;
-  // v2.48.1: Trần Phong độc hành mặc định; CHỈ các đồng hành cốt truyện của hồi hiện tại mới đi theo
+  // v2.48.2: Trần Phong độc hành mặc định; CHỈ các đồng hành cốt truyện của hồi hiện tại mới đi theo
   const ep = ALL_EPISODES[save.epIndex || 0] || null;
   const storyIds = resolveStoryOverworldFollowers(ep, save);
   save.activeFollowers = storyIds;
@@ -882,7 +882,7 @@ function completeEpisode(ep) {
   save.maxEpIndex = Math.max(save.maxEpIndex || 0, save.epIndex);
   const newStoryComps = unlockStoryRecruitsUpTo(save, save.maxEpIndex, ALL_EPISODES);
   if (newStoryComps.length) {
-    // Overworld followers follow story progression only (v2.48.1)
+    // Overworld followers follow story progression only (v2.48.2)
     syncFollowers();
     showToast(`Đồng hành cốt truyện gia nhập: ${newStoryComps.map((x) => x.name).join(', ')}!`);
   }
@@ -2598,7 +2598,7 @@ function openDrawer(tab) {
             save.battleSquad.push(cid);
             showToast('Đã đưa đồng hành vào đội hình ra trận.');
           }
-          // Overworld followers follow story progression only (v2.48.1)
+          // Overworld followers follow story progression only (v2.48.2)
           writeSave(save);
           syncFollowers();
           openDrawer('party');
@@ -2974,7 +2974,7 @@ function openDrawer(tab) {
         if (save.silver < cost) { showToast(`Cần ${cost} Bạc.`); return; }
         save.silver -= cost;
         const out = spinHeroGacha(save, cnt);
-        // Overworld followers follow story progression only (v2.48.1)
+        // Overworld followers follow story progression only (v2.48.2)
         lastGachaResults = out.results;
         writeSave(save);
         syncFollowers();

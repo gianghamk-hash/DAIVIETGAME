@@ -528,11 +528,15 @@ function buildAuthenticEnemy(e, index, chapter, epNum, isWeeklyBoss, isMazeBattl
     ? Math.min(1, 4 / Math.max(1, enemyCount))
     : Math.min(1, 4.2 / Math.max(1, enemyCount));
   const budget = unit.isBoss ? 1.0 : minionBudget;
-  // Protect early 2-3 unit starting party, and keep Ch.1-2 bosses challenging even vs full 5-6 unit squads
-  const earlyPartyMul = homeCount <= 2 ? 0.70 : homeCount === 3 ? 0.84 : (chapter <= 2 && isBossPack && homeCount >= 5 ? 1.38 : 1.0);
-  // v2.47.0 Tactical Challenge Tuning: tougher minions & commanding Bosses + Arena/Tower level scaling
-  const baseHpScale = unit.isBoss ? (isWeeklyBoss ? 1.52 : (chapter <= 2 ? 1.46 : 1.40)) : 0.78;
-  const baseAtkScale = unit.isBoss ? (isWeeklyBoss ? 0.92 : (chapter <= 2 ? 0.90 : 0.86)) : 0.64;
+  // Protect early 2-3 unit starting party (especially Ch.1 finale D01H19: Trần Phong Lv.1 + Kha Vân only),
+  // while keeping Ch.2+ bosses, full squads, Tower & Arena fully challenging!
+  const isCh1Duo = chapter === 1 && homeCount <= 2;
+  const earlyPartyMul = isCh1Duo
+    ? (unit.isBoss ? 0.44 : 0.46)
+    : (homeCount <= 2 ? 0.62 : homeCount === 3 ? 0.82 : (chapter <= 2 && isBossPack && homeCount >= 5 ? 1.38 : 1.0));
+  // v2.47.0 / v2.48.2 Tactical Challenge Tuning: fair Ch.1 onboarding boss, tough Ch.2+ & scaling Tower/Arena
+  const baseHpScale = unit.isBoss ? (isWeeklyBoss ? 1.52 : (isCh1Duo ? 1.15 : (chapter <= 2 ? 1.46 : 1.40))) : (isCh1Duo ? 0.62 : 0.78);
+  const baseAtkScale = unit.isBoss ? (isWeeklyBoss ? 0.92 : (isCh1Duo ? 0.74 : (chapter <= 2 ? 0.90 : 0.86))) : (isCh1Duo ? 0.56 : 0.64);
   const mazeMul = isMazeBattle ? 1.12 : 1.0;
   const modeScale = explicitLv > 0 ? Math.max(0.95, Math.min(3.2, Number(pack?.enemyScale || 1))) : 1.0;
 
@@ -540,7 +544,10 @@ function buildAuthenticEnemy(e, index, chapter, epNum, isWeeklyBoss, isMazeBattl
   unit.stats.hp = unit.stats.maxHp;
   unit.stats.physicalAtk = Math.max(12, Math.round(unit.stats.physicalAtk * baseAtkScale * budget * earlyPartyMul * mazeMul * modeScale));
   unit.stats.magicalAtk = Math.max(12, Math.round(unit.stats.magicalAtk * baseAtkScale * budget * earlyPartyMul * mazeMul * modeScale));
-  if (unit.isBoss || explicitLv > 0) {
+  if (isCh1Duo) {
+    unit.stats.physicalDef = Math.round((unit.stats.physicalDef || 15) * 0.78);
+    unit.stats.magicalDef = Math.round((unit.stats.magicalDef || 15) * 0.78);
+  } else if (unit.isBoss || explicitLv > 0) {
     unit.stats.physicalDef = Math.round((unit.stats.physicalDef || 15) * 1.12);
     unit.stats.magicalDef = Math.round((unit.stats.magicalDef || 15) * 1.12);
   }
@@ -726,7 +733,10 @@ export class BattleEngine {
       bossSeqOpts.skin = 'ha_lap';
       bossSeqOpts.title = 'Đầu Lĩnh Hà Lập · Vạn Lợi';
     }
-    const nextBossWave = isBossFight
+    // v2.48.2: Chapter 1 finale (D01H19) with the starting duo (Trần Phong Lv.1 + Kha Vân only)
+    // is a single decisive showdown — NEVER a 3-wave swarm + reinforcements (~7,500 HP)!
+    const isCh1DuoBoss = (epId === 'D01H19' || chapter === 1) && homeUnits.length <= 2;
+    const nextBossWave = (isBossFight && !isCh1DuoBoss)
       ? bossSequence(enemyUnits, chapter, bossSeqOpts)
       : null;
 

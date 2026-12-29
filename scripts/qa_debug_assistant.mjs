@@ -988,6 +988,50 @@ const SUB_TO_PARENT = {
       }
     }
   }
+  // 9) v2.48.2 Ch.1 Boss (D01H19) real-player duo winnability gate (Trần Phong Lv.1 + Kha Vân ONLY)
+  {
+    const d01h19 = ALL_EPISODES.find((e) => e.id === 'D01H19');
+    if (!d01h19?.battlePack) {
+      fail('STUDIO_GOVERNANCE', 'D01H19 missing battlePack!');
+    } else {
+      const mkCtx = () => ({
+        save(){}, restore(){}, translate(){}, scale(){}, rotate(){},
+        clearRect(){}, fillRect(){}, strokeRect(){}, beginPath(){}, closePath(){},
+        moveTo(){}, lineTo(){}, arc(){}, ellipse(){}, roundRect(){},
+        fill(){}, stroke(){}, clip(){}, drawImage(){}, fillText(){}, strokeText(){},
+        measureText: (t) => ({ width: String(t || '').length * 8 }),
+        createLinearGradient: () => ({ addColorStop(){} }),
+        createRadialGradient: () => ({ addColorStop(){} }),
+        setTransform(){}, resetTransform(){}, setLineDash(){},
+      });
+      const mkCanvas = { width: 756, height: 1344, getContext: mkCtx, style: {}, getBoundingClientRect: () => ({ left: 0, top: 0, width: 756, height: 1344, right: 756, bottom: 1344 }) };
+      const eng = new BattleEngine(mkCanvas, null, { playSfx(){}, playHit(){}, playSkill(){}, playVictory(){}, playDefeat(){} }, { onHudUpdate(){}, onBattleEnd(){}, onSkillBanner(){} });
+      eng.start(d01h19.battlePack, 1, null, 'D01H19', () => {}, {
+        members: [],
+        includeKv: true,
+        heroAppearance: resolveHeroAppearance({ chapter: 1, epId: 'D01H19', sect: null, hasChosenSect: false }),
+      });
+      let ticks = 0;
+      while (!eng.state?.over && ticks < 800) { eng.update(0.15); ticks++; }
+      const wonLv1 = Boolean(eng.state?.over && eng.state?.won);
+      if (!wonLv1) {
+        fail('STUDIO_GOVERNANCE', `D01H19 Ch.1 Boss is UNWINNABLE for Trần Phong Lv.1 + Kha Vân only! (over=${eng.state?.over}, won=${eng.state?.won}, ticks=${ticks})`);
+      }
+      stats.ch1BossLv1DuoWin = wonLv1;
+    }
+    for (const rel of [
+      'assets/images/chibi/ha_lap.webp',
+      'assets/images/portraits/ha_lap.webp',
+      'assets/images/chibi/bau_rach.webp',
+      'assets/images/portraits/bau_rach.webp',
+    ]) {
+      const fp = path.join(ROOT, rel);
+      if (!fs.existsSync(fp) || fs.statSync(fp).size < 4096) {
+        fail('STUDIO_GOVERNANCE', `Required updated Ch.1 art missing or too small: ${rel}`);
+      }
+    }
+  }
+
   stats.sceneDialogueMismatches = sceneDialogueMismatches;
 
   stats.doubleDotTypos = doubleDotTypos;
