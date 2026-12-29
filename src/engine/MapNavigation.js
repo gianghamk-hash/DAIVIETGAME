@@ -167,8 +167,38 @@ export const MAP_NAV_DATA = {
       [[595, 465], [756, 465], [756, 620], [595, 620]],
     ],
     portals: [
+      { id: 'pt_r2_hall', label: 'Vào Điện Nghị Sự Ngũ Viện', x: 338, y: 365, r: 44, toScene: 'region2_hall', spawnX: 378, spawnY: 1120, color: '#34d399' },
+      { id: 'pt_r2_mountain', label: 'Ra Đường Núi Tây Bắc', x: 185, y: 815, r: 44, toScene: 'region2_mountain', spawnX: 378, spawnY: 1120, color: '#38bdf8' },
       { id: 'pt_r2_east', label: 'Về Lối Núi Tây Bắc', x: 375, y: 1255, r: 48, toScene: 'east_pass', spawnX: 1785, spawnY: 600, color: '#f59e0b' },
       { id: 'pt_r2_r3', label: 'Sang Kinh Thành Thăng Long', x: 675, y: 350, r: 44, toScene: 'region3', spawnX: 165, spawnY: 965, reqRegion: 'region3', color: '#fbbf24' },
+    ],
+  },
+
+  // map_r2_hall.webp (756x1344) — Điện Nghị Sự & Tàng Kinh Các Ngũ Viện
+  region2_hall: {
+    walkablePolys: [
+      [[105, 340], [650, 340], [665, 1185], [90, 1185]],
+    ],
+    blockedPolys: [
+      [[0, 0], [756, 315], [0, 315]],
+      [[0, 0], [756, 0], [756, 315], [0, 315]],
+    ],
+    portals: [
+      { id: 'pt_r2hall_r2', label: 'Ra Sân Ngũ Đại Võ Viện', x: 378, y: 1150, r: 50, toScene: 'region2', spawnX: 340, spawnY: 445, color: '#34d399' },
+    ],
+  },
+
+  // map_r2_mountain.webp (756x1344) — Đường Núi Tây Bắc & Bến Đò Xuống Kinh
+  region2_mountain: {
+    walkablePolys: [
+      [[110, 290], [645, 290], [645, 1210], [110, 1210]],
+    ],
+    blockedPolys: [
+      [[0, 0], [756, 0], [756, 265], [0, 265]],
+    ],
+    portals: [
+      { id: 'pt_r2mtn_r2', label: 'Về Sân Ngũ Đại Võ Viện', x: 378, y: 1160, r: 50, toScene: 'region2', spawnX: 255, spawnY: 795, color: '#34d399' },
+      { id: 'pt_r2mtn_r3', label: 'Xuống Kinh Thành Thăng Long', x: 378, y: 340, r: 48, toScene: 'region3', spawnX: 165, spawnY: 965, reqRegion: 'region3', color: '#fbbf24' },
     ],
   },
 
@@ -199,8 +229,38 @@ export const MAP_NAV_DATA = {
       [[0, 565], [275, 565], [275, 760], [0, 760]],
     ],
     portals: [
+      { id: 'pt_r3_vault', label: 'Vào Mật Các Kho Đông', x: 365, y: 405, r: 44, toScene: 'region3_vault', spawnX: 378, spawnY: 1090, color: '#f87171' },
+      { id: 'pt_r3_dock', label: 'Ra Bến Sông Chương Dương', x: 265, y: 1135, r: 46, toScene: 'region3_dock', spawnX: 378, spawnY: 1090, color: '#38bdf8' },
       { id: 'pt_r3_r2', label: 'Về Ngũ Đại Võ Viện', x: 90, y: 1005, r: 46, toScene: 'region2', spawnX: 605, spawnY: 365, reqRegion: 'region2', color: '#34d399' },
       { id: 'pt_r3_r4', label: 'Lên Ải Sông Hồng', x: 665, y: 215, r: 46, toScene: 'region4', spawnX: 145, spawnY: 1225, reqRegion: 'region4', color: '#38bdf8' },
+    ],
+  },
+
+  // map_r3_vault.webp (756x1344) — Mật Các Kho Đông & Phủ Kiểm Sát Thăng Long
+  region3_vault: {
+    walkablePolys: [
+      [[105, 340], [650, 340], [650, 1185], [105, 1185]],
+    ],
+    blockedPolys: [
+      [[0, 0], [756, 0], [756, 310], [0, 310]],
+    ],
+    portals: [
+      { id: 'pt_r3vault_r3', label: 'Ra Phố Kinh Thành Thăng Long', x: 378, y: 1150, r: 50, toScene: 'region3', spawnX: 375, spawnY: 495, color: '#fbbf24' },
+      { id: 'pt_r3vault_dock', label: 'Lối Tắt Ra Bến Chương Dương', x: 600, y: 745, r: 44, toScene: 'region3_dock', spawnX: 378, spawnY: 1060, color: '#38bdf8' },
+    ],
+  },
+
+  // map_r3_dock.webp (756x1344) — Bến Sông Chương Dương & Phố Cổ
+  region3_dock: {
+    walkablePolys: [
+      [[100, 320], [655, 320], [655, 1190], [100, 1190]],
+    ],
+    blockedPolys: [
+      [[0, 0], [756, 0], [756, 290], [0, 290]],
+    ],
+    portals: [
+      { id: 'pt_r3dock_r3', label: 'Về Trung Tâm Thăng Long', x: 378, y: 1150, r: 50, toScene: 'region3', spawnX: 315, spawnY: 1060, color: '#fbbf24' },
+      { id: 'pt_r3dock_vault', label: 'Vào Mật Các Kho Đông', x: 155, y: 745, r: 44, toScene: 'region3_vault', spawnX: 378, spawnY: 1060, color: '#f87171' },
     ],
   },
 

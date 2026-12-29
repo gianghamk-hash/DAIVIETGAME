@@ -1,5 +1,6 @@
 import { buildAutoEpisodeStage, findClearSpot, SIGNATURE_BOSS_CUTSCENES } from './EpisodeMapDirector.js';
 import { isWalkablePoint, nearestWalkablePoint } from './MapNavigation.js';
+import { runAssistantCutscene } from './directors/AmbushBattleDirector.js';
 /**
  * DAIVIETGAME v0.5.0 — SceneDirector
  * Compact per-episode scenes (6 portrait-friendly stages: Film Set, Sân Hội, Quán Rồng Lửa,
@@ -102,6 +103,28 @@ export const SCENES = {
     ],
     fx: 'bamboo_leaves',
   },
+  region2_hall: {
+    id: 'region2_hall',
+    mapKey: 'r2_hall',
+    label: 'Điện Nghị Sự & Tàng Kinh Các Ngũ Viện',
+    worldW: 756,
+    worldH: 1344,
+    bounds: { minX: 110, maxX: 645, minY: 345, maxY: 1180 },
+    camBounds: { minX: 0, maxX: 756, minY: 0, maxY: 1344 },
+    obstacles: [],
+    fx: 'lantern_petals',
+  },
+  region2_mountain: {
+    id: 'region2_mountain',
+    mapKey: 'r2_mountain',
+    label: 'Đường Núi Tây Bắc & Bến Đò Xuống Kinh',
+    worldW: 756,
+    worldH: 1344,
+    bounds: { minX: 115, maxX: 640, minY: 295, maxY: 1200 },
+    camBounds: { minX: 0, maxX: 756, minY: 0, maxY: 1344 },
+    obstacles: [],
+    fx: 'bamboo_leaves',
+  },
   region3: {
     id: 'region3',
     mapKey: 'r3',
@@ -117,6 +140,28 @@ export const SCENES = {
       { x: 490, y: 880, w: 266, h: 464 },
     ],
     fx: 'lantern_petals',
+  },
+  region3_vault: {
+    id: 'region3_vault',
+    mapKey: 'r3_vault',
+    label: 'Mật Các Kho Đông & Phủ Kiểm Sát Thăng Long',
+    worldW: 756,
+    worldH: 1344,
+    bounds: { minX: 110, maxX: 645, minY: 345, maxY: 1180 },
+    camBounds: { minX: 0, maxX: 756, minY: 0, maxY: 1344 },
+    obstacles: [],
+    fx: 'lantern_petals',
+  },
+  region3_dock: {
+    id: 'region3_dock',
+    mapKey: 'r3_dock',
+    label: 'Bến Sông Chương Dương & Phố Cổ',
+    worldW: 756,
+    worldH: 1344,
+    bounds: { minX: 105, maxX: 650, minY: 325, maxY: 1185 },
+    camBounds: { minX: 0, maxX: 756, minY: 0, maxY: 1344 },
+    obstacles: [],
+    fx: 'river_mist',
   },
   region4: {
     id: 'region4',
@@ -1765,6 +1810,8 @@ export class SceneDirector {
           this.spawnDust(e.x, e.y, 56, 'rgba(124, 232, 255, 0.8)');
         }
       });
+    } else {
+      runAssistantCutscene(this, key, cs, at, player, audio);
     }
   }
 
@@ -1887,7 +1934,27 @@ export class SceneDirector {
       const pulse = 0.5 + 0.5 * Math.sin(now * 0.006);
       ctx.save();
       ctx.translate(p.x, p.y);
-      if (p.target) {
+      if (p.propKind === 'blood_seal') {
+        ctx.fillStyle = `rgba(185, 28, 28, ${0.32 + pulse * 0.25})`;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 20 + pulse * 5, 10 + pulse * 2.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = `rgba(248, 113, 113, ${0.65 + pulse * 0.35})`;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 26 + pulse * 7, 12 + pulse * 3.5, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (p.propKind === 'fire') {
+        ctx.fillStyle = `rgba(249, 115, 22, ${0.28 + pulse * 0.28})`;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 22 + pulse * 6, 11 + pulse * 3, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = `rgba(251, 191, 36, ${0.55 + pulse * 0.4})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 28 + pulse * 7, 13 + pulse * 3.5, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (p.target) {
         ctx.strokeStyle = `rgba(244, 201, 107, ${0.45 + pulse * 0.45})`;
         ctx.lineWidth = 2.5;
         ctx.beginPath();

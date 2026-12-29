@@ -38,11 +38,23 @@ export const SCENE_FACILITIES = {
     { id: 'npc_codex', sprite: 'vu_binh', name: 'Vũ Bình · Sổ Án', badge: 'SỔ ÁN', cta: 'Gặp Sứ Giả Vũ Bình · Sổ Án & Đồ Giám', action: 'view:codex', color: '#38bdf8', x: 275, y: 835 },
     { id: 'fac_portal', name: 'Cổng Ra Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 455, y: 1120 },
   ],
+  region2_hall: [
+    { id: 'fac_portal', name: 'Cổng Ra Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 580, y: 1110 },
+  ],
+  region2_mountain: [
+    { id: 'fac_portal', name: 'Cổng Ra Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 580, y: 1110 },
+  ],
   // VÙNG 3: Kinh Thành Thăng Long (Độc quyền: Chú Tễu Vòng Quay · Tiêu Sư Áp Tiêu)
   region3: [
     { id: 'npc_gacha', sprite: 'chu_teu', name: 'Chú Tễu · Vòng Quay', badge: 'VÒNG QUAY', cta: 'Vòng Quay Nhân Vật & Trang Bị', action: 'view:gacha', color: '#fbbf24', x: 445, y: 585 },
     { id: 'npc_escort', sprite: 'nguoi_danh_xe', name: 'Tiêu Sư · Áp Tiêu Đường Dài', badge: 'ÁP TIÊU', cta: 'Nhận Chuyến Áp Tiêu Đường Dài', action: 'view:escort', color: '#eab308', x: 537, y: 727 },
     { id: 'fac_portal', name: 'Bến Thuyền Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 425, y: 920 },
+  ],
+  region3_vault: [
+    { id: 'fac_portal', name: 'Cổng Ra Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 580, y: 1110 },
+  ],
+  region3_dock: [
+    { id: 'fac_portal', name: 'Bến Thuyền Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 580, y: 1110 },
   ],
   // VÙNG 4: Sông Hồng & Đèo (Độc quyền: Lão Ngư Câu Cá · Vân Khách Mê Cung)
   region4: [
@@ -141,7 +153,11 @@ export class OverworldEngine {
       filmset: './assets/images/maps/map_ch1_filmset.webp',
       forge: './assets/images/maps/map_ch1_forge.webp',
       r2: './assets/images/maps/map_r2_academy.webp',
+      r2_hall: './assets/images/maps/map_r2_hall.webp',
+      r2_mountain: './assets/images/maps/map_r2_mountain.webp',
       r3: './assets/images/maps/map_r3_thanglong.webp',
+      r3_vault: './assets/images/maps/map_r3_vault.webp',
+      r3_dock: './assets/images/maps/map_r3_dock.webp',
       r4: './assets/images/maps/map_r4_riverpass.webp',
       r5: './assets/images/maps/map_r5_bordercamp.webp',
       r6: './assets/images/maps/map_r6_redcanyon.webp',
@@ -389,7 +405,11 @@ export class OverworldEngine {
     if (this.director.isCutsceneActive()) return;
     const curSceneId = this.getActiveScene()?.id;
     const epSceneId = ep ? this.director.getEpisodeSceneId(ep) : null;
-    const SUB_TO_PARENT = { forge: 'inn', arena: 'inn', bamboo: 'inn', east_pass: 'inn', filmset: 'inn' };
+    const SUB_TO_PARENT = {
+      forge: 'inn', arena: 'inn', bamboo: 'inn', east_pass: 'inn', filmset: 'inn',
+      region2_hall: 'region2', region2_mountain: 'region2',
+      region3_vault: 'region3', region3_dock: 'region3',
+    };
 
     if (curSceneId === 'world' && epSceneId) {
       const targetRegion = SUB_TO_PARENT[epSceneId] || epSceneId;
@@ -401,10 +421,13 @@ export class OverworldEngine {
     }
 
     if (epSceneId && curSceneId && curSceneId !== epSceneId) {
-      // 1. Check if there is a direct portal on current map leading to epSceneId (or to its parent inn)
+      // 1. Check if there is a direct portal on current map leading to epSceneId (or to its parent hub)
       const portals = this.getActivePortals();
+      const curParent = SUB_TO_PARENT[curSceneId] || null;
+      const targetParent = SUB_TO_PARENT[epSceneId] || epSceneId;
       const directPortal = portals.find((p) => p.toScene === epSceneId)
-        || (SUB_TO_PARENT[curSceneId] === 'inn' && portals.find((p) => p.toScene === 'inn'));
+        || (curParent && portals.find((p) => p.toScene === curParent))
+        || (targetParent !== curSceneId && portals.find((p) => p.toScene === targetParent));
       if (directPortal) {
         this.walkToPortal(directPortal);
         return;

@@ -596,14 +596,19 @@ export class BattleEngine {
     placeSafely(grid, hero, formation?.hero || { x: 2, y: 1 }, 'home');
     units.push(hero);
 
-    // 2. Kha Vân (hỗ trợ) — exact 1:1 NPC_KITS7.kha_van
-    const kv = buildAuthenticKhaVan(lv);
-    placeSafely(grid, kv, formation?.kv || { x: 1, y: 2 }, 'home');
-    units.push(kv);
+    // 2. Kha Vân (hỗ trợ) — omitted when separated from Trần Phong by story arc (e.g. D05H01–D05H10)
+    const includeKv = squadExtra?.includeKv !== false;
+    if (includeKv) {
+      const kv = buildAuthenticKhaVan(lv);
+      placeSafely(grid, kv, formation?.kv || { x: 1, y: 2 }, 'home');
+      units.push(kv);
+    }
 
-    // 3. Up to 4 recruited companions
-    const extraMembers = Array.isArray(squadExtra?.members) ? squadExtra.members.slice(0, 4) : [];
+    // 3. Story Allies + recruited companions (strict max 6 total units on board)
+    const maxExtra = includeKv ? 4 : 5;
+    const extraMembers = Array.isArray(squadExtra?.members) ? squadExtra.members.slice(0, maxExtra) : [];
     const defaultSlots = [
+      { x: 1, y: 2 },
       { x: 2, y: 2 },
       { x: 1, y: 1 },
       { x: 0, y: 1 },

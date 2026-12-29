@@ -54,6 +54,7 @@ import {
 import { AudioEngine } from './engine/AudioEngine.js';
 import { OverworldEngine } from './engine/OverworldEngine.js';
 import { resolveHeroAppearance } from './engine/EpisodeMapDirector.js';
+import { resolveStoryPartyForEpisode } from './engine/directors/StorySquadDirector.js';
 import { BattleEngine, HOME_COLS, GRID_ROWS, storyEnemyLevel, parseChapterNumber, parseEpisodeNumber, resolveEncounterBossRule } from './engine/BattleEngine.js';
 import { bossGuide } from './combat/BossDirector.js';
 import { AMBIENT_NPCS_BY_SCENE, getAmbientDialogue } from './data/AmbientNpcData.js';
@@ -72,7 +73,7 @@ import {
   ELEMENTAL_TOWERS, isElementalTowerOpen, buildElemTowerBattlePack,
 } from './data/expandedActivities.js';
 
-const APP_VERSION = '2.36.0';
+const APP_VERSION = '2.37.0';
 const SAVE_KEY = 'daivietgame_save_v1';
 const CINEMATIC_EP_IDS = new Set(['D01H01', 'D01H04', 'D01H06', 'D01H10', 'D01H12', 'D01H14', 'D01H17', 'D01H19', 'D06H18', 'D10H19', 'D15H19', 'D20H19', 'D23H14', 'D28H08']);
 
@@ -618,10 +619,21 @@ function syncFollowers() {
   overworld.setFollowers(list);
 }
 
+function canEnrollSectNow() {
+  if (save?.skills?.hasChosenSect) return false;
+  const enrollIdx = Math.max(0, ALL_EPISODES.findIndex((e) => e.id === 'D02H10'));
+  const reachedIdx = Math.max(Number(save?.maxEpIndex || 0), Number(save?.epIndex || 0));
+  return reachedIdx >= enrollIdx;
+}
+
 function syncHud() {
   const prog = computeHeroProgression(save);
   const totalFreePts = (prog.freeAttrPoints || 0) + (prog.freeSkillPoints || 0);
-  hudLv.textContent = `Cấp ${save.level}${totalFreePts > 0 ? ` · +${totalFreePts}` : ''}`;
+  const needsSect = canEnrollSectNow();
+  hudLv.textContent = needsSect
+    ? `Cấp ${save.level} · CHỌN PHÁI!`
+    : `Cấp ${save.level}${totalFreePts > 0 ? ` · +${totalFreePts}` : ''}`;
+  hudLv.style.color = needsSect ? '#fbbf24' : '';
   const shImg = el('skill-hero-img');
   const shTitle = el('skill-hero-title');
   if (shImg && prog.skillBar?.ultimate?.icon) shImg.src = prog.skillBar.ultimate.icon;
@@ -677,7 +689,11 @@ function syncHud() {
           bamboo: 'Rừng Trúc Tây Bắc (Vùng 1)',
           east_pass: 'Đèo Đông (Vùng 1)',
           region2: 'Ngũ Đại Võ Viện (Vùng 2)',
+          region2_hall: 'Điện Nghị Sự Ngũ Viện (Vùng 2)',
+          region2_mountain: 'Đường Núi Tây Bắc (Vùng 2)',
           region3: 'Thương Cảng Thăng Long (Vùng 3)',
+          region3_vault: 'Mật Các Kho Đông (Vùng 3)',
+          region3_dock: 'Bến Sông Chương Dương (Vùng 3)',
           region4: 'Bến Sông Hồng (Vùng 4)',
           region5: 'Biên Ải Thiết Giáp (Vùng 5)',
           region6: 'Tuyệt Đỉnh Chi Lăng (Vùng 6)',
@@ -744,7 +760,8 @@ function completeEpisode(ep) {
     const firstTime = Boolean(ep.villagerQuestId && !save.sideStats.villagerQuestsDone.includes(ep.villagerQuestId));
     if (firstTime) save.sideStats.villagerQuestsDone.push(ep.villagerQuestId);
     save.karma = (save.karma || 0) + (ep.karma || 8);
-    const activeIds = ['hero', 'kha_van', ...(save.battleSquad || []).slice(0, 4)];
+    const foughtSquad = buildActiveSquadDescriptors(ep);
+    const activeIds = foughtSquad.map((u) => (u.isHero ? 'hero' : u.isKv ? 'kha_van' : u.compId)).filter(Boolean);
     if (ep.affinityBonus > 0) {
       for (let i = 1; i < activeIds.length; i++) {
         addPairAffinity(save, 'hero', activeIds[i], ep.affinityBonus);
@@ -930,7 +947,11 @@ function completeEpisode(ep) {
         bamboo: 'Rừng Trúc (Vùng 1)',
         east_pass: 'Đèo Đông (Vùng 1)',
         region2: 'Ngũ Đại Võ Viện (Vùng 2)',
+        region2_hall: 'Điện Nghị Sự Ngũ Viện (Vùng 2)',
+        region2_mountain: 'Đường Núi Tây Bắc (Vùng 2)',
         region3: 'Thương Cảng Thăng Long (Vùng 3)',
+        region3_vault: 'Mật Các Kho Đông (Vùng 3)',
+        region3_dock: 'Bến Sông Chương Dương (Vùng 3)',
         region4: 'Bến Sông Hồng (Vùng 4)',
         region5: 'Biên Ải Thiết Giáp (Vùng 5)',
         region6: 'Tuyệt Đỉnh Chi Lăng (Vùng 6)',
@@ -942,10 +963,10 @@ function completeEpisode(ep) {
     overworld.setHeroSect(save.skills?.sect || null, nextEp, Boolean(save.skills?.hasChosenSect), save.decisions);
     syncFollowers();
     syncHud();
-    if (ep?.id === 'D02H10' && !save.skills?.hasChosenSect) {
+    if (canEnrollSectNow() && (ep?.id === 'D02H10' || ep?.episode === 1)) {
       heroSubTab = 'skills';
       openDrawer('hero');
-      showToast('Giờ phút nhập môn! Chọn 1 môn phái duy nhất cho cả hành trình.');
+      showToast('Giờ phút nhập môn Ngũ Viện! Chọn 1 môn phái duy nhất cho cả hành trình.');
     }
   };
 
@@ -1008,14 +1029,39 @@ function companionPortrait(comp) {
   return raw.startsWith('./') || raw.startsWith('http') ? raw : `./${raw}`;
 }
 
-function buildActiveSquadDescriptors() {
+function buildActiveSquadDescriptors(ep = null) {
   const prog = computeHeroProgression(save);
+  const party = resolveStoryPartyForEpisode(ep, save, COMPANIONS);
   const list = [
-    { key: 'hero', name: 'Trần Phong', shortName: 'Phong', portrait: currentHeroAppearance().portraitUrl, role: prog.hasChosenSect ? `${prog.school.element} · ${prog.school.name.split('·')[0].trim()}` : 'Chưa nhập môn · MMA' },
-    { key: 'kv', name: 'Kha Vân', shortName: 'Kha Vân', portrait: './assets/images/portraits/kha_van.webp', role: 'Khống Chế · Tự Do' },
+    {
+      key: 'hero',
+      name: 'Trần Phong',
+      shortName: 'Phong',
+      portrait: currentHeroAppearance().portraitUrl,
+      role: prog.hasChosenSect ? `${prog.school.element} · ${prog.school.name.split('·')[0].trim()}` : 'Chưa nhập môn · MMA',
+      isHero: true,
+    },
   ];
-  const fallbackCells = [{ x: 2, y: 0 }, { x: 2, y: 3 }, { x: 0, y: 1 }, { x: 0, y: 2 }];
-  save.battleSquad.slice(0, 4).forEach((cid, idx) => {
+  if (party.includeKv) {
+    list.push({
+      key: 'kv',
+      name: 'Kha Vân',
+      shortName: 'Kha Vân',
+      portrait: './assets/images/portraits/kha_van.webp',
+      role: 'Khống Chế · Tự Do',
+      isKv: true,
+    });
+  }
+  const fallbackCells = [
+    { x: 1, y: 2 },
+    { x: 2, y: 0 },
+    { x: 2, y: 3 },
+    { x: 0, y: 1 },
+    { x: 0, y: 2 },
+  ];
+  const mandatorySet = new Set(party.mandatoryIds);
+  const guestSet = new Set(party.guestCompanionIds);
+  party.effectiveCompanionIds.forEach((cid, idx) => {
     const comp = COMPANIONS.find((c) => c.id === cid);
     if (!comp) return;
     const key = `c_${cid}`;
@@ -1024,6 +1070,8 @@ function buildActiveSquadDescriptors() {
     }
     const chibi = chibiForCompanion(comp);
     const dvName = companionDisplayName(comp);
+    const isStoryMandatory = mandatorySet.has(cid);
+    const isStoryGuest = guestSet.has(cid);
     list.push({
       key,
       compId: cid,
@@ -1032,18 +1080,45 @@ function buildActiveSquadDescriptors() {
       portrait: companionPortrait(comp),
       chibi,
       sect: comp.sect,
-      role: comp.role || 'Đồng hành',
+      role: isStoryMandatory ? `CỐT TRUYỆN · ${comp.role || 'Đồng hành'}` : (comp.role || 'Đồng hành'),
       ultName: comp.ultimate?.name || 'Tuyệt Kỹ Đồng Hành',
+      isStoryMandatory,
+      isStoryGuest,
     });
   });
+  list._partyMeta = party;
   return list;
 }
 
 // === 4x4 TACTICAL FORMATION BOARD (UP TO 6 UNITS) ===
-function renderFormationBoard(containerEl) {
+function renderFormationBoard(containerEl, ep = null) {
   containerEl.replaceChildren();
-  const squad = buildActiveSquadDescriptors();
+  const squad = buildActiveSquadDescriptors(ep);
+  const partyMeta = squad._partyMeta;
   if (!squad.some((u) => u.key === selectedUnitKey)) selectedUnitKey = 'hero';
+
+  if (ep && (partyMeta?.kvAbsentReason || (partyMeta?.mandatoryIds?.length || 0) > 0)) {
+    const note = document.createElement('div');
+    note.className = 'synergy-pill';
+    note.style.marginBottom = '8px';
+    note.style.border = '1px solid rgba(244, 201, 107, 0.45)';
+    note.style.background = 'rgba(244, 201, 107, 0.1)';
+    note.style.padding = '7px 10px';
+    note.style.borderRadius = '10px';
+    const parts = [];
+    if (partyMeta.mandatoryIds.length) {
+      const names = partyMeta.mandatoryIds
+        .map((cid) => companionDisplayName(COMPANIONS.find((c) => c.id === cid)))
+        .join(', ');
+      parts.push(`<strong style="color:#fde68a">Đồng hành cốt truyện xuất chiến:</strong> ${names}`);
+    }
+    if (partyMeta.kvAbsentReason) {
+      parts.push(`<span style="color:#fca5a5">${partyMeta.kvAbsentReason}</span>`);
+    }
+    parts.push(`<span style="color:#cbd5e1">Đội hình trận này: ${squad.length}/6 tướng.</span>`);
+    note.innerHTML = parts.join(' · ');
+    containerEl.appendChild(note);
+  }
 
   const bar = document.createElement('div');
   bar.className = 'unit-selector-bar';
@@ -1053,10 +1128,11 @@ function renderFormationBoard(containerEl) {
     btn.type = 'button';
     btn.className = `unit-sel-btn${selectedUnitKey === u.key ? ' active' : ''}`;
     btn.style.minWidth = '46%';
-    btn.innerHTML = `<img src="${u.portrait}" alt="${u.name}" /><div><strong>${u.name}</strong><span>${u.role}</span></div>`;
+    const storyTag = u.isStoryMandatory ? ' <em style="font-style:normal;color:#fbbf24;font-size:10px">[CỐT TRUYỆN]</em>' : '';
+    btn.innerHTML = `<img src="${u.portrait}" alt="${u.name}" /><div><strong>${u.name}${storyTag}</strong><span>${u.role}</span></div>`;
     btn.addEventListener('click', () => {
       selectedUnitKey = u.key;
-      renderFormationBoard(containerEl);
+      renderFormationBoard(containerEl, ep);
     });
     bar.appendChild(btn);
   }
@@ -1082,7 +1158,7 @@ function renderFormationBoard(containerEl) {
         }
         save.formation[selectedUnitKey] = { x, y };
         writeSave(save);
-        renderFormationBoard(containerEl);
+        renderFormationBoard(containerEl, ep);
       });
       board.appendChild(cell);
     }
@@ -1297,9 +1373,10 @@ function exitSideMissionToStory(toastMsg = null) {
   if (toastMsg) showToast(toastMsg);
 }
 
-function renderSynergyBox(container) {
-  const squad = buildActiveSquadDescriptors();
-  const syn = computeSquadSynergies(save, squad.slice(2));
+function renderSynergyBox(container, ep = null) {
+  const squad = buildActiveSquadDescriptors(ep);
+  const compUnits = squad.filter((u) => u.compId);
+  const syn = computeSquadSynergies(save, compUnits);
   const box = document.createElement('div');
   box.className = 'synergy-box';
   if (syn.active.length) {
@@ -1310,7 +1387,7 @@ function renderSynergyBox(container) {
   }
   const activeBond = resolveActiveBondCombo(
     save,
-    squad.slice(2).map((u) => ({ id: u.compId, name: u.name, sect: u.sect })),
+    compUnits.map((u) => ({ id: u.compId, name: u.name, sect: u.sect })),
     currentHeroAppearance().portraitUrl,
   );
   if (activeBond) {
@@ -1349,8 +1426,8 @@ function openBattlePrep(ep) {
   const baseLv = storyEnemyLevel(ch, epNum, isBossFight, isWeekly);
   const maxLv = isBossFight ? Math.min(30, baseLv + 1) : baseLv;
   prepTitle.textContent = `${ep.battlePack.title} · Địch Cấp ${baseLv === maxLv ? baseLv : `${baseLv}–${maxLv}`}`;
-  renderFormationBoard(prepGrid);
-  renderSynergyBox(prepGrid);
+  renderFormationBoard(prepGrid, ep);
+  renderSynergyBox(prepGrid, ep);
   prepEnemies.replaceChildren();
 
   if (isBossFight) {
@@ -1399,22 +1476,24 @@ function openBattle(ep) {
   battleTitle.textContent = ep.battlePack.title;
   battleOverlay.hidden = false;
 
-  const squad = buildActiveSquadDescriptors();
-  const members = squad.slice(2).map((u) => ({
+  const squad = buildActiveSquadDescriptors(ep);
+  const includeKv = squad._partyMeta ? squad._partyMeta.includeKv : true;
+  const members = squad.filter((u) => u.compId).map((u) => ({
     id: u.compId,
     name: u.name,
     chibi: u.chibi,
     sect: u.sect,
     role: u.role,
     ultName: u.ultName,
-    stars: getCompanionStars(save, u.compId),
-    sigStats: getOwnerSignatureStats(save, u.compId),
+    stars: u.isStoryGuest ? Math.max(1, getCompanionStars(save, u.compId)) : getCompanionStars(save, u.compId),
+    sigStats: u.isStoryGuest ? null : getOwnerSignatureStats(save, u.compId),
     cell: save.formation[u.key],
   }));
   const prog = computeHeroProgression(save);
   const synergies = computeSquadSynergies(save, members);
   const activeBond = resolveActiveBondCombo(save, members, currentHeroAppearance().portraitUrl);
   battle.start(ep.battlePack, save.level, save.formation, ep.id, () => {}, {
+    includeKv,
     members,
     prog,
     synergies,
@@ -3839,7 +3918,10 @@ function openDrawer(tab) {
 document.querySelectorAll('.dock-btn').forEach((btn) => {
   btn.addEventListener('click', () => openDrawer(btn.dataset.tab));
 });
-el('btn-open-hero').addEventListener('click', () => openDrawer('hero'));
+el('btn-open-hero').addEventListener('click', () => {
+  if (canEnrollSectNow()) heroSubTab = 'skills';
+  openDrawer('hero');
+});
 el('drawer-close').addEventListener('click', closeDrawer);
 drawerBackdrop.addEventListener('click', (e) => {
   if (e.target === drawerBackdrop) closeDrawer();
@@ -3864,6 +3946,11 @@ if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
 overworld.syncEpisode(currentEpisode(), { reposition: true, snapCamera: true, forceBanner: true });
 syncFollowers();
 syncHud();
+if (canEnrollSectNow()) {
+  heroSubTab = 'skills';
+  openDrawer('hero');
+  showToast('Bạn đã mở khóa chọn Môn Phái Ngũ Viện! Hãy chọn 1 môn phái ngay.');
+}
 
 let lastT = performance.now();
 function loop(now) {

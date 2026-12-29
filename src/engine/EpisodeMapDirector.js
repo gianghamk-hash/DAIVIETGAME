@@ -1,5 +1,7 @@
 import { isWalkablePoint } from './MapNavigation.js';
 import { DAI_VIET_CAST_BY_ID } from '../data/DaiVietCast.js';
+import { buildCuratedStoryBeat } from './directors/StoryBeatsDirector.js';
+import { applyInvestigationStaging } from './directors/InvestigationDirector.js';
 /**
  * DAIVIETGAME v2.7.0 — EpisodeMapDirector
  * Maps ALL 530 episodes across Chapters 1–28 onto the 7 compact portrait Regions
@@ -161,16 +163,38 @@ export function resolveEpisodeSceneId(ep) {
     return 'inn';
   }
 
+  const combined = `${loc} ${title} ${obj}`;
+  const refineRegion2 = () => {
+    if (/điện|tàng kinh|phòng kín|nghị sự|trưởng lão|bàn bạc|chính điện|thư phòng|sổ sách|tâm pháp|nhập môn|khai tâm|ngũ đại chưởng môn|họp/i.test(combined)) {
+      return 'region2_hall';
+    }
+    if (/đường núi|chân núi|rời núi|xuống kinh|bến đò|tây bắc|trên đường|ngoài cổng|rừng trúc|dốc núi|sườn núi|lên đường/i.test(combined)) {
+      return 'region2_mountain';
+    }
+    return 'region2';
+  };
+  const refineRegion3 = () => {
+    if (/mật các|kho đông|phủ kiểm sát|phòng kín|huyết án|lục thư|sổ sách|án thư|nhà kho|kho ẩn|bị giam|thẩm vấn|vu oan/i.test(combined)
+      || ep.id === 'D05H05' || ep.id === 'D05H06' || ep.id === 'D05H07') {
+      return 'region3_vault';
+    }
+    if (/bến sông|chương dương|bến cảng|bến thuyền|mái nhà|phố cổ|ngõ nhỏ|phá vòng vây|rút lui|thuyền/i.test(combined)
+      || ep.id === 'D05H08' || ep.id === 'D05H10') {
+      return 'region3_dock';
+    }
+    return 'region3';
+  };
+
   // 3) Per-episode specific locations (especially Ch.21.5, Ch.25, Ch.26, Ch.27, Ch.28)
   if (/ngũ đại võ viện|viện trúc lâm|viện hoa lư|động bàn nhược|đỉnh tản viên|sơn môn/.test(loc) && ch >= 20) {
-    return 'region2';
+    return refineRegion2();
   }
   if (
     ch >= 5 && ch !== 23 && ch !== 24 &&
     !/sân khảo hạch ngũ viện/.test(loc) &&
     /thăng long|chương dương|vân đồn|phủ kiểm sát|mật các kho đông|kho ẩn thương hội|bến cảng ngoại ô|đại hội võ lâm/.test(loc)
   ) {
-    return 'region3';
+    return refineRegion3();
   }
   if (/sông hồng|hải vân|đền cổ trận|bến đò bắc giang/.test(loc) && !/tuyến sông hồng, đường đèo bắc/.test(loc)) {
     return 'region4';
@@ -182,8 +206,11 @@ export function resolveEpisodeSceneId(ep) {
     return 'region6';
   }
 
-  // 4) Chapter-level canonical region fallback
-  return regionForChapter(ch);
+  // 4) Chapter-level canonical region + dedicated sub-maps for Map 2 & Map 3
+  const baseRegion = regionForChapter(ch);
+  if (baseRegion === 'region2') return refineRegion2();
+  if (baseRegion === 'region3') return refineRegion3();
+  return baseRegion;
 }
 
 const CHARACTER_MATCHERS = [
@@ -200,7 +227,7 @@ const CHARACTER_MATCHERS = [
   { re: /đạo tĩnh|trúc lâm|võ đang/i, id: 'dao_tinh', name: 'Đạo Tĩnh', sprite: 'dao_tinh', isEnemy: false },
   { re: /bạch sơn|tản viên|cái bang/i, id: 'bach_son', name: 'Bạch Sơn', sprite: 'bach_son', isEnemy: false },
   { re: /liên sư|thất sơn|nga mi|thiên hương/i, id: 'lien_su', name: 'Liên Sư', sprite: 'lien_su', isEnemy: false },
-  { re: /vân khách|vân đồn|đường môn|mai tước/i, id: 'van_khach', name: 'Vân Khách', sprite: 'van_khach', isEnemy: false },
+  { re: /vân khách|vân đồn|đường môn/i, id: 'van_khach', name: 'Vân Khách', sprite: 'van_khach', isEnemy: false },
   { re: /huyền cơ/i, id: 'huyen_co_tu', name: 'Huyền Cơ Tử', sprite: 'huyen_co_tu', isEnemy: false },
   { re: /kha vân/i, id: 'kha_van', name: 'Kha Vân', sprite: 'kha_van', isEnemy: false },
   { re: /thiết giáp|doanh trại|biên ải|chi lăng|quân sĩ/i, id: 'thiet_giap_linh', name: 'Quân Thiết Giáp', sprite: 'thiet_giap_linh', isEnemy: false },
@@ -254,6 +281,22 @@ const REGION_DEFAULTS = {
     minion: { id: 'ngu_vien', name: 'Đệ tử Ngũ Viện', sprite: 'ngu_vien', isEnemy: true },
     propName: 'Bia Đá Ngũ Viện',
   },
+  region2_hall: {
+    story: { id: 'son_quan', name: 'Chưởng Môn Sơn Quân', sprite: 'son_quan', isEnemy: false },
+    battle: { id: 'ngu_vien', name: 'Đệ tử Ngũ Viện', sprite: 'ngu_vien', isEnemy: true },
+    boss: { id: 'son_quan', name: 'Sơn Quân (Sát Hạch)', sprite: 'son_quan', isEnemy: true },
+    support: { id: 'dao_tinh', name: 'Đạo Tĩnh', sprite: 'dao_tinh', isEnemy: false },
+    minion: { id: 'ngu_vien', name: 'Đệ tử Ngũ Viện', sprite: 'ngu_vien', isEnemy: true },
+    propName: 'Án Thư Tàng Kinh Các',
+  },
+  region2_mountain: {
+    story: { id: 'kha_van', name: 'Kha Vân', sprite: 'kha_van', isEnemy: false },
+    battle: { id: 'son_tac', name: 'Sơn Tặc Đường Núi', sprite: 'son_tac', isEnemy: true },
+    boss: { id: 'hac_anh', name: 'Sát Thủ Hắc Ảnh', sprite: 'hac_anh', isEnemy: true },
+    support: { id: 'nguoi_lai_do', name: 'Người Lái Đò', sprite: 'nguoi_lai_do', isEnemy: false },
+    minion: { id: 'son_tac', name: 'Sơn Tặc', sprite: 'son_tac', isEnemy: true },
+    propName: 'Bia Đường Núi Tây Bắc',
+  },
   region3: {
     story: { id: 'van_khach', name: 'Vân Khách', sprite: 'van_khach', isEnemy: false },
     battle: { id: 'ho_ve', name: 'Hộ vệ Vạn Lợi', sprite: 'ho_ve', isEnemy: true },
@@ -261,6 +304,22 @@ const REGION_DEFAULTS = {
     support: { id: 'bach_son', name: 'Bạch Sơn', sprite: 'bach_son', isEnemy: false },
     minion: { id: 'ho_ve', name: 'Hộ vệ Vạn Lợi', sprite: 'ho_ve', isEnemy: true },
     propName: 'Đèn Lồng Thăng Long',
+  },
+  region3_vault: {
+    story: { id: 'companion_08', name: 'Mai Tước', sprite: 'companion_08', isEnemy: false },
+    battle: { id: 'ho_ve', name: 'Hộ vệ Vạn Lợi', sprite: 'ho_ve', isEnemy: true },
+    boss: { id: 'do_mau', name: 'Đỗ Mậu', sprite: 'do_mau', isEnemy: true },
+    support: { id: 'companion_08', name: 'Mai Tước', sprite: 'companion_08', isEnemy: false },
+    minion: { id: 'ho_ve', name: 'Hộ vệ Vạn Lợi', sprite: 'ho_ve', isEnemy: true },
+    propName: 'Hòm Chứng Cứ Kho Đông',
+  },
+  region3_dock: {
+    story: { id: 'companion_08', name: 'Mai Tước', sprite: 'companion_08', isEnemy: false },
+    battle: { id: 'hac_anh', name: 'Sát Thủ Hắc Ảnh', sprite: 'hac_anh', isEnemy: true },
+    boss: { id: 'trinh_nghiem', name: 'Trịnh Nghiêm', sprite: 'trinh_nghiem', isEnemy: true },
+    support: { id: 'nguoi_lai_do', name: 'Người Lái Đò', sprite: 'nguoi_lai_do', isEnemy: false },
+    minion: { id: 'ho_ve', name: 'Hộ vệ Vạn Lợi', sprite: 'ho_ve', isEnemy: true },
+    propName: 'Cọc Neo Bến Chương Dương',
   },
   region4: {
     story: { id: 'lien_su', name: 'Liên Sư', sprite: 'lien_su', isEnemy: false },
@@ -340,13 +399,14 @@ function matchSpeakerEntity(speakerName) {
   if (!raw) return null;
   const low = raw.toLowerCase();
   if (/^(trần phong|bạn|người kể|hệ thống|dẫn chuyện|toàn quân|đám đông)$/i.test(low)) return null;
-  for (const m of CHARACTER_MATCHERS) {
-    if (m.re.test(raw)) return { ...m, name: raw.length <= 28 ? raw : m.name };
-  }
+  // Check exact companion roster FIRST (so Mai Tước -> companion_08, Lôi Nam -> companion_05, Yên Vũ -> companion_03, etc.)
   for (const c of COMPANION_MATCHERS) {
-    if (low === c.lower || low.includes(c.lower) || c.lower.includes(low)) {
+    if (low === c.lower || (c.lower.length >= 4 && low.includes(c.lower))) {
       return { id: c.id, name: c.name, sprite: c.sprite, isEnemy: false };
     }
+  }
+  for (const m of CHARACTER_MATCHERS) {
+    if (m.re.test(raw)) return { ...m, name: raw.length <= 28 ? raw : m.name };
   }
   return null;
 }
@@ -381,6 +441,10 @@ function pickScenePropName(text, defs) {
 }
 
 export function buildAutoEpisodeStage(ep, scenesMap) {
+  // Assistant Director #3: Curated signature stages for key Ch.3–28 story beats
+  const curated = buildCuratedStoryBeat(ep, scenesMap, findClearSpot);
+  if (curated) return curated;
+
   const sceneId = resolveEpisodeSceneId(ep);
   const scene = scenesMap[sceneId] || scenesMap.region2;
   const defs = REGION_DEFAULTS[sceneId] || REGION_DEFAULTS.region2;
@@ -521,11 +585,11 @@ export function buildAutoEpisodeStage(ep, scenesMap) {
     const battleCutscene = isBoss
       ? 'auto_boss_entry'
       : isMartialDuel
-        ? 'auto_duel_salute'
+        ? 'assistant_martial_duel'
         : isStealthOrMystery
-          ? 'auto_night_ambush'
+          ? 'assistant_night_ambush'
           : isSiegeWar
-            ? 'auto_siege_clash'
+            ? 'assistant_war_front'
             : 'auto_battle_ambush';
 
     // Stage up to 2 real speaking ally companions from ep.lines on battle stages
@@ -641,7 +705,7 @@ export function buildAutoEpisodeStage(ep, scenesMap) {
     || /hoàng hôn|chiều tà|chập tối|ráng chiều|khói lửa/i.test(text)
   );
 
-  return {
+  const stage = {
     sceneId,
     lighting: isNight ? 'night' : isDusk ? 'dusk' : 'day',
     trackerHint: sigCutscene
@@ -672,4 +736,6 @@ export function buildAutoEpisodeStage(ep, scenesMap) {
       triggerPos,
     },
   };
+  // Assistant Director #1: Crime scenes, fallen victims, blood-seal/fire clues & guard raids
+  return applyInvestigationStaging(stage, ep, scene, findClearSpot);
 }
