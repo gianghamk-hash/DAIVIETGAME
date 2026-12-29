@@ -16,6 +16,9 @@ import { COMPANION_LORE_PART1 } from '../src/data/stories/CompanionLorePart1.js'
 import { COMPANION_LORE_PART2 } from '../src/data/stories/CompanionLorePart2.js';
 import { COMPANION_LORE_PART3 } from '../src/data/stories/CompanionLorePart3.js';
 import { BattleEngine } from '../src/engine/BattleEngine.js';
+import { runUiLayoutAndJitterAudit } from './qa_ui_layout_auditor.mjs';
+import { runBalanceAndEconomyAudit } from './qa_balance_auditor.mjs';
+import { runNarrativeContinuityAudit } from './qa_narrative_auditor.mjs';
 import { COMPANION_GIFTS, buildFollowerGreeting, giftCompanion, getCompanionMemoryOverview, buildCampfireDialogue, getSceneCampfire } from '../src/engine/directors/CompanionSoulDirector.js';
 import { ALL_EPISODES } from '../src/data/storyAdapter.js';
 import { COMPANIONS } from '../src/data/CompanionsData.js';
@@ -733,9 +736,38 @@ const SUB_TO_PARENT = {
 }
 
 // =========================================================================
+// SUITE 16: UI Layout, Mobile Overlap & Anti-Jitter Auditor
+// =========================================================================
+{
+  const res16 = runUiLayoutAndJitterAudit(ROOT, { fail, warn });
+  stats.topActionControls = res16.topActionControls;
+  stats.followerLateJitterPx = res16.maxLateFrameDelta;
+}
+
+// =========================================================================
+// SUITE 17: Combat Balance & 28-Chapter Economy Simulator
+// =========================================================================
+{
+  const res17 = runBalanceAndEconomyAudit({ fail, warn });
+  stats.totalStorySilver = res17.totalStorySilver;
+  stats.totalStoryXp = res17.totalStoryXp;
+  stats.balanceMilestones = res17.milestonesSimulated;
+}
+
+// =========================================================================
+// SUITE 18: Narrative Continuity & Dialogue Auditor (All 530 Episodes)
+// =========================================================================
+{
+  const res18 = runNarrativeContinuityAudit({ fail, warn });
+  stats.totalDialogueLines = res18.totalDialogueLines;
+  stats.narrativePlaceholders = res18.placeholderErrors;
+  stats.earlySpoilers = res18.earlySpoilers;
+}
+
+// =========================================================================
 // REPORT
 // =========================================================================
-console.log('=== DAIVIETGAME QA & DEBUG ASSISTANT REPORT (15 SUITES) ===');
+console.log('=== DAIVIETGAME QA & DEBUG ASSISTANT REPORT (18 SUITES) ===');
 console.log(JSON.stringify({ stats, errorCount: errors.length, warningCount: warnings.length }, null, 2));
 if (warnings.length) {
   console.log('\n--- WARNINGS ---');
@@ -746,5 +778,5 @@ if (errors.length) {
   errors.forEach((e) => console.error('  FAIL:', e));
   process.exit(1);
 } else {
-  console.log('\nALL 15 QA SUITES PASSED WITH 0 ERRORS!');
+  console.log('\nALL 18 QA SUITES PASSED WITH 0 ERRORS!');
 }

@@ -530,7 +530,7 @@ export class OverworldEngine {
     const spread = count <= 2 ? 0.58 : (count === 3 ? 0.95 : 1.18);
     const t = count === 1 ? 0 : (idx / (count - 1)) * 2 - 1;
     const angle = baseAngle + t * spread;
-    const ring = idx >= 3 ? 98 : 66 + (idx % 2) * 14;
+    const ring = idx >= 3 ? 108 : 78 + (idx % 2) * 16;
     const rawX = this.player.x + Math.cos(angle) * ring;
     const rawY = this.player.y + Math.sin(angle) * (ring * 0.68) + 10;
     return this._clampWalkable(rawX, rawY);
@@ -1377,8 +1377,13 @@ export class OverworldEngine {
           const fdx = tx - f.x;
           const fdy = ty - f.y;
           const fd = Math.hypot(fdx, fdy);
-          if (fd > 7) {
-            const speedMul = fd > 140 ? 1.22 : 0.98;
+          // Anti-jitter hysteresis: once idle & settled within deadzone, stay completely still
+          if (!isIdle || fd > 46) f._settled = false;
+          const stopDist = isIdle ? 18 : 9;
+          if (!f._settled && fd > stopDist) {
+            const prevX = f.x;
+            const prevY = f.y;
+            const speedMul = fd > 140 ? 1.22 : (fd < 32 ? 0.65 : 0.96);
             const step = Math.min(fd, this.player.speed * speedMul * dt);
             const nx = f.x + (fdx / fd) * step;
             const ny = f.y + (fdy / fd) * step;
@@ -1389,11 +1394,19 @@ export class OverworldEngine {
               if (!this.isBlocked(nx, f.y, 10)) { f.x = nx; fMoved = true; }
               if (!this.isBlocked(f.x, ny, 10)) { f.y = ny; fMoved = true; }
             }
-            if (fMoved) {
+            const actualMove = Math.hypot(f.x - prevX, f.y - prevY);
+            if (fMoved && actualMove > 0.35) {
               f._stuckTime = 0;
+              if (Math.abs(fdx) > 10) f.facingX = fdx > 0 ? 1 : -1;
+              f.walkPhase += dt * 10.0;
             } else {
               f._stuckTime = (f._stuckTime || 0) + dt;
-              if (f._stuckTime > 0.75 || fd > 210) {
+              if (isIdle && f._stuckTime > 0.25) {
+                // Near fence/obstacle while idle: settle cleanly instead of oscillating
+                f._settled = true;
+                f.walkPhase = 0;
+                f._stuckTime = 0;
+              } else if (!isIdle && (f._stuckTime > 0.75 || fd > 210)) {
                 const safeCatch = this._clampWalkable(tx, ty);
                 f.x += (safeCatch.x - f.x) * Math.min(1, dt * 8);
                 f.y += (safeCatch.y - f.y) * Math.min(1, dt * 8);
@@ -1402,18 +1415,19 @@ export class OverworldEngine {
                   f.y = safeCatch.y;
                   f._stuckTime = 0;
                 }
+              } else {
+                f.walkPhase = 0;
               }
             }
-            if (Math.abs(fdx) > 1.5) f.facingX = fdx > 0 ? 1 : -1;
-            f.walkPhase += dt * 10.5;
           } else {
+            if (isIdle) f._settled = true;
             f.walkPhase = 0;
-            if (isIdle && Math.abs(this.player.x - f.x) > 10) {
+            if (isIdle && Math.abs(this.player.x - f.x) > 16) {
               f.facingX = this.player.x > f.x ? 1 : -1;
             }
           }
         }
-        this._resolveFollowerSeparation();
+        if (!isIdle || this.followers.some((fl) => !fl._settled)) this._resolveFollowerSeparation();
       }
 
       // Expressive banter facing: speaking pair face each other
@@ -1445,7 +1459,7 @@ export class OverworldEngine {
           const ddx = gx - f.x;
           const ddy = gy - f.y;
           const dd = Math.hypot(ddx, ddy);
-          if (dd > 6) {
+          if (dd > 14) {
             const step = Math.min(dd, 110 * dt);
             f.x += (ddx / dd) * step;
             f.y += (ddy / dd) * step;

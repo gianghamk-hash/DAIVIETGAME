@@ -2556,3 +2556,17 @@ body.clean-hud-mode .clean-hud-float-btn {
 .submap-return-btn {
   top: calc(max(12px, env(safe-area-inset-top)) + 98px);
 }
+
+/* === v2.41.0 Mobile HUD No-Clip Fix === */
+.hero-lv {
+  white-space: nowrap !important;
+  flex-shrink: 0;
+  line-height: 1.2;
+}
+.hero-name-row {
+  flex-wrap: nowrap;
+  gap: 5px;
+}
+.hero-name {
+  white-space: nowrap;
+}
