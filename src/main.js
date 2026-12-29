@@ -74,7 +74,7 @@ import {
   ELEMENTAL_TOWERS, isElementalTowerOpen, buildElemTowerBattlePack,
 } from './data/expandedActivities.js';
 
-const APP_VERSION = '2.44.0';
+const APP_VERSION = '2.45.0';
 const SAVE_KEY = 'daivietgame_save_v1';
 const CINEMATIC_EP_IDS = new Set(['D01H01', 'D01H04', 'D01H06', 'D01H10', 'D01H12', 'D01H14', 'D01H17', 'D01H19', 'D06H18', 'D10H19', 'D15H19', 'D20H19', 'D23H14', 'D28H08']);
 
@@ -602,7 +602,7 @@ function showBubble(speaker, text) {
 
 function syncFollowers() {
   if (!overworld) return;
-  // v2.44.0: Trần Phong độc hành mặc định; CHỈ các đồng hành cốt truyện của hồi hiện tại mới đi theo
+  // v2.45.0: Trần Phong độc hành mặc định; CHỈ các đồng hành cốt truyện của hồi hiện tại mới đi theo
   const ep = ALL_EPISODES[save.epIndex || 0] || null;
   const storyIds = resolveStoryOverworldFollowers(ep, save);
   save.activeFollowers = storyIds;
@@ -882,7 +882,7 @@ function completeEpisode(ep) {
   save.maxEpIndex = Math.max(save.maxEpIndex || 0, save.epIndex);
   const newStoryComps = unlockStoryRecruitsUpTo(save, save.maxEpIndex, ALL_EPISODES);
   if (newStoryComps.length) {
-    // Overworld followers follow story progression only (v2.44.0)
+    // Overworld followers follow story progression only (v2.45.0)
     syncFollowers();
     showToast(`Đồng hành cốt truyện gia nhập: ${newStoryComps.map((x) => x.name).join(', ')}!`);
   }
@@ -941,37 +941,51 @@ function completeEpisode(ep) {
     const nextSceneId = nextEp ? overworld.director.getEpisodeSceneId(nextEp) : null;
     const isCinematicForced = curSceneId === 'filmset' || !nextSceneId;
 
+    const regionGroupOf = (sid) => {
+      if (!sid) return '';
+      if (['filmset', 'inn', 'forge', 'arena', 'bamboo', 'east_pass'].includes(sid)) return 'r1';
+      const m = String(sid).match(/^(region\d+)/);
+      return m ? m[1] : sid;
+    };
+    const isCrossRegionJump = Boolean(nextSceneId && curSceneId && regionGroupOf(nextSceneId) !== regionGroupOf(curSceneId));
+
+    const SCENE_NAMES_VN = {
+      inn: 'Quán Rồng Lửa (Vùng 1)',
+      forge: 'Lò Rèn Thợ Bảy (Vùng 1)',
+      arena: 'Sân Hội Làng (Vùng 1)',
+      bamboo: 'Rừng Trúc (Vùng 1)',
+      east_pass: 'Đèo Đông (Vùng 1)',
+      region2: 'Ngũ Đại Võ Viện (Vùng 2)',
+      region2_hall: 'Điện Nghị Sự Ngũ Viện (Vùng 2)',
+      region2_mountain: 'Đường Núi Tây Bắc (Vùng 2)',
+      region3: 'Thương Cảng Thăng Long (Vùng 3)',
+      region3_vault: 'Mật Các Kho Đông (Vùng 3)',
+      region3_prison: 'Phòng Giam Đại Lao (Vùng 3)',
+      region3_dock: 'Bến Sông Chương Dương (Vùng 3)',
+      region4: 'Bến Sông Hồng (Vùng 4)',
+      region4_haivan: 'Đỉnh Hải Vân & Đền Cổ Trận (Vùng 4)',
+      region4_bacgiang: 'Bến Đò Bắc Giang (Vùng 4)',
+      region5: 'Biên Ải Thiết Giáp (Vùng 5)',
+      region5_refuge: 'Trại Tị Nạn Hậu Tuyến (Vùng 5)',
+      region5_supply: 'Rừng Đá Lạng Sơn & Tiếp Tế (Vùng 5)',
+      region6: 'Tuyệt Đỉnh Chi Lăng (Vùng 6)',
+      region6_command: 'Đại Doanh Chỉ Huy Chi Lăng (Vùng 6)',
+      region7: 'Bí Cảnh Huyết Đàn (Vùng 7)',
+      region7_dawn: 'Đài Bình Minh Tây Bắc (Vùng 7)',
+    };
+
     if (!nextEp || isCinematicForced || nextSceneId === curSceneId) {
       overworld.syncEpisode(nextEp, { reposition: curSceneId === 'filmset' });
-    } else {
-      // Next episode takes place on a DIFFERENT map: keep player here, clear finished actors, guide player to travel!
-      overworld.clearStoryStage();
-      const SCENE_NAMES_VN = {
-        inn: 'Quán Rồng Lửa (Vùng 1)',
-        forge: 'Lò Rèn Thợ Bảy (Vùng 1)',
-        arena: 'Sân Hội Làng (Vùng 1)',
-        bamboo: 'Rừng Trúc (Vùng 1)',
-        east_pass: 'Đèo Đông (Vùng 1)',
-        region2: 'Ngũ Đại Võ Viện (Vùng 2)',
-        region2_hall: 'Điện Nghị Sự Ngũ Viện (Vùng 2)',
-        region2_mountain: 'Đường Núi Tây Bắc (Vùng 2)',
-        region3: 'Thương Cảng Thăng Long (Vùng 3)',
-        region3_vault: 'Mật Các Kho Đông (Vùng 3)',
-          region3_prison: 'Phòng Giam Đại Lao (Vùng 3)',
-        region3_dock: 'Bến Sông Chương Dương (Vùng 3)',
-        region4: 'Bến Sông Hồng (Vùng 4)',
-        region4_haivan: 'Đỉnh Hải Vân & Đền Cổ Trận (Vùng 4)',
-        region4_bacgiang: 'Bến Đò Bắc Giang (Vùng 4)',
-        region5: 'Biên Ải Thiết Giáp (Vùng 5)',
-        region5_refuge: 'Trại Tị Nạn Hậu Tuyến (Vùng 5)',
-        region5_supply: 'Rừng Đá Lạng Sơn & Tiếp Tế (Vùng 5)',
-        region6: 'Tuyệt Đỉnh Chi Lăng (Vùng 6)',
-        region6_command: 'Đại Doanh Chỉ Huy Chi Lăng (Vùng 6)',
-        region7: 'Bí Cảnh Huyết Đàn (Vùng 7)',
-        region7_dawn: 'Đài Bình Minh Tây Bắc (Vùng 7)',
-      };
+    } else if (isCrossRegionJump) {
+      // Cross-region story beat (e.g. new chapter or hometown return): transition cleanly instead of stranding the player!
+      overworld.syncEpisode(nextEp, { reposition: true });
       const destLabel = SCENE_NAMES_VN[nextSceneId] || REGION_NAMES[nextSceneId] || nextSceneId;
-      showToast(`Hồi tiếp theo tại ${destLabel} — hãy di chuyển tới đó để gặp NPC nhiệm vụ!`);
+      showToast(`Chuyển cảnh tới ${destLabel} — ${nextEp.title}`);
+    } else {
+      // Sibling sub-map within the SAME region: keep player on current map to walk through the nearby portal!
+      overworld.clearStoryStage();
+      const destLabel = SCENE_NAMES_VN[nextSceneId] || REGION_NAMES[nextSceneId] || nextSceneId;
+      showToast(`Hồi tiếp theo tại ${destLabel} — đi qua cổng hoặc chạm khung nhiệm vụ để dẫn đường!`);
     }
     overworld.setHeroSect(save.skills?.sect || null, nextEp, Boolean(save.skills?.hasChosenSect), save.decisions);
     syncFollowers();
@@ -2584,7 +2598,7 @@ function openDrawer(tab) {
             save.battleSquad.push(cid);
             showToast('Đã đưa đồng hành vào đội hình ra trận.');
           }
-          // Overworld followers follow story progression only (v2.44.0)
+          // Overworld followers follow story progression only (v2.45.0)
           writeSave(save);
           syncFollowers();
           openDrawer('party');
@@ -2960,7 +2974,7 @@ function openDrawer(tab) {
         if (save.silver < cost) { showToast(`Cần ${cost} Bạc.`); return; }
         save.silver -= cost;
         const out = spinHeroGacha(save, cnt);
-        // Overworld followers follow story progression only (v2.44.0)
+        // Overworld followers follow story progression only (v2.45.0)
         lastGachaResults = out.results;
         writeSave(save);
         syncFollowers();

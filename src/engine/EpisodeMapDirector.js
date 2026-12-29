@@ -137,21 +137,19 @@ export function regionForChapter(chapter) {
 export function resolveEpisodeSceneId(ep) {
   if (!ep) return 'inn';
   const ch = Number(ep.chapter) || 1;
+  const epNum = Number(ep.episode) || 1;
   const loc = String(ep.location || '').toLowerCase();
   const title = String(ep.title || '').toLowerCase();
   const obj = String(ep.objective || '').toLowerCase();
-  const headText = `${title} ${obj}`;
-  const spks = (ep.lines || []).map((l) => String(Array.isArray(l) ? l[0] : (l?.speaker || '')).toLowerCase());
-  const hasInnNpcs = spks.some((s) => /quán chủ|bé na|bà tư|thợ bảy|vũ bình/.test(s));
-  const hasSectMaster = spks.some((s) => /sơn quân|đạo tĩnh|bạch sơn|liên sư|vân khách|huyền cơ/.test(s));
-  const hasWarCamp = /căn cứ|doanh trại|tiền tuyến|biên ải|biên giới|chi lăng|chiến trường|trại tị nạn|cửa ải|đại hội võ lâm/.test(loc + ' ' + title);
+  const titleObj = `${title} ${obj}`;
+  const combined = `${loc} ${title} ${obj}`;
 
-  // 1) Explicit Lò Rèn Thợ Bảy episodes -> forge (sub-scene of Vùng 1)
+  // 1) Explicit Lò Rèn Thợ Bảy episodes -> forge (Vùng 1)
   if (/lò rèn|xưởng rèn.*thợ bảy|rèn binh khí cùng thợ bảy|xưởng rèn mới của thợ bảy/.test(loc + ' ' + title)) {
     return 'forge';
   }
 
-  // 2) Explicit Quán Rồng Lửa / hometown episodes -> inn (Vùng 1)
+  // 2) Explicit Quán Rồng Lửa / hometown return episodes ONLY (no accidental ping-pong just because an inn NPC speaks!)
   if (
     /quán rồng lửa|cánh đồng tây bắc|bức thư đầu tiên/.test(title) ||
     /sân sau quán rồng lửa|quán rồng lửa ·/.test(loc) ||
@@ -159,89 +157,108 @@ export function resolveEpisodeSceneId(ep) {
   ) {
     return 'inn';
   }
-  // If Quán chủ / Bé Na / Bà Tư / Vũ Bình are the core speakers and NOT in a war camp or Đại Hội or Sect meeting -> inn
-  if (ch >= 2 && ch <= 10 && hasInnNpcs && !hasSectMaster && !hasWarCamp && !/đỗ mậu|trịnh nghiêm|sát thủ|vạn lợi/.test(spks.join(' '))) {
-    return 'inn';
-  }
 
-  const combined = `${loc} ${title} ${obj}`;
+  // Sub-map beat rotation helper: changes sub-map every 2-3 episodes when no hard location keyword locks it
+  const beat3 = Math.floor((epNum - 1) / 3) % 3;
+  const beat2 = Math.floor((epNum - 1) / 3) % 2;
+
   const refineRegion2 = () => {
-    if (/điện|tàng kinh|phòng kín|nghị sự|trưởng lão|bàn bạc|chính điện|thư phòng|sổ sách|tâm pháp|nhập môn|khai tâm|ngũ đại chưởng môn|họp/i.test(combined)) {
+    // Check title/objective FIRST so Ch.3 generic mountain location doesn't trap all 20 episodes in 1 sub-map
+    if (/điện|tàng kinh|phòng kín|nghị sự|trưởng lão|bàn bạc|chính điện|thư phòng|sổ sách|tâm pháp|nhập môn|khai tâm|ngũ đại chưởng môn|họp|chọn môn phái|bài học|khảo sát|mật ấn|đan điền/i.test(titleObj)) {
       return 'region2_hall';
     }
-    if (/đường núi|chân núi|rời núi|xuống kinh|bến đò|tây bắc|trên đường|ngoài cổng|rừng trúc|dốc núi|sườn núi|lên đường/i.test(combined)) {
+    if (/đường núi|chân núi|rời núi|xuống kinh|bến đò|trên đường|ngoài cổng|ngoài tường|rừng trúc|dốc núi|sườn núi|lên đường|trạm trung chuyển|tuyến dược liệu|vách đá|trục xe|trạm kiểm soát/i.test(titleObj)) {
       return 'region2_mountain';
     }
-    return 'region2';
-  };
-  const refineRegion3 = () => {
-    if (ep.id === 'D05H13' || /phòng giam|đại lao|nhà giam|bị giam cầm|giải cứu.*giam/i.test(combined)) {
-      return 'region3_prison';
+    if (/sân lớn|sân tập|đối luyện|khảo hạch|sát hạch|tỷ thí|đồng đội|hồi trống|lịch tập/i.test(titleObj)) {
+      return 'region2';
     }
-    if (/mật các|kho đông|phủ kiểm sát|phòng kín|huyết án|lục thư|sổ sách|án thư|nhà kho|kho ẩn|bị giam|thẩm vấn|vu oan/i.test(combined)
-      || ep.id === 'D05H05' || ep.id === 'D05H06' || ep.id === 'D05H07') {
-      return 'region3_vault';
-    }
-    if (/bến sông|chương dương|bến cảng|bến thuyền|mái nhà|phố cổ|ngõ nhỏ|phá vòng vây|rút lui|thuyền/i.test(combined)
-      || ep.id === 'D05H08' || ep.id === 'D05H10') {
-      return 'region3_dock';
-    }
-    return 'region3';
+    return ['region2', 'region2_hall', 'region2_mountain'][beat3];
   };
 
-  // 3) Per-episode specific locations (especially Ch.21.5, Ch.25, Ch.26, Ch.27, Ch.28)
-  if (/ngũ đại võ viện|viện trúc lâm|viện hoa lư|động bàn nhược|đỉnh tản viên|sơn môn/.test(loc) && ch >= 20) {
+  const refineRegion3 = () => {
+    if (
+      ep.id === 'D05H13' ||
+      /phòng giam|đại lao|nhà giam|bị giam cầm|giải cứu.*giam|thẩm vấn|vu oan|ngục tối/i.test(combined)
+    ) {
+      return 'region3_prison';
+    }
+    if (
+      /mật các|kho đông|phủ kiểm sát|phòng kín|huyết án|lục thư|sổ sách|án thư|nhà kho|kho ẩn|kho vạn lợi|mật khố|phòng chờ/i.test(titleObj) ||
+      ep.id === 'D05H05' || ep.id === 'D05H06' || ep.id === 'D05H07'
+    ) {
+      return 'region3_vault';
+    }
+    if (
+      /bến sông|chương dương|bến cảng|bến thuyền|mái nhà|phố cổ|ngõ nhỏ|phá vòng vây|rút lui|thuyền|đoàn thuyền/i.test(titleObj) ||
+      ep.id === 'D05H08' || ep.id === 'D05H10'
+    ) {
+      return 'region3_dock';
+    }
+    if (/đại hội|chợ|thương cảng|quảng trường|phố lớn|lôi đài|hành quân|thử sức|gia nhập/i.test(titleObj)) {
+      return 'region3';
+    }
+    return ['region3', 'region3_vault', 'region3_dock'][beat3];
+  };
+
+  const refineRegion4 = () => {
+    if (/hải vân|đền cổ trận|cổ trận|trạm y quán|đài quan trắc|vườn thuốc|đỉnh đèo|đỉnh núi/i.test(titleObj)) {
+      return 'region4_haivan';
+    }
+    if (/bắc giang|cổ thành|cổng kiểm soát|bến đò|ngoại vi|trạm gác/i.test(titleObj)) {
+      return 'region4_bacgiang';
+    }
+    if (/sông hồng|thủy trại|bến sông|bờ sông|thuyền chiến/i.test(titleObj)) {
+      return 'region4';
+    }
+    return ['region4', 'region4_haivan', 'region4_bacgiang'][beat3];
+  };
+
+  const refineRegion5 = () => {
+    if (/hậu tuyến|trại tị nạn|tị nạn|cứu trợ|dân làng|thương binh|y trại/i.test(titleObj)) {
+      return 'region5_refuge';
+    }
+    if (/lạng sơn|tuyến tiếp tế|tiếp tế|làng ven rừng|đèo đá|rừng đá|lương thảo|kho lương/i.test(titleObj)) {
+      return 'region5_supply';
+    }
+    if (/doanh trại|thiết giáp|biên ải|cổng thành|tiền tuyến|đột kích/i.test(titleObj)) {
+      return 'region5';
+    }
+    return ['region5', 'region5_supply', 'region5_refuge'][beat3];
+  };
+
+  const refineRegion6 = () => {
+    if (/lều chỉ huy|đại doanh|cửa ải phụ|trại tiền tiêu|trạm trung lộ|đường núi|sườn núi|bàn chiến lược|mệnh lệnh|họp quân/i.test(titleObj)) {
+      return 'region6_command';
+    }
+    if (/chi lăng|hẻm núi|công thành|quyết chiến|đột phá|phục kích/i.test(titleObj)) {
+      return 'region6';
+    }
+    return ['region6', 'region6_command'][beat2];
+  };
+
+  const refineRegion7 = () => {
+    if (ch >= 24 || /bình minh|luận võ|ngũ đại huyền thoại|giao hữu|ánh trăng thanh|hội quán|khai giảng|sáng sớm/i.test(titleObj)) {
+      return 'region7_dawn';
+    }
+    if (/huyết đàn|trăng máu|huyết nguyệt|tế đàn|huyết sát|quyết chiến|tử chiến/i.test(titleObj)) {
+      return 'region7';
+    }
+    return ['region7', 'region7_dawn'][beat2];
+  };
+
+  // 3) Per-episode specific locations (only for late epilogue/revisit chapters Ch.24–28 or explicit cross-chapter venues)
+  if (/ngũ đại võ viện|viện trúc lâm|viện hoa lư|động bàn nhược|đỉnh tản viên|sơn môn/.test(loc) && ch >= 24) {
     return refineRegion2();
   }
   if (
-    ch >= 5 && ch !== 23 && ch !== 24 &&
-    !/sân khảo hạch ngũ viện/.test(loc) &&
+    ch >= 24 &&
     /thăng long|chương dương|vân đồn|phủ kiểm sát|mật các kho đông|kho ẩn thương hội|bến cảng ngoại ô|đại hội võ lâm/.test(loc)
   ) {
     return refineRegion3();
   }
-  const refineRegion4 = () => {
-    if (/hải vân|đền cổ trận|cổ trận|trạm y quán|đài quan trắc|vườn thuốc/i.test(combined)) {
-      return 'region4_haivan';
-    }
-    if (/bắc giang|cổ thành ngoại vi|cổng kiểm soát giả/i.test(combined)) {
-      return 'region4_bacgiang';
-    }
-    return 'region4';
-  };
-  const refineRegion5 = () => {
-    if (/hậu tuyến|trại tị nạn|tị nạn|cứu trợ/i.test(combined)) {
-      return 'region5_refuge';
-    }
-    if (/lạng sơn|tuyến tiếp tế|làng ven rừng|đèo đá/i.test(combined)) {
-      return 'region5_supply';
-    }
-    return 'region5';
-  };
-  const refineRegion6 = () => {
-    if (/lều chỉ huy|đại doanh|cửa ải phụ|trại tiền tiêu|tuyến sông hồng, đường đèo bắc|trạm trung lộ|đường núi tản viên|sườn núi tản viên/i.test(combined)) {
-      return 'region6_command';
-    }
-    return 'region6';
-  };
-  const refineRegion7 = () => {
-    if (ch >= 24 || /bình minh|luận võ|ngũ đại huyền thoại|giao hữu|ánh trăng thanh|hội quán/i.test(combined)) {
-      return 'region7_dawn';
-    }
-    return 'region7';
-  };
 
-  if (/sông hồng|hải vân|đền cổ trận|bến đò bắc giang/.test(loc) && !/tuyến sông hồng, đường đèo bắc/.test(loc)) {
-    return refineRegion4();
-  }
-  if (/biên giới|hậu tuyến|thiết giáp quân|lạng sơn|tuyến tiếp tế/.test(loc) && ch < 20) {
-    return refineRegion5();
-  }
-  if (/chi lăng|tuyến trung lộ|trận địa núi đá|lều chỉ huy|đại doanh thiết giáp/.test(loc)) {
-    return refineRegion6();
-  }
-
-  // 4) Chapter-level canonical region + dedicated sub-maps for Regions 2–7
+  // 4) Chapter-level canonical region + natural sub-map pacing
   const baseRegion = regionForChapter(ch);
   if (baseRegion === 'region2') return refineRegion2();
   if (baseRegion === 'region3') return refineRegion3();
@@ -570,13 +587,54 @@ export function buildAutoEpisodeStage(ep, scenesMap) {
   }
 
   const epNum = Number(ep.episode) || 1;
-  const jitterX = sigCutscene ? 0 : ((epNum % 5) - 2) * 34;
   const b = scene.bounds;
-  const midX = (b.minX + b.maxX) * 0.5;
+  const spanX = Math.max(120, b.maxX - b.minX);
+  const spanY = Math.max(180, b.maxY - b.minY);
 
-  const playerStart = findClearSpot(scene, midX - jitterX * 0.35, b.minY + (b.maxY - b.minY) * 0.78, 24);
-  const mainPos = findClearSpot(scene, midX + jitterX, b.minY + (b.maxY - b.minY) * 0.36, 26);
-  const triggerPos = findClearSpot(scene, (playerStart.x + mainPos.x) * 0.5, (playerStart.y + mainPos.y) * 0.54, 24);
+  // Distinct multi-zone landmarks per scene so consecutive episodes ALWAYS move across the map (>= 130px)
+  const BESPOKE_ZONES = {
+    region3_prison: [
+      [275, 625], [475, 595], [355, 765], [165, 865], [445, 985], [270, 965],
+    ],
+    region3: [
+      [445, 295], [265, 515], [565, 615], [210, 865], [495, 815], [335, 1025],
+    ],
+    region4: [
+      [345, 145], [515, 395], [255, 485], [415, 645], [535, 865], [255, 1065],
+    ],
+    region5: [
+      [420, 365], [615, 545], [265, 645], [565, 835], [235, 945], [425, 1065],
+    ],
+    region6: [
+      [375, 345], [495, 545], [245, 585], [465, 865], [255, 1025], [375, 1185],
+    ],
+  };
+
+  const DEFAULT_NORM_ZONES = [
+    [0.24, 0.24],
+    [0.74, 0.28],
+    [0.22, 0.52],
+    [0.76, 0.56],
+    [0.48, 0.34],
+    [0.30, 0.76],
+    [0.70, 0.74],
+  ];
+
+  const zoneList = BESPOKE_ZONES[sceneId]
+    ? BESPOKE_ZONES[sceneId]
+    : DEFAULT_NORM_ZONES.map(([nx, ny]) => [b.minX + spanX * nx, b.minY + spanY * ny]);
+
+  // Coprime stride (3 on 6 or 7 zones, shifted by chapter) guarantees consecutive episodes never repeat the same zone
+  const stride = zoneList.length % 3 === 0 ? 2 : 3;
+  const mainZoneIdx = sigCutscene ? 0 : (Math.abs(Math.round(epChapter * 2) * 3 + Math.round(epNum) * stride + (epNum === 1 ? 1 : 0)) % zoneList.length);
+  const playerZoneIdx = (mainZoneIdx + Math.floor(zoneList.length / 2)) % zoneList.length;
+
+  const [prefNpcX, prefNpcY] = zoneList[mainZoneIdx];
+  const [prefPlX, prefPlY] = zoneList[playerZoneIdx];
+
+  const mainPos = findClearSpot(scene, prefNpcX, prefNpcY, 26);
+  const playerStart = findClearSpot(scene, prefPlX, prefPlY, 24);
+  const triggerPos = findClearSpot(scene, (playerStart.x + mainPos.x) * 0.5, (playerStart.y + mainPos.y) * 0.52, 24);
 
   const cast = [];
   const props = [];

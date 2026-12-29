@@ -773,9 +773,50 @@ const SUB_TO_PARENT = {
 }
 
 // =========================================================================
+// SUITE 19: Spatial Pacing, Anti-Same-Spot Spawn & 3/4 Prison Audit
+// =========================================================================
+{
+  let sameSpotPairs = 0;
+  let prevSid = null;
+  let prevPos = null;
+  const usedScenes = new Set();
+  for (const ep of ALL_EPISODES) {
+    const sid = ep.chapter === 1 ? (ep.scene || 'inn') : resolveEpisodeSceneId(ep);
+    usedScenes.add(sid);
+    if (ep.chapter >= 2) {
+      const stage = buildAutoEpisodeStage(ep, SCENES);
+      const npc = stage?.cast?.[0];
+      if (npc) {
+        if (sid === prevSid && prevPos) {
+          const d = Math.hypot(npc.x - prevPos.x, npc.y - prevPos.y);
+          if (d < 60) {
+            sameSpotPairs++;
+            fail('SPATIAL_PACING', `${ep.id} (${sid}) spawned primary NPC within ${Math.round(d)}px of previous episode!`);
+          }
+        }
+        prevPos = { x: npc.x, y: npc.y };
+      } else {
+        prevPos = null;
+      }
+    } else {
+      prevPos = null;
+    }
+    prevSid = sid;
+  }
+  if (!usedScenes.has('region3_prison')) {
+    fail('SPATIAL_PACING', 'region3_prison is never used by any episode!');
+  }
+  if (!fs.existsSync(path.join(ROOT, 'assets/images/maps/map_r3_prison.webp'))) {
+    fail('SPATIAL_PACING', 'assets/images/maps/map_r3_prison.webp is missing!');
+  }
+  stats.consecutiveSameSpotSpawns = sameSpotPairs;
+  stats.activeStoryScenes = usedScenes.size;
+}
+
+// =========================================================================
 // REPORT
 // =========================================================================
-console.log('=== DAIVIETGAME QA & DEBUG ASSISTANT REPORT (18 SUITES) ===');
+console.log('=== DAIVIETGAME QA & DEBUG ASSISTANT REPORT (19 SUITES) ===');
 console.log(JSON.stringify({ stats, errorCount: errors.length, warningCount: warnings.length }, null, 2));
 if (warnings.length) {
   console.log('\n--- WARNINGS ---');
@@ -786,5 +827,5 @@ if (errors.length) {
   errors.forEach((e) => console.error('  FAIL:', e));
   process.exit(1);
 } else {
-  console.log('\nALL 18 QA SUITES PASSED WITH 0 ERRORS!');
+  console.log('\nALL 19 QA SUITES PASSED WITH 0 ERRORS!');
 }

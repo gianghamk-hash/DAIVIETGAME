@@ -169,7 +169,7 @@ export const SCENES = {
     label: 'Phòng Giam · Đại Lao Kinh Thành',
     worldW: 756,
     worldH: 1344,
-    bounds: { minX: 255, maxX: 500, minY: 205, maxY: 1150 },
+    bounds: { minX: 110, maxX: 590, minY: 485, maxY: 1110 },
     camBounds: { minX: 0, maxX: 756, minY: 0, maxY: 1344 },
     obstacles: [],
     fx: 'campfire_embers',

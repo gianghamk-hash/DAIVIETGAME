@@ -250,7 +250,7 @@ export const MAP_NAV_DATA = {
     portals: [
       { id: 'pt_r3vault_r3', label: 'Ra Phố Kinh Thành Thăng Long', x: 378, y: 1150, r: 50, toScene: 'region3', spawnX: 375, spawnY: 495, color: '#fbbf24' },
       { id: 'pt_r3vault_dock', label: 'Lối Tắt Ra Bến Chương Dương', x: 600, y: 745, r: 44, toScene: 'region3_dock', spawnX: 378, spawnY: 1060, color: '#38bdf8' },
-      { id: 'pt_r3vault_prison', label: 'Xuống Phòng Giam Đại Lao', x: 175, y: 745, r: 44, toScene: 'region3_prison', spawnX: 378, spawnY: 1040, color: '#f97316' },
+      { id: 'pt_r3vault_prison', label: 'Xuống Phòng Giam Đại Lao', x: 175, y: 745, r: 44, toScene: 'region3_prison', spawnX: 350, spawnY: 1005, color: '#f97316' },
     ],
   },
 
@@ -268,23 +268,31 @@ export const MAP_NAV_DATA = {
     ],
   },
 
-  // map_r3_prison.webp (756x1344) — Phòng Giam · Đại Lao Kinh Thành (v2.44.0)
+  // map_r3_prison.webp (756x1344) — Phòng Giam · Đại Lao Kinh Thành (3/4 isometric cutaway, v2.45.0)
   region3_prison: {
     walkablePolys: [
-      // Wide central stone guard corridor from north stone wall to south timber gate
-      [[252, 195], [504, 195], [504, 1155], [252, 1155]],
+      // Central stone courtyard in front of upper-left jail cells
+      [[165, 625], [375, 495], [475, 580], [545, 635], [420, 725], [475, 835], [395, 885], [275, 765], [160, 695]],
+      // Upper-right warden desk platform & stone steps
+      [[395, 520], [510, 445], [645, 550], [520, 640], [415, 575]],
+      // Left stone stairs down to lower courtyard
+      [[140, 700], [260, 755], [220, 865], [105, 800]],
+      // Right stone stairs down to lower courtyard
+      [[345, 825], [460, 880], [410, 975], [295, 915]],
+      // Lower stone courtyard inside the iron-studded prison gate
+      [[65, 790], [225, 870], [420, 955], [575, 1065], [465, 1170], [315, 1075], [175, 985], [40, 880]],
     ],
     blockedPolys: [
-      // North stone wall
-      [[0, 0], [756, 0], [756, 175], [0, 175]],
-      // Guard desk on right side of corridor
-      [[420, 415], [500, 415], [500, 520], [420, 520]],
-      // Weapon rack
-      [[428, 675], [492, 675], [492, 780], [428, 780]],
+      // Upper roof eaves & outer courtyard wall
+      [[0, 0], [756, 0], [756, 430], [0, 430]],
+      // Warden's wooden desk
+      [[485, 495], [595, 530], [575, 585], [465, 545]],
+      // Lower-right jail cell block
+      [[430, 695], [625, 570], [745, 665], [585, 910], [435, 800]],
     ],
     portals: [
-      { id: 'pt_r3prison_r3', label: 'Ra Phố Kinh Thành Thăng Long', x: 378, y: 1125, r: 48, toScene: 'region3', spawnX: 375, spawnY: 495, color: '#fbbf24' },
-      { id: 'pt_r3prison_vault', label: 'Lên Mật Các Kho Đông', x: 378, y: 235, r: 44, toScene: 'region3_vault', spawnX: 378, spawnY: 1060, color: '#f87171' },
+      { id: 'pt_r3prison_r3', label: 'Ra Phố Kinh Thành Thăng Long', x: 335, y: 1035, r: 46, toScene: 'region3', spawnX: 375, spawnY: 495, color: '#fbbf24' },
+      { id: 'pt_r3prison_vault', label: 'Lên Mật Các Kho Đông', x: 425, y: 515, r: 44, toScene: 'region3_vault', spawnX: 215, spawnY: 745, color: '#f87171' },
     ],
   },
 
