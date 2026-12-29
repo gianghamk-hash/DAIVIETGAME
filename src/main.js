@@ -33,6 +33,7 @@ import {
   resetHeroSkillTree,
 } from './data/rpgSystems.js';
 import { BOND_COMBOS } from './data/BondCombosData.js';
+import { renderAfkRosterTab } from './ui/RosterAfkView.js';
 import { SIGNATURE_WEAPONS_BY_OWNER, SIGNATURE_COSTS, SIGNATURE_MAX_LEVEL, signaturePassiveDescription } from './data/SignatureWeaponsData.js';
 import {
   REGION_UNLOCK_CHAPTER, REGION_NAMES, isRegionUnlockedByChapter, rollBonusGearDrop,
@@ -73,7 +74,7 @@ import {
   ELEMENTAL_TOWERS, isElementalTowerOpen, buildElemTowerBattlePack,
 } from './data/expandedActivities.js';
 
-const APP_VERSION = '2.42.0';
+const APP_VERSION = '2.43.0';
 const SAVE_KEY = 'daivietgame_save_v1';
 const CINEMATIC_EP_IDS = new Set(['D01H01', 'D01H04', 'D01H06', 'D01H10', 'D01H12', 'D01H14', 'D01H17', 'D01H19', 'D06H18', 'D10H19', 'D15H19', 'D20H19', 'D23H14', 'D28H08']);
 
@@ -2552,94 +2553,43 @@ function openDrawer(tab) {
         drawerBody.appendChild(cRow);
       }
     } else {
-      const sub = document.createElement('div');
-      sub.className = 'card-row';
-      sub.innerHTML = `<div class="card-visual-lead"><img src="${UI_ICONS.roster}" class="card-thumb-ic" alt="" /><div><h3>Đồng Hành (${save.recruited.length})</h3><div class="stat-chip-row">${statChip(UI_ICONS.sword, `Ra trận: ${save.battleSquad.length + 2}/6`)}</div></div></div>`;
-      drawerBody.appendChild(sub);
-
-      const kvAff = getPairAffinity(save, 'hero', 'kha_van');
-      const kvTier = getAffinityTier(kvAff);
-      const kvRow = document.createElement('div');
-      kvRow.className = 'card-row';
-      kvRow.style.borderColor = 'rgba(244,201,107,0.45)';
-      kvRow.innerHTML = `<div class="card-visual-lead"><img src="./assets/images/portraits/kha_van.webp" alt="Kha Vân" class="card-thumb-portrait" /><div><h3>Kha Vân · Đồng Hành Cốt Lõi</h3><p>Hỗ Trợ · Hữu hảo: <strong style="color:${kvTier.color};">${kvAff}/100 (${kvTier.label})</strong></p></div></div>`;
-      const kvBtns = document.createElement('div');
-      kvBtns.style.cssText = 'display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;';
-      const kvStoryBtn = document.createElement('button');
-      kvStoryBtn.type = 'button';
-      kvStoryBtn.className = 'jump-btn cinematic';
-      kvStoryBtn.textContent = 'Truyện';
-      kvStoryBtn.addEventListener('click', () => openCompanionStoryView('kha_van'));
-      kvBtns.appendChild(kvStoryBtn);
-      kvRow.appendChild(kvBtns);
-      drawerBody.appendChild(kvRow);
-
-      for (const cid of save.recruited) {
-        if (cid === 'kha_van') continue;
-        const comp = COMPANIONS.find((c) => c.id === cid);
-        if (!comp) continue;
-        const inSquad = save.battleSquad.includes(cid);
-        const stars = getCompanionStars(save, cid);
-        const shards = getCompanionShards(save, cid);
-        const needShards = STAR_SHARD_COST[stars] || 0;
-        const needSilver = STAR_SILVER_COST[stars] || 0;
-        const pctBonus = Math.round((companionStarMultiplier(stars).statMul - 1) * 100);
-        const canUp = stars < MAX_COMPANION_STARS && shards >= needShards && (save.silver || 0) >= needSilver;
-
-        const dvName = companionDisplayName(comp);
-        const portSrc = companionPortrait(comp);
-        const row = document.createElement('div');
-        row.className = 'card-row';
-        row.innerHTML = `<div class="card-visual-lead"><img src="${portSrc}" alt="${dvName}" class="card-thumb-portrait" /><div><h3>${dvName} · ${stars}★${pctBonus ? ` (+${pctBonus}%)` : ''}</h3><p>${comp.sect || 'Giang Hồ'} · Mảnh: ${stars >= MAX_COMPANION_STARS ? 'Max' : `${shards}/${needShards}`}</p></div></div>`;
-        const btnWrap = document.createElement('div');
-        btnWrap.style.cssText = 'display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;';
-
-        const upBtn = document.createElement('button');
-        upBtn.type = 'button';
-        upBtn.className = `jump-btn${canUp ? ' cinematic' : ''}`;
-        upBtn.textContent = stars >= MAX_COMPANION_STARS ? '5★' : `Đột Phá ${needSilver}B`;
-        upBtn.disabled = !canUp;
-        upBtn.addEventListener('click', () => {
-          const res = upgradeCompanionStar(save, cid);
-          showToast(res.msg);
-          if (res.ok) { writeSave(save); syncHud(); openDrawer('party'); }
-        });
-
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = `jump-btn${inSquad ? ' cinematic' : ''}`;
-        b.textContent = inSquad ? 'Ra trận' : 'Chọn';
-        b.addEventListener('click', () => {
-          if (inSquad) {
+      renderAfkRosterTab(drawerBody, {
+        save,
+        companions: COMPANIONS,
+        companionDisplayName,
+        companionPortrait,
+        heroPortraitUrl: currentHeroAppearance().portraitUrl,
+        getCompanionStars,
+        getCompanionShards,
+        companionStarMultiplier,
+        starShardCost: STAR_SHARD_COST,
+        starSilverCost: STAR_SILVER_COST,
+        maxStars: MAX_COMPANION_STARS,
+        upgradeCompanionStar,
+        openCompanionStoryView,
+        showToast,
+        writeSave,
+        syncHud,
+        rerenderDrawer: () => openDrawer('party'),
+        toggleDeploy: (cid) => {
+          const inSq = save.battleSquad.includes(cid);
+          if (inSq) {
             save.battleSquad = save.battleSquad.filter((x) => x !== cid);
+            showToast('Đã rút đồng hành khỏi đội hình.');
           } else {
             if (save.battleSquad.length >= 4) {
               showToast('Đội hình đã đủ 6 người.');
               return;
             }
             save.battleSquad.push(cid);
+            showToast('Đã đưa đồng hành vào đội hình ra trận.');
           }
           save.activeFollowers = ['kha_van', ...save.battleSquad].slice(0, 5);
           writeSave(save);
           syncFollowers();
           openDrawer('party');
-        });
-        const storyBtn = document.createElement('button');
-        storyBtn.type = 'button';
-        storyBtn.className = 'jump-btn';
-        storyBtn.textContent = 'Truyện';
-        storyBtn.addEventListener('click', () => openCompanionStoryView(cid));
-
-        btnWrap.append(storyBtn, upBtn, b);
-        row.appendChild(btnWrap);
-        drawerBody.appendChild(row);
-      }
-      if (save.recruited.length <= 1) {
-        const empty = document.createElement('p');
-        empty.className = 'prep-tip';
-        empty.textContent = 'Ghé Chú Tễu hoặc Quán Trà để chiêu mộ đồng hành.';
-        drawerBody.appendChild(empty);
-      }
+        },
+      });
 
       const activeIds = ['hero', 'kha_van', ...(save.battleSquad || []).slice(0, 4)];
       const bondHead = document.createElement('div');

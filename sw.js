@@ -1,7 +1,7 @@
-/* DAIVIETGAME v2.42.0 — Clean Full-Screen 2D Top-Down RPG Service Worker
+/* DAIVIETGAME v2.43.0 — Clean Full-Screen 2D Top-Down RPG Service Worker
  * Dual-cache: SHELL_CACHE (Network-First) + MEDIA_CACHE (Cache-First for WebP/SVG)
  */
-const SHELL_CACHE = 'daivietgame-rpg-shell-v2.42.0';
+const SHELL_CACHE = 'daivietgame-rpg-shell-v2.43.0';
 const MEDIA_CACHE = 'daivietgame-rpg-media-v9';
 const ACTIVE = new Set([SHELL_CACHE, MEDIA_CACHE]);
 
@@ -136,6 +136,7 @@ const CORE_SHELL = [
   './src/entities/HeroBuild.js',
   './src/entities/Unit.js',
   './src/main.js',
+  './src/ui/RosterAfkView.js',
   './src/ui/BattleRenderer.js',
   './src/ui/FighterMotion.js',
   './src/ui/GearArt.js',
