@@ -47,11 +47,21 @@ const REGION_CHAPTER_FALLBACK = {
   east_pass: 2,
   free_roam: 1,
   region2: 3,
+  region2_hall: 4,
+  region2_mountain: 4,
   region3: 7,
+  region3_vault: 6,
+  region3_dock: 7,
   region4: 11,
+  region4_haivan: 11,
+  region4_bacgiang: 12,
   region5: 15,
+  region5_refuge: 16,
+  region5_supply: 17,
   region6: 19,
+  region6_command: 20,
   region7: 23,
+  region7_dawn: 25,
 };
 
 // Map ALL 9 DAIVIETGAME enemy sprites -> balanced game gốc faction/boss templates
@@ -567,6 +577,7 @@ export class BattleEngine {
   }
 
   start(pack, heroLevel = 1, formation = null, epId = null, onVictory = null, squadExtra = null) {
+    heroLevel = Math.max(1, Math.min(30, Math.round(Number(heroLevel) || 1)));
     this.stop();
     this.onVictory = onVictory;
     this._acc = 0;

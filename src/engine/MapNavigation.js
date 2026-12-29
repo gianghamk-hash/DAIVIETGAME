@@ -68,7 +68,7 @@ export const MAP_NAV_DATA = {
     blockedPolys: CH1_BLOCKED_POLYS,
     portals: [
       { id: 'pt_arena_inn', label: 'Về Quán Rồng Lửa', x: 965, y: 595, r: 42, toScene: 'inn', spawnX: 690, spawnY: 530, color: '#f59e0b' },
-      { id: 'pt_arena_bamboo', label: 'Lên Rừng Trúc', x: 1495, y: 345, r: 44, toScene: 'bamboo', spawnX: 1485, spawnY: 315, color: '#34d399' },
+      { id: 'pt_arena_bamboo', label: 'Lên Rừng Trúc', x: 1545, y: 388, r: 44, toScene: 'bamboo', spawnX: 1485, spawnY: 315, color: '#34d399' },
       { id: 'pt_arena_east', label: 'Ra Lối Núi Đông', x: 1665, y: 595, r: 44, toScene: 'east_pass', spawnX: 1690, spawnY: 595, color: '#38bdf8' },
     ],
   },
@@ -286,7 +286,7 @@ export const MAP_NAV_DATA = {
       [[170, 845], [285, 845], [285, 945], [170, 945]],
     ],
     portals: [
-      { id: 'pt_r4_haivan', label: 'Lên Đỉnh Hải Vân & Đền Cổ Trận', x: 485, y: 390, r: 44, toScene: 'region4_haivan', spawnX: 378, spawnY: 1120, color: '#c084fc' },
+      { id: 'pt_r4_haivan', label: 'Lên Đỉnh Hải Vân & Đền Cổ Trận', x: 525, y: 390, r: 44, toScene: 'region4_haivan', spawnX: 378, spawnY: 1120, color: '#c084fc' },
       { id: 'pt_r4_bacgiang', label: 'Sang Bến Đò Bắc Giang', x: 545, y: 875, r: 44, toScene: 'region4_bacgiang', spawnX: 378, spawnY: 1120, color: '#38bdf8' },
       { id: 'pt_r4_r3', label: 'Về Kinh Thành Thăng Long', x: 115, y: 1275, r: 48, toScene: 'region3', spawnX: 610, spawnY: 265, reqRegion: 'region3', color: '#fbbf24' },
       { id: 'pt_r4_r5', label: 'Lên Doanh Trại Biên Ải', x: 335, y: 65, r: 48, toScene: 'region5', spawnX: 225, spawnY: 1215, reqRegion: 'region5', color: '#fb923c' },
@@ -302,7 +302,7 @@ export const MAP_NAV_DATA = {
       [[0, 0], [756, 0], [756, 285], [0, 285]],
     ],
     portals: [
-      { id: 'pt_r4hv_r4', label: 'Xuống Bến Sông Hồng', x: 378, y: 1150, r: 50, toScene: 'region4', spawnX: 455, spawnY: 465, color: '#38bdf8' },
+      { id: 'pt_r4hv_r4', label: 'Xuống Bến Sông Hồng', x: 378, y: 1150, r: 50, toScene: 'region4', spawnX: 515, spawnY: 455, color: '#38bdf8' },
       { id: 'pt_r4hv_bg', label: 'Đường Tắt Sang Bến Đò Bắc Giang', x: 605, y: 745, r: 44, toScene: 'region4_bacgiang', spawnX: 378, spawnY: 1080, color: '#34d399' },
     ],
   },
@@ -355,7 +355,7 @@ export const MAP_NAV_DATA = {
       [[0, 0], [756, 0], [756, 275], [0, 275]],
     ],
     portals: [
-      { id: 'pt_r5ref_r5', label: 'Về Căn Cứ Thiết Giáp Quân', x: 378, y: 1150, r: 50, toScene: 'region5', spawnX: 315, spawnY: 965, color: '#fb923c' },
+      { id: 'pt_r5ref_r5', label: 'Về Căn Cứ Thiết Giáp Quân', x: 378, y: 1150, r: 50, toScene: 'region5', spawnX: 255, spawnY: 995, color: '#fb923c' },
       { id: 'pt_r5ref_sup', label: 'Sang Tuyến Tiếp Tế Lạng Sơn', x: 605, y: 745, r: 44, toScene: 'region5_supply', spawnX: 378, spawnY: 1080, color: '#fbbf24' },
     ],
   },
@@ -431,7 +431,7 @@ export const MAP_NAV_DATA = {
       [[450, 420], [495, 420], [495, 495], [450, 495]],
     ],
     portals: [
-      { id: 'pt_r7_dawn', label: 'Lên Đài Bình Minh Tây Bắc', x: 380, y: 265, r: 44, toScene: 'region7_dawn', spawnX: 378, spawnY: 1120, color: '#fbbf24' },
+      { id: 'pt_r7_dawn', label: 'Lên Đài Bình Minh Tây Bắc', x: 380, y: 325, r: 44, toScene: 'region7_dawn', spawnX: 378, spawnY: 1120, color: '#fbbf24' },
       { id: 'pt_r7_r6', label: 'Xuống Hẻm Núi Đỏ', x: 295, y: 1285, r: 48, toScene: 'region6', spawnX: 375, spawnY: 395, reqRegion: 'region6', color: '#f87171' },
     ],
   },

@@ -1877,7 +1877,7 @@ export class SceneDirector {
         }
       });
     } else {
-      runAssistantCutscene(this, key, cs, at, player, audio);
+      runAssistantCutscene(this, key, cs, at, player, _audio);
     }
   }
 

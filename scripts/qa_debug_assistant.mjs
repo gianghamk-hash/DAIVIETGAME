@@ -1,0 +1,709 @@
+#!/usr/bin/env node
+/**
+ * DAIVIETGAME — QA & Debug Assistant (Trợ Lý Kiểm Thử & Rà Lỗi Tự Động)
+ * Runs 10 comprehensive audit suites across ALL 530 episodes, 21 maps, 87 speakers,
+ * 61 companions, 5 Assistant Directors, Service Worker, UI/Emoji rules, and Live Simulation.
+ *
+ * Usage: node scripts/qa_debug_assistant.mjs
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { DAI_VIET_CAST, DAI_VIET_CAST_BY_NAME } from '../src/data/DaiVietCast.js';
+import { findNPC } from '../src/data/NPCData.js';
+import { AMBIENT_NPCS_BY_SCENE as AMBIENT_NPCS } from '../src/data/AmbientNpcData.js';
+import { COMPANION_LORE_PART1 } from '../src/data/stories/CompanionLorePart1.js';
+import { COMPANION_LORE_PART2 } from '../src/data/stories/CompanionLorePart2.js';
+import { COMPANION_LORE_PART3 } from '../src/data/stories/CompanionLorePart3.js';
+import { BattleEngine } from '../src/engine/BattleEngine.js';
+import { ALL_EPISODES } from '../src/data/storyAdapter.js';
+import { COMPANIONS } from '../src/data/CompanionsData.js';
+import { DAI_VIET_CAST_BY_ID } from '../src/data/DaiVietCast.js';
+import {
+  REGION_UNLOCK_CHAPTER,
+  STORY_RECRUITS_10,
+  HERO_GACHA_RARITIES,
+  GEAR_GACHA_RARITIES,
+} from '../src/data/sideActivities.js';
+import { SCENES, SceneDirector } from '../src/engine/SceneDirector.js';
+import {
+  buildAutoEpisodeStage,
+  resolveEpisodeSceneId,
+  resolveHeroAppearance,
+  ALL_CHIBI_KEYS,
+} from '../src/engine/EpisodeMapDirector.js';
+import { MAP_NAV_DATA, isWalkablePoint, findPath } from '../src/engine/MapNavigation.js';
+import { SCENE_FACILITIES } from '../src/engine/OverworldEngine.js';
+import { resolveStoryPartyForEpisode } from '../src/engine/directors/StorySquadDirector.js';
+
+const ROOT = process.cwd();
+const errors = [];
+const warnings = [];
+const stats = {};
+
+function fail(suite, msg) {
+  errors.push(`[${suite}] ${msg}`);
+}
+function warn(suite, msg) {
+  warnings.push(`[${suite}] ${msg}`);
+}
+
+const SUB_TO_PARENT = {
+  forge: 'inn', arena: 'inn', bamboo: 'inn', east_pass: 'inn', filmset: 'inn',
+  region2_hall: 'region2', region2_mountain: 'region2',
+  region3_vault: 'region3', region3_dock: 'region3',
+  region4_haivan: 'region4', region4_bacgiang: 'region4',
+  region5_refuge: 'region5', region5_supply: 'region5',
+  region6_command: 'region6',
+  region7_dawn: 'region7',
+};
+
+// =========================================================================
+// SUITE 1: Gacha, Story Recruits & No Silver Gear Shop
+// =========================================================================
+{
+  const mainSrc = fs.readFileSync(path.join(ROOT, 'src/main.js'), 'utf-8');
+  if (/Mua Trang Bị|buyGearItem|shopGear/i.test(mainSrc)) {
+    fail('GACHA_SHOP', 'Found leftover Silver Gear Shop reference in src/main.js');
+  }
+  if (!Array.isArray(STORY_RECRUITS_10) || STORY_RECRUITS_10.length !== 10) {
+    fail('GACHA_SHOP', `STORY_RECRUITS_10 should have 10 heroes, got ${STORY_RECRUITS_10?.length}`);
+  }
+  const heroRateSum = Object.values(HERO_GACHA_RARITIES || {}).reduce((s, r) => s + Number(r.rate || 0), 0);
+  const gearRateSum = Object.values(GEAR_GACHA_RARITIES || {}).reduce((s, r) => s + Number(r.rate || 0), 0);
+  if (Math.abs(heroRateSum - 100) > 0.5 && Math.abs(heroRateSum - 1) > 0.01) {
+    fail('GACHA_SHOP', `Hero gacha rates sum to ${heroRateSum} (expected 100 or 1.0)`);
+  }
+  if (Math.abs(gearRateSum - 100) > 0.5 && Math.abs(gearRateSum - 1) > 0.01) {
+    fail('GACHA_SHOP', `Gear gacha rates sum to ${gearRateSum} (expected 100 or 1.0)`);
+  }
+  stats.storyRecruits = STORY_RECRUITS_10?.length || 0;
+}
+
+// =========================================================================
+// SUITE 2: Zero Pictorial Emojis in Game UI
+// =========================================================================
+{
+  const EMOJI_RE = /\p{Extended_Pictographic}/gu;
+  const uiFiles = [
+    'index.html',
+    'src/main.js',
+    'src/engine/OverworldEngine.js',
+    'src/engine/SceneDirector.js',
+    'src/engine/EpisodeMapDirector.js',
+    'src/engine/MapNavigation.js',
+    'src/engine/directors/AmbushBattleDirector.js',
+    'src/engine/directors/InvestigationDirector.js',
+    'src/engine/directors/StoryBeatsDirector.js',
+    'src/engine/directors/StorySquadDirector.js',
+    'src/engine/directors/WarfrontCouncilDirector.js',
+  ];
+  let emojiHits = 0;
+  for (const rel of uiFiles) {
+    const content = fs.readFileSync(path.join(ROOT, rel), 'utf-8');
+    const lines = content.split('\n');
+    lines.forEach((line, idx) => {
+      // Ignore JS/HTML comments
+      const trimmed = line.trim();
+      if (trimmed.startsWith('//') || trimmed.startsWith('*') || trimmed.startsWith('/*')) return;
+      const matches = line.match(EMOJI_RE);
+      if (matches) {
+        // Ignore pure geometric symbols like ▪ ▸ ★ ☆ ⚔ (check actual pictorial emoji)
+        const real = matches.filter((m) => m.codePointAt(0) > 0x1F000);
+        if (real.length) {
+          emojiHits += real.length;
+          fail('NO_EMOJI', `${rel}:${idx + 1} contains pictorial emoji: ${real.join(' ')}`);
+        }
+      }
+    });
+  }
+  stats.emojiHits = emojiHits;
+}
+
+// =========================================================================
+// SUITE 3: Functional NPC Uniqueness, Walkability & Portal Connectivity
+// =========================================================================
+{
+  const npcRegions = new Map();
+  let unwalkableNpcs = 0;
+  let unwalkablePortals = 0;
+
+  for (const [sceneId, facs] of Object.entries(SCENE_FACILITIES)) {
+    if (sceneId === 'world' || sceneId === 'dynamic' || sceneId === 'free_roam') continue;
+    const sc = SCENES[sceneId];
+    if (!sc) {
+      fail('MAPS_NPCS', `SCENE_FACILITIES has unknown scene '${sceneId}'`);
+      continue;
+    }
+    const parentRegion = SUB_TO_PARENT[sceneId] || sceneId;
+    for (const f of facs) {
+      if (f.id?.startsWith('npc_')) {
+        if (!npcRegions.has(f.id)) npcRegions.set(f.id, new Set());
+        npcRegions.get(f.id).add(parentRegion);
+      }
+      // Check walkability
+      const ok = isWalkablePoint(sceneId, f.x, f.y, 8, sc.bounds);
+      if (ok === false) {
+        unwalkableNpcs++;
+        fail('MAPS_NPCS', `Facility/NPC '${f.id}' (${f.name}) on '${sceneId}' at (${f.x},${f.y}) is NOT walkable!`);
+      }
+      if (f.sprite && !fs.existsSync(path.join(ROOT, `assets/images/chibi/${f.sprite}.webp`))) {
+        fail('MAPS_NPCS', `Facility NPC '${f.id}' missing chibi sprite: ${f.sprite}.webp`);
+      }
+    }
+  }
+
+  for (const [npcId, regSet] of npcRegions.entries()) {
+    if (regSet.size > 1) {
+      fail('MAPS_NPCS', `Functional NPC '${npcId}' appears in multiple regions: ${[...regSet].join(', ')}`);
+    }
+  }
+
+  // Check all portals & spawn points in MAP_NAV_DATA
+  const playableScenes = Object.keys(SCENES).filter((k) => !['world', 'dynamic', 'free_roam', 'filmset'].includes(k));
+  for (const sid of playableScenes) {
+    const nav = MAP_NAV_DATA[sid];
+    if (!nav) {
+      fail('PORTALS', `Scene '${sid}' missing from MAP_NAV_DATA`);
+      continue;
+    }
+    if (!nav.portals || nav.portals.length === 0) {
+      fail('PORTALS', `Scene '${sid}' has 0 portals (dead-end map!)`);
+    }
+    for (const pt of nav.portals || []) {
+      const srcOk = isWalkablePoint(sid, pt.x, pt.y, 6, SCENES[sid]?.bounds);
+      if (srcOk === false) {
+        unwalkablePortals++;
+        fail('PORTALS', `Portal '${pt.id}' on '${sid}' at (${pt.x},${pt.y}) is NOT walkable!`);
+      }
+      const dstScene = SCENES[pt.toScene];
+      if (!dstScene) {
+        fail('PORTALS', `Portal '${pt.id}' targets unknown scene '${pt.toScene}'`);
+        continue;
+      }
+      const dstOk = isWalkablePoint(pt.toScene, pt.spawnX, pt.spawnY, 8, dstScene.bounds);
+      if (dstOk === false) {
+        unwalkablePortals++;
+        fail('PORTALS', `Portal '${pt.id}' spawn on '${pt.toScene}' at (${pt.spawnX},${pt.spawnY}) is NOT walkable!`);
+      }
+    }
+  }
+  stats.unwalkableNpcs = unwalkableNpcs;
+  stats.unwalkablePortals = unwalkablePortals;
+}
+
+// =========================================================================
+// SUITE 4: Service Worker & Map Assets Integrity
+// =========================================================================
+{
+  const swSrc = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf-8');
+  const coreMatches = [...swSrc.matchAll(/'(\.\/[^']+)'/g)].map((m) => m[1]);
+  let swMissing = 0;
+  for (const rel of coreMatches) {
+    if (rel === './') continue;
+    const clean = rel.replace(/^\.\//, '');
+    if (!fs.existsSync(path.join(ROOT, clean))) {
+      swMissing++;
+      fail('SW_CACHE', `sw.js lists non-existent file: ${clean}`);
+    }
+  }
+
+  // Check all OverworldEngine._mapUrls exist on disk
+  const owSrc = fs.readFileSync(path.join(ROOT, 'src/engine/OverworldEngine.js'), 'utf-8');
+  const mapUrls = [...owSrc.matchAll(/'(\.\/assets\/images\/maps\/[^']+)'/g)].map((m) => m[1]);
+  for (const rel of mapUrls) {
+    const clean = rel.replace(/^\.\//, '');
+    if (!fs.existsSync(path.join(ROOT, clean))) {
+      fail('MAP_ASSETS', `Missing map image referenced in OverworldEngine.js: ${clean}`);
+    }
+  }
+  stats.swMissing = swMissing;
+  stats.mapAssetCount = mapUrls.length;
+}
+
+// =========================================================================
+// SUITE 5: Companion Backstory Gender Consistency
+// =========================================================================
+{
+  const loreFiles = [
+    'src/data/stories/CompanionLorePart1.js',
+    'src/data/stories/CompanionLorePart2.js',
+    'src/data/stories/CompanionLorePart3.js',
+  ];
+  const femaleKeywords = /yên vũ thiên cơ|mai tước|kha vân|thanh lan|thanh tâm|a lụa|nguyệt ảnh|kim cang thánh mẫu|thiên hương thánh nữ|tố tâm|liên sư/i;
+  let loreGenderIssues = 0;
+  for (const rel of loreFiles) {
+    const p = path.join(ROOT, rel);
+    if (!fs.existsSync(p)) continue;
+    const txt = fs.readFileSync(p, 'utf-8');
+    // Check Yên Vũ Thiên Cơ specifically for "ông ấy" / "ông ta"
+    const yvMatch = txt.match(/companion_45[\s\S]{0,1800}/);
+    if (yvMatch && /\b(ông ấy|ông ta|lão ông)\b/i.test(yvMatch[0])) {
+      loreGenderIssues++;
+      fail('LORE_GENDER', `${rel}: Yên Vũ Thiên Cơ (companion_45) still contains male pronoun!`);
+    }
+  }
+  stats.loreGenderIssues = loreGenderIssues;
+}
+
+// =========================================================================
+// SUITE 6, 7, 8, 9: Exhaustive 530-Episode Audit (Map, Chibi, Cutscenes, Squads, Sect)
+// =========================================================================
+{
+  // Collect all handled cutscene keys from SceneDirector.js + AmbushBattleDirector.js
+  const sdSrc = fs.readFileSync(path.join(ROOT, 'src/engine/SceneDirector.js'), 'utf-8');
+  const abdSrc = fs.readFileSync(path.join(ROOT, 'src/engine/directors/AmbushBattleDirector.js'), 'utf-8');
+  const handledCutscenes = new Set([
+    ...[...sdSrc.matchAll(/key\s*===\s*'([^']+)'/g)].map((m) => m[1]),
+    ...[...abdSrc.matchAll(/key\s*===\s*'([^']+)'/g)].map((m) => m[1]),
+  ]);
+
+  const compIdSet = new Set(COMPANIONS.map((c) => c.id));
+  const mockSave6 = {
+    ownedCompanions: ['companion_01', 'companion_02', 'companion_03', 'companion_04', 'companion_05', 'companion_06'],
+    battleSquad: ['companion_01', 'companion_02', 'companion_03', 'companion_04', 'companion_05', 'companion_06'],
+  };
+  const mockSave0 = { ownedCompanions: [], battleSquad: [] };
+
+  let unhandledCutscenes = 0;
+  let badActors = 0;
+  let softlocks = 0;
+  let squadErrors = 0;
+
+  for (const ep of ALL_EPISODES) {
+    const sid = resolveEpisodeSceneId(ep);
+    const parent = SUB_TO_PARENT[sid] || sid;
+    const reqCh = REGION_UNLOCK_CHAPTER[parent] || 1;
+    if (ep.chapter < reqCh) {
+      softlocks++;
+      fail('EP_MAP', `Softlock on ${ep.id} (Ch.${ep.chapter}) -> ${sid} (requires Ch.${reqCh})`);
+    }
+    if (!SCENES[sid]) {
+      fail('EP_MAP', `Unknown sceneId '${sid}' on ${ep.id}`);
+      continue;
+    }
+
+    const st = buildAutoEpisodeStage(ep, SCENES);
+    const sc = SCENES[st.sceneId];
+    if (!sc) {
+      fail('EP_STAGE', `Stage for ${ep.id} references unknown scene '${st.sceneId}'`);
+      continue;
+    }
+
+    // Check cutscenes
+    for (const csKey of [st.triggerZone?.cutscene, st.autoCutscene].filter(Boolean)) {
+      if (!handledCutscenes.has(csKey)) {
+        unhandledCutscenes++;
+        fail('CUTSCENE', `Unhandled cutscene key '${csKey}' on ${ep.id}`);
+      }
+    }
+
+    // Check every cast member's sprite & walkability
+    for (const a of st.cast || []) {
+      if (!fs.existsSync(path.join(ROOT, `assets/images/chibi/${a.sprite}.webp`))) {
+        badActors++;
+        fail('CHIBI', `Missing chibi '${a.sprite}.webp' for '${a.name}' on ${ep.id}`);
+      }
+      if (/mai tước/i.test(a.name) && a.sprite !== 'companion_08') {
+        badActors++;
+        fail('CHIBI', `Mai Tước wrong sprite '${a.sprite}' on ${ep.id}`);
+      }
+      if (st.sceneId !== 'filmset' && isWalkablePoint(st.sceneId, a.x, a.y, 6, sc.bounds) === false) {
+        warn('STAGE_WALK', `Actor '${a.name}' on ${ep.id} (${st.sceneId}) at (${a.x},${a.y}) slightly outside polygon (auto-snapped by SceneDirector)`);
+      }
+    }
+
+    // Check StorySquadDirector with both empty & full squads
+    for (const sv of [mockSave0, mockSave6]) {
+      const party = resolveStoryPartyForEpisode(ep, sv, COMPANIONS);
+      if (party.totalUnits > 6) {
+        squadErrors++;
+        fail('SQUAD', `${ep.id} exceeded max 6 units: ${party.totalUnits}`);
+      }
+      for (const mid of party.mandatoryIds) {
+        if (!compIdSet.has(mid)) {
+          squadErrors++;
+          fail('SQUAD', `${ep.id} mandatory ally '${mid}' not in COMPANIONS`);
+        }
+      }
+    }
+  }
+
+  // Check D05H06 specifically
+  const ep56 = ALL_EPISODES.find((e) => e.id === 'D05H06');
+  const st56 = buildAutoEpisodeStage(ep56, SCENES);
+  if (st56.sceneId !== 'region3_vault') fail('D05H06', `Wrong scene: ${st56.sceneId}`);
+  if (!st56.cast.some((a) => a.knocked)) fail('D05H06', 'Missing fallen Lục Thư (knocked: true)');
+  if (!st56.cast.some((a) => a.sprite === 'companion_08')) fail('D05H06', 'Missing Mai Tước (companion_08)');
+  if (st56.cast.filter((a) => a.isEnemy && a.alpha === 0 && a.spawnFrom).length < 3) fail('D05H06', 'Missing 3 hidden Vạn Lợi raid guards');
+  if (st56.triggerZone?.cutscene !== 'assistant_guard_raid') fail('D05H06', 'Missing assistant_guard_raid cutscene');
+
+  const p56 = resolveStoryPartyForEpisode(ep56, mockSave6, COMPANIONS);
+  if (p56.includeKv !== false) fail('D05H06', 'Kha Vân should be excluded in D05H06');
+  if (!p56.mandatoryIds.includes('companion_08')) fail('D05H06', 'Mai Tước should be mandatory in D05H06');
+
+  // Check Hero Appearance never forces ThieuLam when hasChosenSect === false
+  for (let ch = 1; ch <= 15; ch++) {
+    const app = resolveHeroAppearance({ chapter: ch, epId: `D${String(ch).padStart(2, '0')}H05`, sect: 'ThieuLam', hasChosenSect: false });
+    if (app.stage === 'ThieuLam') {
+      fail('SECT_COSTUME', `Ch.${ch} forced ThieuLam costume even though hasChosenSect === false!`);
+    }
+  }
+
+  stats.totalEpisodes = ALL_EPISODES.length;
+  stats.softlocks = softlocks;
+  stats.unhandledCutscenes = unhandledCutscenes;
+  stats.badActors = badActors;
+  stats.squadErrors = squadErrors;
+}
+
+// =========================================================================
+// SUITE 10: Live Execution of ALL 7 Assistant Cutscenes in SceneDirector
+// =========================================================================
+{
+  const director = new SceneDirector();
+  const ep56 = ALL_EPISODES.find((e) => e.id === 'D05H06');
+  const dummyPlayer = { x: 378, y: 955, z: 0, alpha: 1, knocked: false, alert: null, target: null };
+  director.setupEpisode(ep56, dummyPlayer, { reposition: true });
+
+  const allAssistantKeys = [
+    'assistant_guard_raid',
+    'assistant_night_ambush',
+    'assistant_martial_duel',
+    'assistant_war_front',
+    'assistant_rescue_breach',
+    'assistant_ritual_disrupt',
+    'assistant_council_briefing',
+  ];
+  for (const key of allAssistantKeys) {
+    let completed = false;
+    director.startCutscene(key, dummyPlayer, null, () => { completed = true; });
+    for (let i = 0; i < 80 && !completed; i++) {
+      director.update(0.05, dummyPlayer, null, () => {});
+    }
+    if (!completed) {
+      fail('LIVE_CUTSCENE', `Cutscene '${key}' did not complete within 4s simulated time!`);
+    }
+  }
+  stats.testedCutscenes = allAssistantKeys.length;
+}
+
+// =========================================================================
+// SUITE 11: Dialogue Portraits & Battle Enemy Sprites (All 530 Episodes)
+// =========================================================================
+{
+  const toRelAsset = (p) => {
+    const s = String(p || '');
+    if (!s) return '';
+    return s.startsWith('./') ? s : `./${s.replace(/^\/+/, '')}`;
+  };
+  const CAST_PORTRAIT_LOWER = new Map();
+  for (const c of DAI_VIET_CAST) {
+    if (c?.name && c?.portrait) CAST_PORTRAIT_LOWER.set(c.name.trim().normalize('NFC').toLowerCase(), c.portrait);
+  }
+  const AMBIENT_PORTRAIT_LOWER = new Map();
+  for (const a of Object.values(AMBIENT_NPCS || {}).flat()) {
+    if (a?.name && a?.portrait) AMBIENT_PORTRAIT_LOWER.set(a.name.trim().normalize('NFC').toLowerCase(), a.portrait);
+  }
+
+  function resolvePortraitForQA(speaker) {
+    const raw = String(speaker || '').trim().normalize('NFC');
+    const s = raw.toLowerCase();
+    if (!raw || ['người kể', 'trước đó', 'hậu truyện', 'ký ức', 'hệ thống', 'dẫn chuyện'].includes(s)) {
+      return { path: './assets/images/portraits/narrator.webp', isNarrator: true };
+    }
+    if (raw === 'Bạn' || s.includes('trần phong')) {
+      return { path: toRelAsset(resolveHeroAppearance({ chapter: 1, epId: 'D01H01', hasChosenSect: false }).portraitUrl), isNarrator: false };
+    }
+    if (DAI_VIET_CAST_BY_NAME[raw]?.portrait) return { path: toRelAsset(DAI_VIET_CAST_BY_NAME[raw].portrait), isNarrator: false };
+    if (CAST_PORTRAIT_LOWER.has(s)) return { path: toRelAsset(CAST_PORTRAIT_LOWER.get(s)), isNarrator: false };
+    const baseRaw = raw.split(/\s*[·(—-]\s*/)[0].trim();
+    const baseLow = baseRaw.toLowerCase();
+    if (baseRaw && baseRaw !== raw) {
+      if (DAI_VIET_CAST_BY_NAME[baseRaw]?.portrait) return { path: toRelAsset(DAI_VIET_CAST_BY_NAME[baseRaw].portrait), isNarrator: false };
+      if (CAST_PORTRAIT_LOWER.has(baseLow)) return { path: toRelAsset(CAST_PORTRAIT_LOWER.get(baseLow)), isNarrator: false };
+    }
+    const comp = COMPANIONS.find(
+      (c) =>
+        c.name === raw ||
+        c.legacyName === raw ||
+        c.legacyName?.startsWith(raw + ' ') ||
+        (raw.length >= 3 && c.name.startsWith(raw + ' ')) ||
+        (baseRaw.length >= 3 && (c.name === baseRaw || c.name.startsWith(baseRaw + ' ')))
+    );
+    if (comp?.portrait) return { path: toRelAsset(comp.portrait), isNarrator: false };
+    const npc = findNPC(raw) || (baseRaw !== raw ? findNPC(baseRaw) : null);
+    if (npc?.portrait) return { path: toRelAsset(npc.portrait), isNarrator: false };
+    if (AMBIENT_PORTRAIT_LOWER.has(s)) return { path: toRelAsset(AMBIENT_PORTRAIT_LOWER.get(s)), isNarrator: false };
+
+    const kwRules = [
+      ['liên sư', './assets/images/npcs/lien_su.webp'],
+      ['vân khách', './assets/images/npcs/van_khach.webp'],
+      ['trịnh nghiêm', './assets/images/npcs/trinh_nghiem.webp'],
+      ['bạch sơn', './assets/images/npcs/bach_son.webp'],
+      ['đỗ mậu', './assets/images/npcs/do_mau.webp'],
+      ['thiết diện', './assets/images/npcs/thiet_dien_quy.webp'],
+      ['nguyệt linh', './assets/images/npcs/nguyet_linh.webp'],
+      ['cẩm tú', './assets/images/npcs/cam_tu.webp'],
+      ['độc lễ', './assets/images/npcs/doc_le.webp'],
+      ['kha vân', './assets/images/portraits/kha_van.webp'],
+      ['quán chủ', './assets/images/portraits/quan_chu.webp'],
+      ['bé na', './assets/images/portraits/be_na.webp'],
+      ['huyền cơ', './assets/images/portraits/huyen_co_tu.webp'],
+      ['hà lập', './assets/images/portraits/ha_lap.webp'],
+      ['cao lệ', './assets/images/enemies/boss_marshal.webp'],
+      ['thợ bảy', './assets/images/portraits/tho_bay.webp'],
+      ['bàu rách', './assets/images/portraits/bau_rach.webp'],
+      ['vũ bình', './assets/images/portraits/vu_binh.webp'],
+      ['chú tễu', './assets/images/portraits/chu_teu.webp'],
+      ['bà tư', './assets/images/portraits/ba_tu.webp'],
+      ['đạo tĩnh', './assets/images/portraits/dao_tinh.webp'],
+      ['sơn quân', './assets/images/portraits/son_quan.webp'],
+      ['bóng áo đỏ', './assets/images/enemies/faction_huyet_sat.webp'],
+      ['huyết sát', './assets/images/enemies/faction_huyet_sat.webp'],
+      ['giáo đồ', './assets/images/enemies/faction_huyet_sat.webp'],
+      ['hắc ảnh', './assets/images/enemies/faction_hac_anh.webp'],
+      ['sát thủ', './assets/images/enemies/faction_hac_anh.webp'],
+      ['sơn tặc', './assets/images/enemies/faction_son_tac.webp'],
+      ['thảo khấu', './assets/images/enemies/faction_son_tac.webp'],
+      ['cướp', './assets/images/enemies/faction_son_tac.webp'],
+      ['bắc triều', './assets/images/enemies/faction_bac_trieu.webp'],
+      ['kỵ binh', './assets/images/enemies/faction_bac_trieu.webp'],
+      ['tướng giặc', './assets/images/enemies/faction_bac_trieu.webp'],
+      ['vạn lợi', './assets/images/enemies/faction_van_loi.webp'],
+      ['tuần đinh', './assets/images/enemies/faction_van_loi.webp'],
+      ['hộ vệ', './assets/images/enemies/faction_van_loi.webp'],
+      ['thiết kỵ', './assets/images/enemies/faction_van_loi.webp'],
+      ['thiết giáp', './assets/images/enemies/faction_van_loi.webp'],
+      ['ngũ viện', './assets/images/enemies/faction_ngu_vien.webp'],
+      ['đệ tử', './assets/images/enemies/faction_ngu_vien.webp'],
+      ['thợ may', './assets/images/npcs/tho_giay.webp'],
+      ['thợ giấy', './assets/images/npcs/tho_giay.webp'],
+      ['lái đò', './assets/images/npcs/nguoi_lai_do.webp'],
+      ['lão ngư', './assets/images/npcs/nguoi_lai_do.webp'],
+      ['tiêu sư', './assets/images/npcs/nguoi_danh_xe.webp'],
+      ['phu xe', './assets/images/npcs/nguoi_danh_xe.webp'],
+      ['đánh xe', './assets/images/npcs/nguoi_danh_xe.webp'],
+      ['tướng quân', './assets/images/enemies/boss_marshal.webp'],
+      ['trưởng xóm', './assets/images/npcs/truong_xom.webp'],
+      ['dân làng', './assets/images/npcs/truong_xom.webp'],
+      ['thư lại', './assets/images/npcs/thu_lai.webp'],
+      ['đội trưởng', './assets/images/npcs/doi_truong.webp'],
+      ['bà cụ', './assets/images/npcs/ba_cu_giu_kho.webp'],
+      ['cha tiểu muội', './assets/images/npcs/cha_tieu_muoi.webp'],
+      ['tay sai', './assets/images/npcs/tay_sai.webp'],
+      ['cô gái', './assets/images/npcs/co_gai.webp'],
+      ['sư muội', './assets/images/npcs/co_gai.webp'],
+      ['cô hàng', './assets/images/npcs/co_gai.webp'],
+      ['người phu', './assets/images/npcs/nguoi_phu.webp'],
+      ['tiểu nhị', './assets/images/npcs/nguoi_phu.webp'],
+      ['tiểu đồng', './assets/images/npcs/nguoi_phu.webp'],
+      ['thợ phụ', './assets/images/npcs/nguoi_phu.webp'],
+    ];
+    for (const [kw, p] of kwRules) {
+      if (s.includes(kw)) return { path: p, isNarrator: false };
+    }
+    return { path: './assets/images/portraits/narrator.webp', isNarrator: false, fallbackNarrator: true };
+  }
+
+  const speakers = new Set();
+  const enemySprites = new Set();
+  for (const ep of ALL_EPISODES) {
+    for (const arr of [ep.lines, ep.aftermath, ep.dialogue, ep.postDialogue, ep.introDialogue]) {
+      if (!Array.isArray(arr)) continue;
+      for (const line of arr) {
+        const spk = Array.isArray(line) ? line[0] : line?.speaker; if (spk) speakers.add(String(spk).trim());
+      }
+    }
+    for (const e of ep.battlePack?.enemies || []) {
+      if (e?.sprite) enemySprites.add(e.sprite);
+    }
+  }
+
+  let missingPortraits = 0;
+  let fallbackSpeakers = 0;
+  for (const spk of speakers) {
+    const res = resolvePortraitForQA(spk);
+    const full = path.join(ROOT, res.path.replace(/^\.\//, ''));
+    if (!fs.existsSync(full)) {
+      missingPortraits++;
+      fail('PORTRAITS', `Speaker '${spk}' resolved to missing file: ${res.path}`);
+    }
+    if (res.fallbackNarrator) {
+      fallbackSpeakers++;
+      warn('PORTRAITS', `Named speaker '${spk}' fell back to narrator.webp`);
+    }
+  }
+
+  // Verify Boss 1 Hà Lập chibi & portrait match
+  for (const reqFile of ['assets/images/chibi/ha_lap.webp', 'assets/images/portraits/ha_lap.webp', 'assets/images/chibi/companion_08.webp']) {
+    if (!fs.existsSync(path.join(ROOT, reqFile))) {
+      fail('PORTRAITS', `Required core asset missing: ${reqFile}`);
+    }
+  }
+
+  // Verify enemy chibi sprites exist
+  for (const es of enemySprites) {
+    if (!fs.existsSync(path.join(ROOT, `assets/images/chibi/${es}.webp`))) {
+      warn('ENEMY_SPRITES', `Enemy sprite '${es}' has no chibi/${es}.webp`);
+    }
+  }
+
+  stats.uniqueSpeakers = speakers.size;
+  stats.missingPortraits = missingPortraits;
+  stats.fallbackSpeakers = fallbackSpeakers;
+  stats.uniqueEnemySprites = enemySprites.size;
+}
+
+// =========================================================================
+// SUITE 12: Live BattleEngine Combat Simulation (4 Key Story Battles)
+// =========================================================================
+{
+  const makeMockCtx = () => ({
+    save() {}, restore() {}, translate() {}, scale() {}, rotate() {},
+    clearRect() {}, fillRect() {}, strokeRect() {}, beginPath() {}, closePath() {},
+    moveTo() {}, lineTo() {}, arc() {}, ellipse() {}, roundRect() {},
+    fill() {}, stroke() {}, clip() {}, drawImage() {}, fillText() {}, strokeText() {},
+    measureText: (t) => ({ width: String(t || '').length * 8 }),
+    createLinearGradient: () => ({ addColorStop() {} }),
+    createRadialGradient: () => ({ addColorStop() {} }),
+    setTransform() {}, resetTransform() {}, setLineDash() {},
+  });
+  if (typeof globalThis.document === 'undefined') {
+    globalThis.document = {
+      createElement: () => ({ width: 756, height: 1344, getContext: makeMockCtx, style: {} }),
+      getElementById: () => null,
+    };
+  }
+  if (typeof globalThis.Image === 'undefined') {
+    globalThis.Image = class { constructor() { this.complete = true; this.naturalWidth = 64; this.naturalHeight = 64; } decode() { return Promise.resolve(); } };
+  }
+  if (typeof globalThis.window === 'undefined') globalThis.window = globalThis;
+  if (typeof globalThis.window.addEventListener !== 'function') globalThis.window.addEventListener = () => {};
+  if (typeof globalThis.window.removeEventListener !== 'function') globalThis.window.removeEventListener = () => {};
+  globalThis.window.innerWidth = 756; globalThis.window.innerHeight = 1344; globalThis.window.devicePixelRatio = 1;
+
+  const mockCanvas = { width: 756, height: 1344, getContext: makeMockCtx, style: {}, getBoundingClientRect: () => ({ left: 0, top: 0, width: 756, height: 1344, right: 756, bottom: 1344 }) };
+  const mockAudio = { playSfx() {}, playHit() {}, playSkill() {}, playVictory() {}, playDefeat() {} };
+  const mockUi = { onHudUpdate() {}, onBattleEnd() {}, onSkillBanner() {} };
+
+  const engine = new BattleEngine(mockCanvas, null, mockAudio, mockUi);
+  const simEpIds = ['D01H01', 'D05H06', 'D12H19', 'D22H16'];
+  let simulatedBattles = 0;
+
+  for (const epId of simEpIds) {
+    const ep = ALL_EPISODES.find((e) => e.id === epId);
+    if (!ep?.battlePack) continue;
+    const mockSave = {
+      level: Math.min(30, Math.max(1, (ep.chapter || 1) * 2)),
+      skills: { sect: 'ThieuLam', hasChosenSect: ep.chapter >= 3 },
+      ownedCompanions: ['companion_01', 'companion_03', 'companion_04', 'companion_07', 'companion_08', 'companion_45'],
+      battleSquad: ['companion_01', 'companion_03', 'companion_04', 'companion_07'],
+    };
+    const party = resolveStoryPartyForEpisode(ep, mockSave, COMPANIONS);
+    try {
+      engine.start(ep.battlePack, mockSave.level, null, ep.id, () => {}, {
+        members: (party.effectiveCompanionIds || []).map((id) => COMPANIONS.find((c) => c.id === id)).filter(Boolean),
+        includeKv: party.includeKv,
+        heroAppearance: resolveHeroAppearance({ chapter: ep.chapter, epId: ep.id, sect: mockSave.skills.sect, hasChosenSect: mockSave.skills.hasChosenSect }),
+      });
+      const homeUnits = engine.combat?.units?.filter((u) => u.team === 'home') || [];
+      const enemyUnits = engine.combat?.units?.filter((u) => u.team === 'enemy') || [];
+      if (homeUnits.length === 0) fail('LIVE_BATTLE', `${epId}: 0 home units spawned!`);
+      if (homeUnits.length > 6) fail('LIVE_BATTLE', `${epId}: ${homeUnits.length} home units (> 6 cap)!`);
+      if (enemyUnits.length === 0) fail('LIVE_BATTLE', `${epId}: 0 enemy units spawned!`);
+      if (epId === 'D05H06') {
+        const hasKv = homeUnits.some((u) => u.id === 'kha_van' || /kha vân/i.test(u.name || ''));
+        const hasMaiTuoc = homeUnits.some((u) => u.id === 'companion_08' || /mai tước/i.test(u.name || ''));
+        if (hasKv) fail('LIVE_BATTLE', 'D05H06 spawned Kha Vân despite includeKv === false!');
+        if (!hasMaiTuoc) fail('LIVE_BATTLE', 'D05H06 did NOT spawn Mai Tước (companion_08)!');
+      }
+      for (let tick = 0; tick < 40; tick++) {
+        engine.update(0.05);
+      }
+      simulatedBattles++;
+    } catch (err) {
+      fail('LIVE_BATTLE', `${epId} crashed during live BattleEngine sim: ${err?.message || err}`);
+    }
+  }
+  stats.simulatedBattles = simulatedBattles;
+}
+
+// =========================================================================
+// SUITE 13: Complete 61-Companion Lore & Backstory Deep Audit
+// =========================================================================
+{
+  const ALL_LORE = { ...COMPANION_LORE_PART1, ...COMPANION_LORE_PART2, ...COMPANION_LORE_PART3 };
+  let loreCovered = 0;
+  let loreShort = 0;
+  for (const c of COMPANIONS) {
+    const entry = ALL_LORE[c.id];
+    if (!entry || !Array.isArray(entry.chapters) || entry.chapters.length < 3) {
+      fail('COMPANION_LORE', `Companion '${c.id}' (${c.name}) missing full 3-chapter lore!`);
+      continue;
+    }
+    loreCovered++;
+    for (let i = 0; i < 3; i++) {
+      const ch = entry.chapters[i];
+      if (!ch?.title || !ch?.text || ch.text.trim().length < 80) {
+        loreShort++;
+        fail('COMPANION_LORE', `Companion '${c.id}' (${c.name}) chapter ${i + 1} is too short or empty!`);
+      }
+    }
+  }
+  // Explicitly verify Yên Vũ Thiên Cơ (companion_45) never uses "ông" for herself
+  const yvtc = ALL_LORE['companion_45'];
+  const yvtcText = (yvtc?.chapters || []).map((c) => c.text).join('\n');
+  if (/\bông ấy\b|\blão ông\b|\bông ta\b/i.test(yvtcText)) {
+    fail('COMPANION_LORE', 'Yên Vũ Thiên Cơ (companion_45) still contains masculine pronoun reference!');
+  }
+  stats.loreCovered = loreCovered;
+  stats.loreShort = loreShort;
+}
+
+// =========================================================================
+// SUITE 14: Multi-State src/main.js Boot & UI Smoke Test (3 Save States)
+// =========================================================================
+{
+  const modes = ['fresh_ch1', 'ch5_no_sect', 'ch28_endgame'];
+  let bootPassed = 0;
+  for (const mode of modes) {
+    try {
+      const out = execFileSync(process.execPath, [path.join(ROOT, 'scripts/qa_boot_probe.mjs'), mode], {
+        cwd: ROOT,
+        encoding: 'utf-8',
+        timeout: 12000,
+      }).trim();
+      const lastLine = out.split('\n').pop();
+      const parsed = JSON.parse(lastLine);
+      if (parsed.uncaughtCount > 0) {
+        fail('MAIN_BOOT', `Mode '${mode}' had uncaught errors: ${parsed.uncaught.join('; ')}`);
+      } else {
+        bootPassed++;
+      }
+      if (mode === 'ch5_no_sect' && !parsed.sectDrawerOpen) {
+        warn('MAIN_BOOT', `Mode 'ch5_no_sect': sect drawer did not auto-open (sectBtnText='${parsed.sectBtnText}')`);
+      }
+    } catch (err) {
+      fail('MAIN_BOOT', `Mode '${mode}' failed to boot: ${err?.stderr || err?.message || err}`);
+    }
+  }
+  stats.bootModesPassed = bootPassed;
+}
+
+// =========================================================================
+// REPORT
+// =========================================================================
+console.log('=== DAIVIETGAME QA & DEBUG ASSISTANT REPORT (14 SUITES) ===');
+console.log(JSON.stringify({ stats, errorCount: errors.length, warningCount: warnings.length }, null, 2));
+if (warnings.length) {
+  console.log('\n--- WARNINGS ---');
+  warnings.forEach((w) => console.log('  WARN:', w));
+}
+if (errors.length) {
+  console.log('\n--- ERRORS ---');
+  errors.forEach((e) => console.error('  FAIL:', e));
+  process.exit(1);
+} else {
+  console.log('\nALL 14 QA SUITES PASSED WITH 0 ERRORS!');
+}
