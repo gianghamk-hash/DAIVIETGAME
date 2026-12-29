@@ -19,6 +19,7 @@ import { BattleEngine } from '../src/engine/BattleEngine.js';
 import { runUiLayoutAndJitterAudit } from './qa_ui_layout_auditor.mjs';
 import { runBalanceAndEconomyAudit } from './qa_balance_auditor.mjs';
 import { runNarrativeContinuityAudit } from './qa_narrative_auditor.mjs';
+import { CHAPTER_DIRECTORS, TRILOGY_CHIEF_DIRECTORS, runStudioDirectingPipeline } from '../src/engine/directors/StudioHierarchyDirector.js';
 import { COMPANION_GIFTS, buildFollowerGreeting, giftCompanion, getCompanionMemoryOverview, buildCampfireDialogue, getSceneCampfire } from '../src/engine/directors/CompanionSoulDirector.js';
 import { ALL_EPISODES } from '../src/data/storyAdapter.js';
 import { COMPANIONS } from '../src/data/CompanionsData.js';
@@ -814,9 +815,74 @@ const SUB_TO_PARENT = {
 }
 
 // =========================================================================
+// SUITE 20: Giám Đốc Kiểm Duyệt — 4-Tier Studio Directing Governance Gate
+// (530 Episode Assistants -> 29 Chapter Directors -> 10 Trilogy Chiefs -> QA)
+// =========================================================================
+{
+  const eadSet = new Set();
+  const cdSet = new Set();
+  const tcdSet = new Set();
+  let totalChiefCorrections = 0;
+  let unapprovedCount = 0;
+  let prevCtx = null;
+
+  for (const ep of ALL_EPISODES) {
+    let stage = null;
+    if (ep.chapter >= 2) {
+      stage = buildAutoEpisodeStage(ep, SCENES, prevCtx);
+    } else {
+      const sid = ep.scene || 'inn';
+      const sc = SCENES[sid] || SCENES.inn;
+      stage = {
+        sceneId: sid,
+        lighting: ep.isNight ? 'night' : 'day',
+        playerStart: { x: Math.round((sc.bounds.minX + sc.bounds.maxX) * 0.5), y: Math.round(sc.bounds.maxY - 60) },
+        cast: [{ id: 'ch1_lead', name: ep.title || 'Hồi 1', x: Math.round((sc.bounds.minX + sc.bounds.maxX) * 0.5), y: Math.round(sc.bounds.minY + 120) }],
+        props: [],
+      };
+      runStudioDirectingPipeline(stage, ep, sc, (s, x, y) => ({ x: Math.round(x), y: Math.round(y) }), prevCtx);
+    }
+
+    const dm = stage?.directorMeta;
+    if (!dm?.episodeAssistant?.id || !dm?.chapterDirector?.id || !dm?.chiefDirector?.id) {
+      unapprovedCount++;
+      fail('STUDIO_GOVERNANCE', `${ep.id} missing 3-tier directorMeta sign-off!`);
+      continue;
+    }
+    if (dm.chiefDirector.status !== 'APPROVED') {
+      unapprovedCount++;
+      fail('STUDIO_GOVERNANCE', `${ep.id} was NOT approved by Chief Director ${dm.chiefDirector.id}!`);
+    }
+    eadSet.add(dm.episodeAssistant.id);
+    cdSet.add(dm.chapterDirector.id);
+    tcdSet.add(dm.chiefDirector.id);
+    totalChiefCorrections += (dm.chiefDirector.correctionsApplied || []).length;
+
+    const p0 = stage.cast?.[0];
+    prevCtx = p0 ? { sceneId: stage.sceneId, primaryX: p0.x, primaryY: p0.y, epId: ep.id } : null;
+  }
+
+  if (eadSet.size !== ALL_EPISODES.length) {
+    fail('STUDIO_GOVERNANCE', `Expected ${ALL_EPISODES.length} Episode Assistant Directors, got ${eadSet.size}`);
+  }
+  if (cdSet.size !== Object.keys(CHAPTER_DIRECTORS).length) {
+    fail('STUDIO_GOVERNANCE', `Expected ${Object.keys(CHAPTER_DIRECTORS).length} Chapter Directors, got ${cdSet.size}`);
+  }
+  if (tcdSet.size !== TRILOGY_CHIEF_DIRECTORS.length) {
+    fail('STUDIO_GOVERNANCE', `Expected ${TRILOGY_CHIEF_DIRECTORS.length} Trilogy Chief Directors, got ${tcdSet.size}`);
+  }
+
+  stats.episodeAssistantDirectors = eadSet.size;
+  stats.chapterDirectors = cdSet.size;
+  stats.trilogyChiefDirectors = tcdSet.size;
+  stats.chiefAutoCorrections = totalChiefCorrections;
+  stats.governanceUnapproved = unapprovedCount;
+}
+
+// =========================================================================
 // REPORT
 // =========================================================================
-console.log('=== DAIVIETGAME QA & DEBUG ASSISTANT REPORT (19 SUITES) ===');
+console.log('=== DAIVIETGAME QA & DEBUG ASSISTANT REPORT (20 SUITES) ===');
 console.log(JSON.stringify({ stats, errorCount: errors.length, warningCount: warnings.length }, null, 2));
 if (warnings.length) {
   console.log('\n--- WARNINGS ---');
@@ -827,5 +893,5 @@ if (errors.length) {
   errors.forEach((e) => console.error('  FAIL:', e));
   process.exit(1);
 } else {
-  console.log('\nALL 19 QA SUITES PASSED WITH 0 ERRORS!');
+  console.log('\nALL 20 QA SUITES PASSED WITH 0 ERRORS!');
 }

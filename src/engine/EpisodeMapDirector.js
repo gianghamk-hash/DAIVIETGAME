@@ -3,6 +3,7 @@ import { DAI_VIET_CAST_BY_ID } from '../data/DaiVietCast.js';
 import { buildCuratedStoryBeat } from './directors/StoryBeatsDirector.js';
 import { applyInvestigationStaging } from './directors/InvestigationDirector.js';
 import { applyWarfrontAndCouncilStaging } from './directors/WarfrontCouncilDirector.js';
+import { runStudioDirectingPipeline } from './directors/StudioHierarchyDirector.js';
 /**
  * DAIVIETGAME v2.7.0 — EpisodeMapDirector
  * Maps ALL 530 episodes across Chapters 1–28 onto the 7 compact portrait Regions
@@ -544,10 +545,18 @@ function pickScenePropName(text, defs) {
   return defs.propName || 'Dấu Vết Nhiệm Vụ';
 }
 
-export function buildAutoEpisodeStage(ep, scenesMap) {
+let _lastDirectedStageCtx = null;
+
+export function buildAutoEpisodeStage(ep, scenesMap, prevStageCtx = _lastDirectedStageCtx) {
   // Assistant Director #3: Curated signature stages for key Ch.3–28 story beats
   const curated = buildCuratedStoryBeat(ep, scenesMap, findClearSpot);
-  if (curated) return curated;
+  if (curated) {
+    const cScene = scenesMap[curated.sceneId] || scenesMap.region2;
+    runStudioDirectingPipeline(curated, ep, cScene, findClearSpot, prevStageCtx);
+    const cPrim = curated.cast?.[0];
+    _lastDirectedStageCtx = cPrim ? { sceneId: curated.sceneId, primaryX: cPrim.x, primaryY: cPrim.y, epId: ep.id } : null;
+    return curated;
+  }
 
   const sceneId = resolveEpisodeSceneId(ep);
   const scene = scenesMap[sceneId] || scenesMap.region2;
@@ -884,7 +893,14 @@ export function buildAutoEpisodeStage(ep, scenesMap) {
   // Assistant Director #1: Crime scenes, fallen victims, blood-seal/fire clues & guard raids
   applyInvestigationStaging(stage, ep, scene, findClearSpot);
   // Assistant Director #5: Hostage rescues, ancient rituals, war councils & arson scenes across Ch.3–28
-  return applyWarfrontAndCouncilStaging(stage, ep, scene, findClearSpot);
+  applyWarfrontAndCouncilStaging(stage, ep, scene, findClearSpot);
+  // 3-Tier Studio Directing Hierarchy: Episode Assistant -> Chapter Director -> Trilogy Chief Director (auto-fix)
+  runStudioDirectingPipeline(stage, ep, scene, findClearSpot, prevStageCtx);
+  const finalPrimary = stage.cast?.[0];
+  _lastDirectedStageCtx = finalPrimary
+    ? { sceneId: stage.sceneId, primaryX: finalPrimary.x, primaryY: finalPrimary.y, epId: ep.id }
+    : null;
+  return stage;
 }
 
 /**
