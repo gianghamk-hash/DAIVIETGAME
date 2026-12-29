@@ -123,12 +123,67 @@ export function heroCostumeForChapter(chapter, sect = null, epId = null, hasChos
 export function regionForChapter(chapter) {
   const ch = Number(chapter) || 1;
   if (ch <= 1) return 'inn';
-  if (ch <= 5) return 'region2';
-  if (ch <= 9) return 'region3';
-  if (ch <= 14) return 'region4';
+  if (ch <= 4) return 'region2';
+  if (ch <= 10 || ch === 14 || ch === 27) return 'region3';
+  if (ch <= 13 || ch === 26) return 'region4';
   if (ch <= 19) return 'region5';
   if (ch <= 22) return 'region6';
   return 'region7';
+}
+
+export function resolveEpisodeSceneId(ep) {
+  if (!ep) return 'inn';
+  const ch = Number(ep.chapter) || 1;
+  const loc = String(ep.location || '').toLowerCase();
+  const title = String(ep.title || '').toLowerCase();
+  const obj = String(ep.objective || '').toLowerCase();
+  const headText = `${title} ${obj}`;
+  const spks = (ep.lines || []).map((l) => String(Array.isArray(l) ? l[0] : (l?.speaker || '')).toLowerCase());
+  const hasInnNpcs = spks.some((s) => /quán chủ|bé na|bà tư|thợ bảy|vũ bình/.test(s));
+  const hasSectMaster = spks.some((s) => /sơn quân|đạo tĩnh|bạch sơn|liên sư|vân khách|huyền cơ/.test(s));
+  const hasWarCamp = /căn cứ|doanh trại|tiền tuyến|biên ải|biên giới|chi lăng|chiến trường|trại tị nạn|cửa ải|đại hội võ lâm/.test(loc + ' ' + title);
+
+  // 1) Explicit Lò Rèn Thợ Bảy episodes -> forge (sub-scene of Vùng 1)
+  if (/lò rèn|xưởng rèn.*thợ bảy|rèn binh khí cùng thợ bảy|xưởng rèn mới của thợ bảy/.test(loc + ' ' + title)) {
+    return 'forge';
+  }
+
+  // 2) Explicit Quán Rồng Lửa / hometown episodes -> inn (Vùng 1)
+  if (
+    /quán rồng lửa|cánh đồng tây bắc|bức thư đầu tiên/.test(title) ||
+    /sân sau quán rồng lửa|quán rồng lửa ·/.test(loc) ||
+    (ep.id === 'D02H19' || ep.id === 'D04H18' || ep.id === 'D08H01' || ep.id === 'D08H02' || ep.id === 'D09H16' || ep.id === 'D23H04' || ep.id === 'D24H05' || ep.id === 'D25H08' || ep.id === 'D28H09')
+  ) {
+    return 'inn';
+  }
+  // If Quán chủ / Bé Na / Bà Tư / Vũ Bình are the core speakers and NOT in a war camp or Đại Hội or Sect meeting -> inn
+  if (ch >= 2 && ch <= 10 && hasInnNpcs && !hasSectMaster && !hasWarCamp && !/đỗ mậu|trịnh nghiêm|sát thủ|vạn lợi/.test(spks.join(' '))) {
+    return 'inn';
+  }
+
+  // 3) Per-episode specific locations (especially Ch.21.5, Ch.25, Ch.26, Ch.27, Ch.28)
+  if (/ngũ đại võ viện|viện trúc lâm|viện hoa lư|động bàn nhược|đỉnh tản viên|sơn môn/.test(loc) && ch >= 20) {
+    return 'region2';
+  }
+  if (
+    ch >= 5 && ch !== 23 && ch !== 24 &&
+    !/sân khảo hạch ngũ viện/.test(loc) &&
+    /thăng long|chương dương|vân đồn|phủ kiểm sát|mật các kho đông|kho ẩn thương hội|bến cảng ngoại ô|đại hội võ lâm/.test(loc)
+  ) {
+    return 'region3';
+  }
+  if (/sông hồng|hải vân|đền cổ trận|bến đò bắc giang/.test(loc) && !/tuyến sông hồng, đường đèo bắc/.test(loc)) {
+    return 'region4';
+  }
+  if (/biên giới|hậu tuyến|thiết giáp quân|lạng sơn|tuyến tiếp tế/.test(loc) && ch < 20) {
+    return 'region5';
+  }
+  if (/chi lăng|tuyến trung lộ|trận địa núi đá/.test(loc)) {
+    return 'region6';
+  }
+
+  // 4) Chapter-level canonical region fallback
+  return regionForChapter(ch);
 }
 
 const CHARACTER_MATCHERS = [
@@ -167,6 +222,30 @@ const CHARACTER_MATCHERS = [
 ];
 
 const REGION_DEFAULTS = {
+  inn: {
+    story: { id: 'quan_chu', name: 'Quán chủ', sprite: 'quan_chu', isEnemy: false },
+    battle: { id: 'ho_ve', name: 'Hộ vệ Vạn Lợi', sprite: 'ho_ve', isEnemy: true },
+    boss: { id: 'ha_lap', name: 'Hà Lập', sprite: 'ha_lap', isEnemy: true },
+    support: { id: 'be_na', name: 'Bé Na', sprite: 'be_na', isEnemy: false },
+    minion: { id: 'son_tac', name: 'Sơn Tặc', sprite: 'son_tac', isEnemy: true },
+    propName: 'Bàn Trà Quán Rồng Lửa',
+  },
+  forge: {
+    story: { id: 'tho_bay', name: 'Thợ Bảy', sprite: 'tho_bay', isEnemy: false },
+    battle: { id: 'ho_ve', name: 'Hộ vệ Vạn Lợi', sprite: 'ho_ve', isEnemy: true },
+    boss: { id: 'ha_lap', name: 'Hà Lập', sprite: 'ha_lap', isEnemy: true },
+    support: { id: 'kha_van', name: 'Kha Vân', sprite: 'kha_van', isEnemy: false },
+    minion: { id: 'ho_ve', name: 'Hộ vệ Vạn Lợi', sprite: 'ho_ve', isEnemy: true },
+    propName: 'Lò Rèn Thợ Bảy',
+  },
+  arena: {
+    story: { id: 'kha_van', name: 'Kha Vân', sprite: 'kha_van', isEnemy: false },
+    battle: { id: 'ngu_vien', name: 'Võ Sinh Sân Hội', sprite: 'ngu_vien', isEnemy: true },
+    boss: { id: 'ha_lap', name: 'Hà Lập', sprite: 'ha_lap', isEnemy: true },
+    support: { id: 'be_na', name: 'Bé Na', sprite: 'be_na', isEnemy: false },
+    minion: { id: 'ngu_vien', name: 'Võ Sinh Sân Hội', sprite: 'ngu_vien', isEnemy: true },
+    propName: 'Trống Lôi Đài',
+  },
   region2: {
     story: { id: 'son_quan', name: 'Chưởng Môn Sơn Quân', sprite: 'son_quan', isEnemy: false },
     battle: { id: 'ngu_vien', name: 'Đệ tử Ngũ Viện', sprite: 'ngu_vien', isEnemy: true },
@@ -302,7 +381,7 @@ function pickScenePropName(text, defs) {
 }
 
 export function buildAutoEpisodeStage(ep, scenesMap) {
-  const sceneId = regionForChapter(ep.chapter);
+  const sceneId = resolveEpisodeSceneId(ep);
   const scene = scenesMap[sceneId] || scenesMap.region2;
   const defs = REGION_DEFAULTS[sceneId] || REGION_DEFAULTS.region2;
 

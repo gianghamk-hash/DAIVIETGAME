@@ -72,7 +72,7 @@ import {
   ELEMENTAL_TOWERS, isElementalTowerOpen, buildElemTowerBattlePack,
 } from './data/expandedActivities.js';
 
-const APP_VERSION = '2.35.0';
+const APP_VERSION = '2.36.0';
 const SAVE_KEY = 'daivietgame_save_v1';
 const CINEMATIC_EP_IDS = new Set(['D01H01', 'D01H04', 'D01H06', 'D01H10', 'D01H12', 'D01H14', 'D01H17', 'D01H19', 'D06H18', 'D10H19', 'D15H19', 'D20H19', 'D23H14', 'D28H08']);
 
@@ -667,7 +667,27 @@ function syncHud() {
             : 'CỐT TRUYỆN';
       qtBadge.textContent = `CHƯƠNG ${ep.chapter} · HỒI ${ep.episode} (${kindTxt})`;
       qtTitle.textContent = ep.title;
-      qtHint.textContent = overworld ? overworld.getTrackerHint() : 'Chạm để tự dẫn đường tới mục tiêu';
+      const curScId = overworld?.getActiveScene?.()?.id;
+      const epScId = overworld?.director?.getEpisodeSceneId?.(ep);
+      if (epScId && curScId && curScId !== epScId) {
+        const SCENE_NAMES_VN = {
+          inn: 'Quán Rồng Lửa (Vùng 1)',
+          forge: 'Lò Rèn Thợ Bảy (Vùng 1)',
+          arena: 'Sân Hội Làng (Vùng 1)',
+          bamboo: 'Rừng Trúc Tây Bắc (Vùng 1)',
+          east_pass: 'Đèo Đông (Vùng 1)',
+          region2: 'Ngũ Đại Võ Viện (Vùng 2)',
+          region3: 'Thương Cảng Thăng Long (Vùng 3)',
+          region4: 'Bến Sông Hồng (Vùng 4)',
+          region5: 'Biên Ải Thiết Giáp (Vùng 5)',
+          region6: 'Tuyệt Đỉnh Chi Lăng (Vùng 6)',
+          region7: 'Bí Cảnh Huyết Đàn (Vùng 7)',
+        };
+        const destName = SCENE_NAMES_VN[epScId] || REGION_NAMES[epScId] || epScId;
+        qtHint.textContent = `Đi tới ${destName} · Chạm để dẫn đường`;
+      } else {
+        qtHint.textContent = overworld ? overworld.getTrackerHint() : 'Chạm để tự dẫn đường tới mục tiêu';
+      }
       selectedJournalChapter = ep.chapter;
     }
   } else {
@@ -893,8 +913,33 @@ function completeEpisode(ep) {
       openStoryEndingScreen();
       return;
     }
-    overworld.syncEpisode(currentEpisode(), { reposition: true });
-    overworld.setHeroSect(save.skills?.sect || null, currentEpisode(), Boolean(save.skills?.hasChosenSect), save.decisions);
+    const nextEp = currentEpisode();
+    const curSceneId = overworld.getActiveScene()?.id;
+    const nextSceneId = nextEp ? overworld.director.getEpisodeSceneId(nextEp) : null;
+    const isCinematicForced = curSceneId === 'filmset' || !nextSceneId;
+
+    if (!nextEp || isCinematicForced || nextSceneId === curSceneId) {
+      overworld.syncEpisode(nextEp, { reposition: curSceneId === 'filmset' });
+    } else {
+      // Next episode takes place on a DIFFERENT map: keep player here, clear finished actors, guide player to travel!
+      overworld.clearStoryStage();
+      const SCENE_NAMES_VN = {
+        inn: 'Quán Rồng Lửa (Vùng 1)',
+        forge: 'Lò Rèn Thợ Bảy (Vùng 1)',
+        arena: 'Sân Hội Làng (Vùng 1)',
+        bamboo: 'Rừng Trúc (Vùng 1)',
+        east_pass: 'Đèo Đông (Vùng 1)',
+        region2: 'Ngũ Đại Võ Viện (Vùng 2)',
+        region3: 'Thương Cảng Thăng Long (Vùng 3)',
+        region4: 'Bến Sông Hồng (Vùng 4)',
+        region5: 'Biên Ải Thiết Giáp (Vùng 5)',
+        region6: 'Tuyệt Đỉnh Chi Lăng (Vùng 6)',
+        region7: 'Bí Cảnh Huyết Đàn (Vùng 7)',
+      };
+      const destLabel = SCENE_NAMES_VN[nextSceneId] || REGION_NAMES[nextSceneId] || nextSceneId;
+      showToast(`Hồi tiếp theo tại ${destLabel} — hãy di chuyển tới đó để gặp NPC nhiệm vụ!`);
+    }
+    overworld.setHeroSect(save.skills?.sect || null, nextEp, Boolean(save.skills?.hasChosenSect), save.decisions);
     syncFollowers();
     syncHud();
     if (ep?.id === 'D02H10' && !save.skills?.hasChosenSect) {
@@ -1117,9 +1162,8 @@ const overworld = new OverworldEngine(el('world-canvas'), audio, {
         return;
       }
       const ep = currentEpisode();
-      const epChapter = Number(ep?.chapter) || 1;
-      const epRegion = epChapter <= 1 ? 'inn' : (epChapter <= 5 ? 'region2' : epChapter <= 9 ? 'region3' : epChapter <= 14 ? 'region4' : epChapter <= 19 ? 'region5' : epChapter <= 22 ? 'region6' : 'region7');
-      if (ep && targetRegion === epRegion) {
+      const epSceneId = ep ? overworld.director.getEpisodeSceneId(ep) : null;
+      if (ep && targetRegion === epSceneId) {
         overworld.syncEpisode(ep, { reposition: true, snapCamera: true, forceBanner: true });
       } else {
         overworld.teleportToScene(targetRegion);

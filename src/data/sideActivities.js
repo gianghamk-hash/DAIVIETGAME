@@ -17,8 +17,8 @@ import { ALL_GEAR, EQUIP_SLOTS, getGearIcon } from './rpgSystems.js';
 export const REGION_UNLOCK_CHAPTER = {
   inn: 1,
   region2: 2,
-  region3: 6,
-  region4: 10,
+  region3: 5,
+  region4: 11,
   region5: 15,
   region6: 20,
   region7: 23,

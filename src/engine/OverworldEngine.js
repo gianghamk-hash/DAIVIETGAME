@@ -311,6 +311,15 @@ export class OverworldEngine {
     this.director.clearDialogueSpeaker();
   }
 
+  clearStoryStage() {
+    this.director.actors = [];
+    this.director.props = [];
+    this.director.triggerZone = null;
+    this.director.ambientTrigger = null;
+    this.director.targetNpc = null;
+    this.director.epId = null;
+  }
+
   getTrackerHint() {
     return this.director.trackerHint || 'Chạm để tự dẫn đường tới mục tiêu';
   }
@@ -378,15 +387,36 @@ export class OverworldEngine {
 
   walkToObjective(ep) {
     if (this.director.isCutsceneActive()) return;
-    if (this.getActiveScene()?.id === 'world' && ep) {
-      const ch = Number(ep.chapter) || 1;
-      const targetRegion = ch <= 1 ? 'inn' : regionForChapter(ch);
+    const curSceneId = this.getActiveScene()?.id;
+    const epSceneId = ep ? this.director.getEpisodeSceneId(ep) : null;
+    const SUB_TO_PARENT = { forge: 'inn', arena: 'inn', bamboo: 'inn', east_pass: 'inn', filmset: 'inn' };
+
+    if (curSceneId === 'world' && epSceneId) {
+      const targetRegion = SUB_TO_PARENT[epSceneId] || epSceneId;
       const gate = (SCENE_FACILITIES.world || []).find((f) => f.regionId === targetRegion);
       if (gate) {
         this.walkToFacility(gate);
         return;
       }
     }
+
+    if (epSceneId && curSceneId && curSceneId !== epSceneId) {
+      // 1. Check if there is a direct portal on current map leading to epSceneId (or to its parent inn)
+      const portals = this.getActivePortals();
+      const directPortal = portals.find((p) => p.toScene === epSceneId)
+        || (SUB_TO_PARENT[curSceneId] === 'inn' && portals.find((p) => p.toScene === 'inn'));
+      if (directPortal) {
+        this.walkToPortal(directPortal);
+        return;
+      }
+      // 2. Otherwise walk to the region's World Map exit portal (fac_portal)
+      const worldGate = this.getActiveFacilities().find((f) => f.action === 'portal');
+      if (worldGate) {
+        this.walkToFacility(worldGate);
+        return;
+      }
+    }
+
     const goal = this.director.getAutoWalkTarget(ep);
     if (!goal) return;
     if (goal.kind === 'npc') {
