@@ -7,22 +7,22 @@
  */
 export const COMPANION_LORE_PART1 = {
   companion_01: {
-    hometown: 'Ải Chi Lăng · Bến Chương Dương',
+    hometown: 'Bến Chương Dương · Sông Hồng',
     chapters: [
       {
-        title: 'Hồi I · Kiếm Khách Sương Gió & Dấu Sẹo Biên Ải',
-        subtitle: 'Quá khứ Ải Chi Lăng · Bến Chương Dương',
-        text: 'Trước khi lưu lạc về bến Chương Dương, Lôi Nam từng là kỵ binh trinh sát tiền tiêu đóng giữ dải núi Ải Chi Lăng suốt tám năm trời. Năm ngoài ba mươi tuổi, trong một đêm đông mưa rét, đoàn lương thảo của tiểu đội anh bị phục kích vì có kẻ nội gián tuồn mật lộ cho thương đội Vạn Lợi cấu kết Bắc Triều. Nửa tiểu đội ngã xuống giữa khe đá, còn Lôi Nam mang vết chém dài ngang vai phải thoát ra được, mang theo thanh trường kiếm gãy mũi của đội trưởng cũ cùng nỗi day dứt khôn nguôi. Rời quân ngũ vì không chịu im lặng trước bản tấu che giấu sự thật, người kiếm khách trung niên trầm lặng ấy xuôi về Bến Chương Dương, nương nhờ phân đà Cái Bang kiếm sống qua ngày bằng nghề hộ tiêu lẻ.'
+        title: 'Hồi I · Kiếm Khách Bến Sông & Đêm Phục Kích Ba Năm Trước',
+        subtitle: 'Quá khứ Bến Chương Dương · Vết sẹo Hắc Lôi',
+        text: 'Lôi Nam vốn là tay kiếm hộ bến sương gió lâu năm ở Bến Chương Dương, sống giản dị cùng gia đình người em trai giữa đám dân chài ven sông Hồng. Ba năm trước, trong một đêm mưa bão, đoàn thuyền vận lương qua bến bị phục kích do kẻ nội gián Triệu Hổ phản bội dẫn đường cho quân Bắc Triều. Tuyến thuyền tiếp tế của thương đội Vân Đồn bị Vạn Lợi ép chặn tới muộn, khiến người em trai của Lôi Nam bỏ mạng giữa dòng sông, còn chính anh lãnh trọn một nhát trọng đao tẩm Hắc Lôi sâu hoắm bên vai phải. Từ đêm định mệnh ấy, Lôi Nam khoác chiếc áo vải chàm sờn rách, lúc nào cũng giữ chặt thanh trường kiếm bên hông, vừa lặng lẽ gác bến bảo vệ dân chài và mẹ con chị dâu, vừa truy tìm tung tích tên đeo mặt nạ sắt Thiết Diện Quỷ.'
       },
       {
-        title: 'Hồi II · Đêm Kho Vạn Lợi & Nợ Máu Sổ Tô Thăng Long',
-        subtitle: 'Biến cố tại Kho Muối Vạn Lợi',
-        text: 'Sống giữa đám huynh đệ Cái Bang nghèo khó ven sông Hồng chưa đầy hai mùa nước lên, Lôi Nam lại một lần nữa chứng kiến bàn tay của thương hội Vạn Lợi vươn tới. Quan kho Đỗ Mậu dựng án giả vu oan phân đà Cái Bang trộm muối công để ép xiết nợ sổ tô và xóa dấu vết những chuyến hàng sắt lậu lên biên ải. Lão đà chủ đứng ra nhận hết tội thay đàn em rồi bỏ mạng trong ngục tối, còn Lôi Nam một mình cầm trường kiếm xông vào kho Vạn Lợi đòi xác sư huynh nhưng trúng mai phục của tay chân Hà Lập, gãy hai xương sườn và bị quăng xuống bãi bồi sông Tô Lịch. Từ đêm mưa ấy, tóc mai anh điểm sương sớm hơn tuổi, ít nói, lạnh mặt, luôn đứng chắn tuyến đầu để không một người đồng hành nào phải gánh đòn thay mình nữa.'
+        title: 'Hồi II · Nửa Mảnh Mật Đồ Lục Thư & Lệnh Bắt Giả Vạn Lợi',
+        subtitle: 'Biến cố hậu trường Thăng Long · Bến Chương Dương',
+        text: 'Trước khi bị sát hại tại Thăng Long, ông chú Lục Thư đã bí mật gửi nửa mảnh mật đồ Ngũ Hành xuống Bến Chương Dương nhờ Lôi Nam cất giữ. Anh giấu cuộn da thuộc ngay trong chốt rỗng nơi chuôi trường kiếm, kiên quyết không giao cho bất kỳ ai chưa chứng minh được chính nghĩa. Nhận ra manh mối chảy về bến sông, Trịnh Nghiêm cùng tay chân Vạn Lợi liền dựng lệnh bắt giả vu oan Lôi Nam cướp lương công để ép dân bến quay lưng và tạo cớ đánh úp. Dù vết thương Hắc Lôi trên vai trái gió vẫn nhức buốt, người kiếm khách trung niên ấy vẫn một mình giữ cầu gỗ, không lùi nửa bước trước áp lực của cả thương hội.'
       },
       {
-        title: 'Hồi III · Quán Rồng Lửa, Trần Phong & Lời Thề Hành Đường Đồng Tâm',
-        subtitle: 'Trần Phong · Mai Tước · Chặng đường Đại Việt',
-        text: 'Ngày gặp Trần Phong tại Quán Rồng Lửa — gã thanh niên kỳ lạ ăn nói thực tế, sẵn sàng lao tay không dùng thế võ MMA kỳ dị chắn trước mũi đao Vạn Lợi để cứu dân thường — Lôi Nam chợt thấy lại ngọn lửa chính khí mà anh tưởng đã tắt lịm từ đêm Ải Chi Lăng. Khi kề vai cùng Trần Phong và Mai Tước phá vòng vây Hà Lập rồi lần theo dấu sổ tô Đỗ Mậu tới tận Kinh Thành Thăng Long và Ải Chi Lăng, Lôi Nam trở thành người anh cả trầm tĩnh của cả đội. Mỗi khi Mai Tước lách bóng tung song đoản đao mở góc, Lôi Nam lập tức bước lên tung thế kiếm nặng trĩu sương gió hợp thành tuyệt kỹ «Hành Đường Đồng Tâm» — vừa trả nợ máu cho tiểu đội năm xưa, vừa giữ trọn lời thề bảo vệ mảnh đất Đại Việt tới cùng.'
+        title: 'Hồi III · Bến Chương Dương, Chi Lăng & Lôi Minh Trường Kiếm',
+        subtitle: 'Trần Phong · Mai Tước · Bản Mệnh Trường Kiếm',
+        text: 'Ngày Trần Phong và Mai Tước mang lá thư của Lục Thư xuống tận Bến Chương Dương, Lôi Nam từng lạnh mặt rút kiếm đòi thử bản lĩnh trên cầu gỗ vì nỗi ám ảnh cũ với nhà họ Mai. Chỉ khi thấy Trần Phong giữ đúng lời hẹn không đánh hiểm, lại dùng luồng Lôi Quang xoa dịu vết sẹo Hắc Lôi trên vai và cùng anh liều mình giữ cầu cứu dân chài trong đêm hỏa công của Huyết Sát Tôn Giả, Lôi Nam mới thực sự mở lòng kết nghĩa huynh đệ. Cùng Thiết Giáp Quân đánh vỡ mặt nạ sắt của Thiết Diện Quỷ trên đèo Bắc rồi dứt điểm món nợ máu ba năm tại vách đá Chi Lăng, thanh «Lôi Minh Trường Kiếm» trên tay anh rũ sạch oán hận, hòa cùng song đoản đao của Mai Tước tạo nên tuyệt kỹ «Hành Đường Đồng Tâm» bảo vệ bình yên cho bến Chương Dương và đất Đại Việt.'
       }
     ]
   },

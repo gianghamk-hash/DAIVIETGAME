@@ -57,8 +57,8 @@ const ORIGINAL_COMPANIONS = [
       },
       "ultimate": {
         "id": "companion_01_ult",
-        "name": "Đả Cẩu Bổng",
-        "description": "Đả cẩu bổng gây choáng trong phạm vi một ô.",
+        "name": "Lôi Kiếm Phá Lộ",
+        "description": "Vung trường kiếm mang lôi kình gây choáng trong phạm vi một ô.",
         "dmgMultiplier": 2.8,
         "type": "physical",
         "targetType": "nearest_enemy",

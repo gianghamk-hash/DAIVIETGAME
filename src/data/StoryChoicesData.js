@@ -372,7 +372,7 @@ export const STORY_CROSS_CHAPTER_CALLBACKS = deepFreeze([
   { targetQuestId: 'D17H01', sourceQuestId: 'D07H08', choiceIds: ['continue', 'heart_cautious'], speaker: 'Lôi Nam',
     textByChoice: {
       continue: 'Vết thương vai hồi bến Chương Dương nhờ đệ đắp thuốc nay lành hẳn rồi — đủ sức dựng cờ Thiết Giáp Quân cùng đệ!',
-      heart_cautious: 'Từ lúc đệ chỉ ra dấu triện giả ở Chương Dương, ta học được cách nhìn thấu mưu kế địch trước khi vung côn.'
+      heart_cautious: 'Từ lúc đệ chỉ ra dấu triện giả ở Chương Dương, ta học được cách nhìn thấu mưu kế địch trước khi rút kiếm.'
     }
   },
   { targetQuestId: 'D18H06', sourceQuestId: 'D12H12', choiceIds: ['continue', 'heart_resolve'], speaker: 'Bách Bộ',

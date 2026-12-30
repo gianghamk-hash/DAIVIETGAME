@@ -112,7 +112,7 @@ export const MAI_TUOC_PHONG_BANTER_100 = Object.freeze([
   ]},
   { id: 'mtp_023', pair: ['hero', 'companion_08'], minCh: 8, maxCh: 12, minTier: 0, lines: [
     { who: 'A', text: 'Cô đứng cạnh Lôi Nam mà cãi nhau suốt, nhưng lúc đánh thì che lưng cho ông ấy cực nhanh.' },
-    { who: 'B', text: 'Lão ấy đánh hăng hay quên nhìn sau lưng. Không che cho lão thì ai vác gậy cản cửa?' },
+    { who: 'B', text: 'Lão ấy đánh hăng hay quên nhìn sau lưng. Không che cho lão thì ai cầm kiếm cản cửa?' },
   ]},
   { id: 'mtp_024', pair: ['hero', 'companion_08'], minCh: 8, maxCh: 12, minTier: 0, lines: [
     { who: 'B', text: 'Trận trên sông Hồng lúc đụng Cao Lệ... thật lòng ta tưởng mình không qua nổi.' },
@@ -456,13 +456,13 @@ export const MAI_TUOC_PHONG_BANTER_100 = Object.freeze([
 export const TRIO_STORY_BANTER = Object.freeze([
   // --- Ch.7 - Ch.12: Mới kết giao (Phong gọi Lôi Nam: tôi - ông / huynh đệ mới quen) ---
   { id: 'trio_01', trio: ['hero', 'companion_01', 'companion_08'], minCh: 7, maxCh: 12, lines: [
-    { who: 'B', text: 'Cậu Phong đánh áp sát nhanh thật, nhưng nhớ chừa khoảng trống cho cây côn của tôi quét ngang.' },
+    { who: 'B', text: 'Cậu Phong đánh áp sát nhanh thật, nhưng nhớ chừa khoảng trống cho thanh trường kiếm của tôi quét ngang.' },
     { who: 'C', text: 'Hai ông cứ lo phía trước, cánh nào hở để tôi phóng tiêu vá lại cho.' },
     { who: 'A', text: 'Nghe ăn ý rồi đấy. Đội ba người này coi bộ khó mà bị đánh úp.' },
   ]},
   { id: 'trio_02', trio: ['hero', 'companion_01', 'companion_08'], minCh: 7, maxCh: 12, lines: [
-    { who: 'C', text: 'Ông Lôi Nam vác cây côn nặng thế đi cả ngày không mỏi vai à?' },
-    { who: 'B', text: 'Quen vác hàng ở bến Chương Dương rồi, côn này còn nhẹ hơn bao gạo.' },
+    { who: 'C', text: 'Ông Lôi Nam đeo thanh trường kiếm nặng thế đi cả ngày không mỏi vai à?' },
+    { who: 'B', text: 'Quen vác hàng ở bến Chương Dương rồi, thanh kiếm này còn nhẹ hơn bao gạo.' },
     { who: 'A', text: 'Hôm nào cho tôi mượn vung thử vài đường xem có hợp lực không.' },
   ]},
   { id: 'trio_03', trio: ['hero', 'companion_01', 'companion_08'], minCh: 7, maxCh: 12, lines: [
@@ -505,12 +505,12 @@ export const TRIO_STORY_BANTER = Object.freeze([
   ]},
   { id: 'trio_11', trio: ['hero', 'companion_01', 'companion_08'], minCh: 13, maxCh: 17, lines: [
     { who: 'C', text: 'Lương khô sắp cạn rồi, tối nay chắc chỉ còn cơm nắm với muối vừng.' },
-    { who: 'B', text: 'Ăn no là có sức vung côn. Đợi qua ải này ta mời cả hai một bữa ra trò.' },
+    { who: 'B', text: 'Ăn no là có sức vung kiếm. Đợi qua ải này ta mời cả hai một bữa ra trò.' },
     { who: 'A', text: 'Đệ ghi sổ rồi đấy Lôi huynh, đừng hòng quên.' },
   ]},
   { id: 'trio_12', trio: ['hero', 'companion_01', 'companion_08'], minCh: 13, maxCh: 17, lines: [
     { who: 'A', text: 'Gió núi lạnh dần rồi, hai người kiểm tra lại dây giày với vũ khí nhé.' },
-    { who: 'B', text: 'Côn đã quấn vải chống trơn, sẵn sàng.' },
+    { who: 'B', text: 'Chuôi kiếm đã quấn vải chống trơn, sẵn sàng.' },
     { who: 'C', text: 'Phi đao đủ bộ, dây móc chắc chắn. Lên đường thôi!' },
   ]},
 

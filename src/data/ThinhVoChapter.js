@@ -79,7 +79,7 @@ const EPISODES = [
       ['Người kể', 'Bốn vị Hộ Tự Võ Tăng đồng loạt vận nội kình, dựng thế trận công thủ kín kẽ ép Trần Phong phải vận dụng toàn bộ võ học đã tích lũy từ đầu hành trình.'],
       ['Huyền Cơ Tử', '(Đứng khoanh tay ngoài thềm đá, khẽ nhắc) Đừng ham đánh dàn trải. Thế trận tứ phương của cổ tự chuyên hóa giải đòn rộng — chỉ có mũi nhọn xuyên tâm mới bẻ gãy được liên kết!'],
       ['Mai Tước', 'Ta sẽ đánh nghi binh giữ cánh trái cho huynh dồn lực! Cứ nhằm thẳng vào võ tăng đứng giữa trận nhãn mà đột phá!'],
-      ['Lôi Nam', 'Cánh phải có côn của ta khóa rồi, cứ đánh thẳng trung tâm đi đệ!'],
+      ['Lôi Nam', 'Cánh phải có kiếm của ta khóa rồi, cứ đánh thẳng trung tâm đi đệ!'],
       ['Trần Phong', 'Không lùi một bước! Tập trung kình lực vào một điểm — phá vỡ trận thế của họ!']
     ],
     objective: 'Vượt qua trận khảo lực của Hộ Tự Võ Tăng.'

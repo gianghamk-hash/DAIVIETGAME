@@ -277,7 +277,7 @@ export function resolveEnemyFactionId({
     title.includes('khảo sát cuối tuần') ||
     title.includes('bài học từ đạo tĩnh') ||
     title.includes('cơn nóng vội tai hại') ||
-    title.includes('trận thử côn') ||
+    title.includes('trận thử kiếm') || title.includes('trận thử côn') ||
     title.includes('trận tập phối hợp') ||
     title.includes('võ đài') ||
     title.includes('đại hội võ lâm') ||

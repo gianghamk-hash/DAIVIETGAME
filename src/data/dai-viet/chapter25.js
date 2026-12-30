@@ -154,7 +154,7 @@ const EPISODES = [
     lines: [
       ['Người kể', 'Sáng sớm hôm sau, khi sương còn mỏng trên mặt sông Hồng, một con linh điệp giấy trắng mang dấu ấn đèo Hải Vân bất ngờ bay thẳng tới đậu lên lan can gỗ trước mặt Trần Phong và Mai Tước.'],
       ['Mai Tước', '(Mở tờ thư buộc ở chân linh điệp, mày khẽ nhíu lại) Tin của Nguyệt Linh gửi từ đèo Hải Vân. Dư chấn đêm Huyết Nguyệt làm nứt một đoạn mạch khí dưới lòng đèo, hơi lưu huỳnh đang rò ra làm mấy bản làng phía Nam phải sơ tán.'],
-      ['Lôi Nam', '(Vươn vai cầm lấy cây côn trúc dựng bên cửa, cười nhạt) Tưởng được ngủ nướng thêm hai hôm nữa chứ. Thế này lại phải xách đồ lên đường rồi à?'],
+      ['Lôi Nam', '(Vươn vai cầm lấy thanh trường kiếm dựng bên cửa, cười nhạt) Tưởng được ngủ nướng thêm hai hôm nữa chứ. Thế này lại phải xách đồ lên đường rồi à?'],
       ['Trần Phong', '(Kiểm lại dây đai tay, nhìn xuống con phố Thăng Long vừa mở cửa đón nắng sớm) Yên ổn chưa bao giờ là thứ tự rơi xuống tay. Mai chuẩn bị đường thư, đại ca gọi thêm mấy anh em — trưa nay ta xuôi Nam lên đèo Hải Vân.'],
       ['Người kể', 'Hành trình tái thiết ở kinh thành vừa khép lại nhịp đầu, nhưng những mạch ngầm của đất Đại Việt đang gọi cả nhóm lên đường sang chặng mới.']
     ],

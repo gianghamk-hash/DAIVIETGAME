@@ -57,7 +57,7 @@ const briefs=[
  'Kỳ khảo hạch hạ sơn bắt đầu! Trần Phong phải chứng minh bản lĩnh bảo vệ đồng đội để được xuống núi cùng Mộc An và A Lụa tiến về kinh thành Thăng Long.',
  'Đặt chân tới Thăng Long phồn hoa, Phong đụng độ cô nàng lanh lợi Mai Tước, kết giao Vệ Thanh và bất ngờ bị cuốn vào vụ sát hại Lục Thư giữa đêm.',
  'Để minh oan và tìm ra kẻ đứng sau Hắc Ảnh Minh, Phong, Mai Tước, Kha Vân và Thanh Tâm chạy đua với thời gian lần theo từng dấu vết trong thành.',
- 'Đầu mối dẫn cả nhóm tới bến Chương Dương — nơi tráng sĩ côn pháp Lôi Nam đang bị vu oan và che giấu một nỗi đau quá khứ liên quan tới kẻ mang mặt nạ sắt.',
+ 'Đầu mối dẫn cả nhóm tới bến Chương Dương — nơi kiếm khách Lôi Nam đang bị vu oan và che giấu một nỗi đau quá khứ liên quan tới kẻ mang mặt nạ sắt.',
  'Sau khi gỡ oan ở bến sông, Phong, Mai Tước và Lôi Nam trở lại quán Rồng Lửa kết nghĩa đồng hành dưới sự chứng kiến của Kim Cang Thánh Mẫu.',
  'Cả nhóm đột kích mật khố thương hội Vạn Lợi ngoài thành Thăng Long, kết nạp Hùng Côn Đại Hiệp và phát hiện âm mưu đánh tráo lương thảo lẫn Mật Ấn.',
  'Mật thư dính bùn sông của Mộc An kéo cả nhóm ra bến ngoại ô giải cứu người bạn cũ, lần ra tuyến thuyền vũ khí lậu và lần đầu chạm trán sát khí lạnh lùng của đại tướng Cao Lệ.',

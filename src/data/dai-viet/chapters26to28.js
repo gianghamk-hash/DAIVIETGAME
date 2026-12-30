@@ -23,7 +23,7 @@ const CHAPTER_DEFS = [
         lines: [
           ['Người kể', 'Đoàn người vừa tới chân đèo Hải Vân thì mùi lưu huỳnh nồng hắc đã xộc thẳng vào mũi. Ven đường mòn, mấy hộ dân gồng gánh đồ đạc chạy xuống núi với vẻ mặt hớt hải.'],
           ['Mai Tước', '(Chặn hỏi một bác tiều phu rồi quay lại nói gọn với Phong) Không chỉ có khe khí tự nhiên đâu. Dân bản bảo mấy hôm nay có bọn lạ mặt mặc áo tơi đen tới gạ mua rẻ sạch đất vườn quanh đèo ngay khi sương độc vừa bốc lên.'],
-          ['Lôi Nam', '(Đập cán côn xuống đá, nhướng mày) Giặc ngoài vừa đuổi xong đã lòi ra lũ ăn xác thối trong nhà. Lên trạm thuốc gặp Nguyệt Linh trước đã.'],
+          ['Lôi Nam', '(Gõ nhẹ chuôi kiếm xuống đá, nhướng mày) Giặc ngoài vừa đuổi xong đã lòi ra lũ ăn xác thối trong nhà. Lên trạm thuốc gặp Nguyệt Linh trước đã.'],
           ['Trần Phong', '(Rút khăn vải sạch nhúng nước suối đưa cho cả nhóm bịt mũi) Cứ lên thẳng đỉnh đèo. Trời mù thế này mà có kẻ dám chui vào vùng khí độc mua đất, chắc chắn chúng nắm rõ lối đi không kém gì người bản địa.'],
           ['Người kể', 'Bóng núi Hải Vân hiện ra mờ đục trong màn hơi trắng lạnh, báo hiệu chuyến đi này sẽ chẳng yên ả như một cuộc khảo sát địa mạch thông thường.']
         ],

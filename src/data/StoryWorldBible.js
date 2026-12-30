@@ -310,7 +310,7 @@ export const CHAPTER_BIBLE = Object.freeze({
     tonalLabel: 'Cuối game (30%) · Nén chặt trước giờ tổng phản công',
     heroArcStage: 'Chặng 3 (Chủ tướng độc lập): Huyền Cơ Tử chính thức trao trọn quyền chỉ huy; Phong đón viện quân Mộc An và phá sạch 3 tiền đồn.',
     foreshadowing: 'Thu hoạch lời hứa hậu phương của Mộc An (Ch 10); gieo hạt rạn nứt Cao Lệ – Huyết Sát cho cao trào kép Ch 22.',
-    breathingScene: 'D20H05 (Huyền Cơ Tử trao quyền) & D20H16 (Khắc tên lên thanh côn gỗ cùng Lôi Nam).'
+    breathingScene: 'D20H05 (Huyền Cơ Tử trao quyền) & D20H16 (Khắc tên lên vỏ kiếm gỗ cùng Lôi Nam).'
   },
   21: {
     surfaceTime: 'Đầu tháng thứ 7 · 5 ngày hiệp đồng 3 mũi thủy – bộ – tin báo',
@@ -398,8 +398,8 @@ export function storyStatusFor(quest) {
   if (ch === 7 && ep === 5) {
     return {
       id: 'lei_sparring',
-      label: 'Thử côn giữ lực',
-      desc: 'Lôi Nam dùng côn thử nhân phẩm khi vai chưa lành: cả hai bên nhận Khiên 12% HP đầu trận.',
+      label: 'Thử kiếm giữ lực',
+      desc: 'Lôi Nam dùng sống kiếm thử nhân phẩm khi vai chưa lành: cả hai bên nhận Khiên 12% HP đầu trận.',
       teamShieldPct: 0.12,
       enemyShieldPct: 0.12
     };

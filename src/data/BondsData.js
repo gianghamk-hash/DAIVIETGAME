@@ -18,8 +18,8 @@ const replies = {
       'Bạn đi cạnh xe đầu, Lão Tam ở xe cuối. Đến bến, ông tự nhận phần thiếu trong sổ hàng để người đánh xe không bị giữ lại.'
     ],
     [
-      'Lão Tam tập xoay bổng thành một vòng chắn trước đồng đội. Ông bỏ đòn đánh choáng quen tay để giữ được khoảng trống phía sau.',
-      'Lão Tam nhận đứng cuối mỗi lần rút lui. Cây bổng quét ngang để che người bị thương, thay cho việc lao lên hạ đối thủ.'
+      'Lôi Nam tập xoay trường kiếm thành một vòng chắn trước đồng đội. Anh bỏ lối đánh liều mạng quen tay để giữ được khoảng trống phía sau.',
+      'Lôi Nam nhận đứng cuối mỗi lần rút lui. Thanh trường kiếm quét ngang để che người bị thương, thay cho việc lao lên hạ đối thủ.'
     ]
   ],
   companion_03: [
@@ -98,9 +98,9 @@ const arcs = [
         'Đi cùng và chịu trách nhiệm chuyến này.'
       ],
       [
-        'Bổng giữ đường về',
+        'Kiếm giữ đường về',
         'Lão Tam',
-        'Ta từng dùng bổng để mở đường cho kẻ mạnh. Lần này muốn học cách che cho người đi sau.',
+        'Ta từng dùng kiếm để liều mạng một mình. Lần này muốn học cách che cho người đi sau.',
         'Giữ lời bằng việc bảo vệ đồng đội.',
         'Giữ lời bằng cách đứng ra chịu trách nhiệm.'
       ]
@@ -243,7 +243,7 @@ export const BOND_STORIES = deepFreeze(
 export const BOND_VARIANTS = deepFreeze({
   companion_01: {
     id: 'companion_01_bond_ult',
-    name: 'Bổng Hộ Hành',
+    name: 'Kiếm Hộ Hành',
     description:
       'Đổi đòn choáng lấy hộ thuẫn 12% sinh lực cho cả đội trong 4 giây.',
     type: 'physical',

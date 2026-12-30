@@ -169,7 +169,7 @@ const RAW_WEAPONS = [
   mkWeapon('DuongMon', 'Khổng Tước Thiên Cơ Nỏ', 'Cơ Quan Nỏ', 5, 'RangedDPS', 'hit_poison', 'Thiên Cơ Độc Tiễn', 'hero_sect', { physicalAtk: 50, attackSpeed: 0.08, critRate: 0.08 }),
 
   // === 60 BẢN MỆNH THẦN BINH ĐỒNG HÀNH ===
-  mkWeapon('companion_01', 'Cửu Tiết Đả Cẩu Bổng', 'Trúc Bổng', 3, 'Bruiser', 'low_hp_fury', 'Lão Khất Bất Khuất'),
+  mkWeapon('companion_01', 'Lôi Minh Trường Kiếm', 'Trường Kiếm', 3, 'Bruiser', 'low_hp_fury', 'Lôi Kiếm Bất Khuất'),
   mkWeapon('companion_02', 'Huyền Hư Thái Cực Phất Trần', 'Phất Trần', 3, 'SubTank', 'start_shield', 'Huyền Môn Hộ Thể'),
   mkWeapon('companion_03', 'Thanh Liên Ngọc Địch', 'Ngọc Địch', 3, 'Healer', 'ult_team_heal', 'Thanh Tâm Phổ Độ'),
   mkWeapon('companion_04', 'Thập Nhị Ngân Châm Hộp', 'Ám Khí', 3, 'RangedDPS', 'hit_poison', 'Đường Gia Thất Bộ Độc'),

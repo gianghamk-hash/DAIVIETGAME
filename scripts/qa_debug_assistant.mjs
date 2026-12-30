@@ -1051,6 +1051,9 @@ const SUB_TO_PARENT = {
       'assets/images/portraits/ha_lap.webp',
       'assets/images/chibi/bau_rach.webp',
       'assets/images/portraits/bau_rach.webp',
+      'assets/images/companions/companion_01.webp',
+      'assets/images/chibi/companion_01.webp',
+      'assets/images/signatures/sig_companion_01.webp',
     ]) {
       const fp = path.join(ROOT, rel);
       if (!fs.existsSync(fp) || fs.statSync(fp).size < 4096) {
@@ -1058,6 +1061,40 @@ const SUB_TO_PARENT = {
       }
     }
   }
+
+  // 11) v2.49.0 Lôi Nam Swordsman Canon Gate (0 staff/bổng leaks for Lôi Nam across story/skills/sig/lore)
+  let loiNamStaffLeaks = 0;
+  {
+    const loiCheckFiles = [
+      'src/data/SignatureWeaponsData.js',
+      'src/data/CharacterKits7.js',
+      'src/data/stories/CompanionLorePart1.js',
+      'src/data/BondsData.js',
+      'src/data/DaiVietStoryData.js',
+      'src/data/DaiVietCombatStory.js',
+      'src/data/BattleScriptsPart1.js',
+      'src/data/BattleScriptsPart2.js',
+      'src/data/StoryWorldBible.js',
+      'src/data/ThinhVoChapter.js',
+      'src/data/MaiTuocPhongBanter100.js',
+      ...fs.readdirSync(path.join(ROOT, 'src/data/dai-viet')).filter((f) => f.endsWith('.js')).map((f) => 'src/data/dai-viet/' + f),
+    ];
+    const staffRe = /(cây côn|thiết côn|côn trúc|côn sắt|trường côn|cán côn|đòn côn|đường côn|vung côn|xoay côn|cầm côn|thu côn|thử côn|đối côn|so côn|côn pháp|đả cẩu bổng|trúc bổng|xoay bổng|cây bổng|bổng hộ hành|bổng giữ đường)(?![a-zà-ỹ])/i;
+    for (const rel of loiCheckFiles) {
+      const lines = fs.readFileSync(path.join(ROOT, rel), 'utf8').split('\n');
+      for (let i = 0; i < lines.length; i++) {
+        const ln = lines[i];
+        if (/(Lôi Nam|companion_01)/i.test(ln) && staffRe.test(ln)) {
+          if (/Hùng Côn/i.test(ln) && !/Lôi Nam[^~|]*(cây côn|côn trúc|côn sắt|côn pháp|đòn côn|đường côn|vung côn|xoay côn|cầm côn|thu côn|cán côn)/i.test(ln)) continue;
+          if (/đám huynh đệ giữ bến[^|]*vung côn/i.test(ln)) continue;
+          if (/Đỡ cây thiết côn lên, vỗ vai ông/i.test(ln)) continue;
+          loiNamStaffLeaks++;
+          fail('STUDIO_GOVERNANCE', `Lôi Nam staff/bổng leak in ${rel}:${i + 1}`);
+        }
+      }
+    }
+  }
+  stats.loiNamStaffLeaks = loiNamStaffLeaks;
 
   stats.sceneDialogueMismatches = sceneDialogueMismatches;
 
