@@ -1166,6 +1166,36 @@ const SUB_TO_PARENT = {
       fail('STUDIO_GOVERNANCE', `D07H05 live board wrong: home=${home0705.length}, enemy=${enemy0705.length} (${enemy0705[0]?.characterId}), wave=${Boolean(eng3.combat.nextBossWave)}`);
     }
     stats.strictStoryDuelsVerified = verifiedCount;
+
+    // v2.51.0 Regression Gate 1: Verify 7 pinned faction-exact story episodes
+    const expectedFactions = [
+      ['D06H06', 'hac_anh'],
+      ['D06H18', 'hac_anh'],
+      ['D11H04', 'son_tac'],
+      ['D14H19', 'hac_anh'],
+      ['D16H16', 'hac_anh'],
+      ['D17H04', 'bac_trieu'],
+      ['D19H19', 'hac_anh'],
+    ];
+    let factionExactMatches = 0;
+    for (const [epId, expectFac] of expectedFactions) {
+      const ep = ALL_EPISODES.find((e) => e.id === epId);
+      const gotFac = ep?.battlePack?.factionId;
+      if (gotFac !== expectFac) {
+        fail('STUDIO_GOVERNANCE', `${epId} faction mismatch: expected ${expectFac}, got ${gotFac}`);
+      } else {
+        factionExactMatches++;
+      }
+    }
+    stats.factionExactMatches = factionExactMatches;
+
+    // v2.51.0 Regression Gate 2: Verify region3_vault roof/beams are blocked while hall floor is walkable
+    const roofBlocked = !isWalkablePoint('region3_vault', 180, 360) && !isWalkablePoint('region3_vault', 380, 390);
+    const floorWalkable = isWalkablePoint('region3_vault', 350, 620) && isWalkablePoint('region3_vault', 350, 1020);
+    if (!roofBlocked || !floorWalkable) {
+      fail('STUDIO_GOVERNANCE', `region3_vault walkability regression: roofBlocked=${roofBlocked}, floorWalkable=${floorWalkable}`);
+    }
+    stats.vaultRoofBlocked = roofBlocked && floorWalkable;
   }
 
   stats.sceneDialogueMismatches = sceneDialogueMismatches;

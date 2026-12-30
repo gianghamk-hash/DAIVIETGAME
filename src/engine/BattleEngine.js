@@ -549,24 +549,36 @@ function buildAuthenticEnemy(e, index, chapter, epNum, isWeeklyBoss, isMazeBattl
   const earlyPartyMul = isCh1Duo
     ? (unit.isBoss ? 0.44 : 0.46)
     : (isStoryDuel && homeCount === 1
-      ? 0.48
-      : (homeCount <= 2 ? 0.62 : homeCount === 3 ? 0.82 : (chapter <= 2 && isBossPack && homeCount >= 5 ? 1.38 : 1.0)));
-  // v2.47.0 / v2.48.2 Tactical Challenge Tuning: fair Ch.1 onboarding boss, tough Ch.2+ & scaling Tower/Arena
-  const baseHpScale = unit.isBoss ? (isWeeklyBoss ? 1.52 : (isCh1Duo ? 1.15 : (chapter <= 2 ? 1.46 : 1.40))) : (isCh1Duo ? 0.62 : 0.78);
-  const baseAtkScale = unit.isBoss ? (isWeeklyBoss ? 0.92 : (isCh1Duo ? 0.74 : (chapter <= 2 ? 0.90 : 0.86))) : (isCh1Duo ? 0.56 : 0.64);
-  const mazeMul = isMazeBattle ? 1.12 : 1.0;
+      ? 0.58
+      : (isStoryDuel && homeCount === 2
+        ? 0.74
+        : (homeCount <= 2 ? 0.68 : homeCount === 3 ? 0.86 : (chapter <= 2 && isBossPack && homeCount >= 5 ? 1.42 : 1.0))));
+  // v2.51.0 Story Balance Re-tuning: Ch.1 Lv.1 duo stays fair & winnable; Ch.2-28 story ramps up for real tactical depth!
+  const storyRamp = (isCh1Duo || explicitLv > 0 || isWeeklyBoss)
+    ? 1.0
+    : (chapter <= 1 ? 1.0 : (1.16 + Math.min(0.32, (chapter - 2) * 0.015)));
+  const baseHpScale = unit.isBoss
+    ? (isWeeklyBoss ? 1.62 : (isCh1Duo ? 1.15 : (chapter <= 2 ? 1.56 : 1.62)))
+    : (isCh1Duo ? 0.62 : 0.94);
+  const baseAtkScale = unit.isBoss
+    ? (isWeeklyBoss ? 1.02 : (isCh1Duo ? 0.74 : (chapter <= 2 ? 1.00 : 1.04)))
+    : (isCh1Duo ? 0.56 : 0.78);
+  const mazeMul = isMazeBattle ? 1.15 : 1.0;
   const modeScale = explicitLv > 0 ? Math.max(0.95, Math.min(3.2, Number(pack?.enemyScale || 1))) : 1.0;
 
-  unit.stats.maxHp = Math.max(110, Math.round(unit.stats.maxHp * baseHpScale * budget * earlyPartyMul * mazeMul * modeScale));
+  unit.stats.maxHp = Math.max(110, Math.round(unit.stats.maxHp * baseHpScale * budget * earlyPartyMul * storyRamp * mazeMul * modeScale));
   unit.stats.hp = unit.stats.maxHp;
-  unit.stats.physicalAtk = Math.max(12, Math.round(unit.stats.physicalAtk * baseAtkScale * budget * earlyPartyMul * mazeMul * modeScale));
-  unit.stats.magicalAtk = Math.max(12, Math.round(unit.stats.magicalAtk * baseAtkScale * budget * earlyPartyMul * mazeMul * modeScale));
+  unit.stats.physicalAtk = Math.max(12, Math.round(unit.stats.physicalAtk * baseAtkScale * budget * earlyPartyMul * Math.min(1.30, storyRamp) * mazeMul * modeScale));
+  unit.stats.magicalAtk = Math.max(12, Math.round(unit.stats.magicalAtk * baseAtkScale * budget * earlyPartyMul * Math.min(1.30, storyRamp) * mazeMul * modeScale));
   if (isCh1Duo) {
     unit.stats.physicalDef = Math.round((unit.stats.physicalDef || 15) * 0.78);
     unit.stats.magicalDef = Math.round((unit.stats.magicalDef || 15) * 0.78);
   } else if (unit.isBoss || explicitLv > 0) {
-    unit.stats.physicalDef = Math.round((unit.stats.physicalDef || 15) * 1.12);
-    unit.stats.magicalDef = Math.round((unit.stats.magicalDef || 15) * 1.12);
+    unit.stats.physicalDef = Math.round((unit.stats.physicalDef || 15) * 1.22);
+    unit.stats.magicalDef = Math.round((unit.stats.magicalDef || 15) * 1.22);
+  } else {
+    unit.stats.physicalDef = Math.round((unit.stats.physicalDef || 15) * 1.10);
+    unit.stats.magicalDef = Math.round((unit.stats.magicalDef || 15) * 1.10);
   }
 
   // Assign mixed EnemyArchetypes (troop_spear/saber/archer/heavy/shadow) matching game gốc EncounterFactory

@@ -239,18 +239,32 @@ export const MAP_NAV_DATA = {
     ],
   },
 
-  // map_r3_vault.webp (756x1344) — Mật Các Kho Đông & Phủ Kiểm Sát Thăng Long
+  // map_r3_vault.webp (756x1344) — Mật Các Kho Đông & Phủ Kiểm Sát Thăng Long (v2.51.0 exact floor, no roof/bookshelf spawns)
   region3_vault: {
     walkablePolys: [
-      [[105, 340], [650, 340], [650, 1185], [105, 1185]],
+      // Upper interior wooden hall floor (strictly below roof beams & clear of left/right bookshelves)
+      [[225, 570], [455, 535], [515, 625], [310, 720], [215, 665]],
+      // Lower interior wooden hall floor (clear of center & right bookshelves)
+      [[385, 665], [545, 650], [600, 795], [465, 885], [385, 815]],
+      // Open stone courtyard plaza in front of the vault steps
+      [[60, 885], [205, 785], [385, 885], [575, 1025], [455, 1175], [310, 1235], [65, 1075]],
     ],
     blockedPolys: [
-      [[0, 0], [756, 0], [756, 310], [0, 310]],
+      // Upper roof, beams, and outer garden wall
+      [[0, 0], [756, 0], [756, 530], [0, 530]],
+      // Left-wall bookshelves
+      [[0, 530], [210, 530], [210, 760], [0, 760]],
+      // Right-wall bookshelves
+      [[545, 530], [756, 530], [756, 710], [545, 710]],
+      // Center-divider bookshelves
+      [[305, 715], [415, 715], [415, 845], [305, 845]],
+      // Bottom-right roof corner
+      [[480, 1110], [756, 1110], [756, 1344], [480, 1344]],
     ],
     portals: [
-      { id: 'pt_r3vault_r3', label: 'Ra Phố Kinh Thành Thăng Long', x: 378, y: 1150, r: 50, toScene: 'region3', spawnX: 375, spawnY: 495, color: '#fbbf24' },
-      { id: 'pt_r3vault_dock', label: 'Lối Tắt Ra Bến Chương Dương', x: 600, y: 745, r: 44, toScene: 'region3_dock', spawnX: 378, spawnY: 1060, color: '#38bdf8' },
-      { id: 'pt_r3vault_prison', label: 'Xuống Phòng Giam Đại Lao', x: 175, y: 745, r: 44, toScene: 'region3_prison', spawnX: 350, spawnY: 1005, color: '#f97316' },
+      { id: 'pt_r3vault_r3', label: 'Ra Phố Kinh Thành Thăng Long', x: 350, y: 1125, r: 50, toScene: 'region3', spawnX: 375, spawnY: 495, color: '#fbbf24' },
+      { id: 'pt_r3vault_dock', label: 'Lối Tắt Ra Bến Chương Dương', x: 525, y: 805, r: 44, toScene: 'region3_dock', spawnX: 378, spawnY: 1060, color: '#38bdf8' },
+      { id: 'pt_r3vault_prison', label: 'Xuống Phòng Giam Đại Lao', x: 195, y: 815, r: 44, toScene: 'region3_prison', spawnX: 350, spawnY: 1005, color: '#f97316' },
     ],
   },
 
@@ -292,7 +306,7 @@ export const MAP_NAV_DATA = {
     ],
     portals: [
       { id: 'pt_r3prison_r3', label: 'Ra Phố Kinh Thành Thăng Long', x: 335, y: 1035, r: 46, toScene: 'region3', spawnX: 375, spawnY: 495, color: '#fbbf24' },
-      { id: 'pt_r3prison_vault', label: 'Lên Mật Các Kho Đông', x: 425, y: 515, r: 44, toScene: 'region3_vault', spawnX: 215, spawnY: 745, color: '#f87171' },
+      { id: 'pt_r3prison_vault', label: 'Lên Mật Các Kho Đông', x: 425, y: 515, r: 44, toScene: 'region3_vault', spawnX: 235, spawnY: 855, color: '#f87171' },
     ],
   },
 

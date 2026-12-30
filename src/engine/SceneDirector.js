@@ -1451,7 +1451,7 @@ export class SceneDirector {
         const pB = findClearSpot(this.scene, mp.x + 105, mp.y + 30, 24);
         const boss = makeEnemy('trinh_nghiem', 'Trịnh Nghiêm', 'trinh_nghiem', pBoss.x, pBoss.y, { z: 185, facingX: -1, scale: 1.16, alert: '!' });
         const ha1 = makeEnemy('ha_ch6_1', 'Sát thủ Hắc Ảnh', 'hac_anh', pA.x, pA.y, { z: 165, facingX: 1, alert: '!' });
-        const ha2 = makeEnemy('ha_ch6_2', 'Hộ vệ Vạn Lợi', 'ho_ve', pB.x, pB.y, { z: 165, facingX: -1, alert: '!' });
+        const ha2 = makeEnemy('ha_ch6_2', 'Sát Thủ Hắc Ảnh', 'hac_anh', pB.x, pB.y, { z: 165, facingX: -1, alert: '!' });
         this.actors.push(boss, ha1, ha2);
         this.addTween(boss, { z: 0 }, 0.48, 'in');
         this.addTween(ha1, { z: 0 }, 0.52, 'in');

@@ -51,7 +51,7 @@ export const SCENE_FACILITIES = {
     { id: 'fac_portal', name: 'Bến Thuyền Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 425, y: 920 },
   ],
   region3_vault: [
-    { id: 'fac_portal', name: 'Cổng Ra Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 580, y: 1110 },
+    { id: 'fac_portal', name: 'Cổng Ra Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 425, y: 1085 },
   ],
   region3_dock: [
     { id: 'fac_portal', name: 'Bến Thuyền Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 580, y: 1110 },
@@ -203,7 +203,7 @@ export class OverworldEngine {
     for (const k of CHIBI_KEYS) {
       const im = new Image();
       im.decoding = 'async';
-      im.src = `./assets/images/chibi/${k}.webp`;
+      im.src = `./assets/images/chibi/${k}.webp?v=2.51`;
       this.chibi[k] = im;
     }
 
@@ -663,6 +663,73 @@ export class OverworldEngine {
       if (!validIds.has(this.banter.active.idA) || !validIds.has(this.banter.active.idB)) {
         this.banter.active = null;
       }
+    }
+  }
+
+  // v2.51.0: Gather all speaking NPCs & followers into a natural conversation circle beside Trần Phong on walkable floor
+  gatherSpeakersForDialogue(lines = []) {
+    if (!Array.isArray(lines) || !lines.length) return;
+    const sc = this.getActiveScene();
+    const b = sc.bounds;
+    const spkSet = new Set();
+    for (const row of lines) {
+      const sp = Array.isArray(row) ? String(row[0] || '') : String(row?.speaker || '');
+      const low = sp.trim().toLowerCase();
+      if (!low || /^(người kể|trần phong|bạn|hệ thống|dẫn chuyện)$/i.test(low)) continue;
+      spkSet.add(low);
+    }
+    if (!spkSet.size) return;
+
+    const px = this.player.x;
+    const py = this.player.y;
+    const participants = [];
+    const seenIds = new Set();
+    const matchesSpeaker = (name) => {
+      const n = String(name || '').trim().toLowerCase();
+      if (!n) return false;
+      for (const s of spkSet) {
+        if (n === s || n.includes(s) || s.includes(n)) return true;
+      }
+      return false;
+    };
+
+    for (const a of (this.director?.actors || [])) {
+      if (a.knocked || a.alpha <= 0.1) continue;
+      if (matchesSpeaker(a.name)) {
+        participants.push(a);
+        seenIds.add(a.sprite || a.name);
+      }
+    }
+    for (const f of (this.followers || [])) {
+      if (seenIds.has(f.sprite || f.name)) continue;
+      if (matchesSpeaker(f.name)) {
+        participants.push(f);
+        seenIds.add(f.sprite || f.name);
+      }
+    }
+    if (!participants.length) return;
+
+    // Position speaking characters in a clean arc 68–94px from Trần Phong on guaranteed walkable floor
+    const angles = [-0.45, 0.45, -1.25, 1.25, 2.35, -2.35];
+    participants.forEach((actor, idx) => {
+      const dist = Math.hypot(actor.x - px, actor.y - py);
+      if (dist > 135 || this.isBlocked(actor.x, actor.y)) {
+        const baseAng = angles[idx % angles.length];
+        let placed = null;
+        for (const r of [74, 92, 60, 110]) {
+          const tx = Math.max(b.minX + 16, Math.min(b.maxX - 16, px + Math.cos(baseAng) * r));
+          const ty = Math.max(b.minY + 16, Math.min(b.maxY - 16, py + Math.sin(baseAng) * r));
+          if (!this.isBlocked(tx, ty)) { placed = { x: tx, y: ty }; break; }
+        }
+        if (placed) {
+          actor.x = placed.x;
+          actor.y = placed.y;
+        }
+      }
+      actor.facingX = actor.x >= px ? -1 : 1;
+    });
+    if (participants[0]) {
+      this.player.facingX = participants[0].x >= px ? 1 : -1;
     }
   }
 

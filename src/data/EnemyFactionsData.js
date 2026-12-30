@@ -253,6 +253,10 @@ export function resolveEnemyFactionId({
   const qid = String(quest?.id ?? '');
   if (qid === 'D01H17') return 'ngu_vien';
   if (qid === 'D01H10') return 'son_tac';
+  // v2.51.0: Exact canonical episode faction pins (100% match story dialogue -> overworld chibi -> battle!)
+  if (qid === 'D06H06' || qid === 'D06H18' || qid === 'D14H19' || qid === 'D16H16' || qid === 'D19H19') return 'hac_anh';
+  if (qid === 'D11H04') return 'son_tac';
+  if (qid === 'D17H04') return 'bac_trieu';
   if (drill) return 'ngu_vien';
 
   // 3. Dungeon-specific factions

@@ -256,6 +256,40 @@ export function reviewAndCorrectByChiefDirector(stage, ep, scene, findClearSpot,
     primary.facingX = primary.x >= stage.playerStart.x ? -1 : 1;
   }
 
+  // Rule 6 (v2.51.0): 100% Overworld-to-Battle Faction Sync — never show Vạn Lợi chibi when battle is Hắc Ảnh Minh (or vice versa)!
+  if (ep?.battlePack?.enemies?.length) {
+    const lead = ep.battlePack.enemies[0];
+    const fid = ep.battlePack.factionId || '';
+    const factionChibiMap = {
+      van_loi: { sprite: 'van_loi', label: 'Hộ Vệ Vạn Lợi' },
+      hac_anh: { sprite: 'hac_anh', label: 'Sát Thủ Hắc Ảnh' },
+      huyet_sat: { sprite: 'huyet_sat', label: 'Huyết Sát Cuồng Đồ' },
+      bac_trieu: { sprite: 'thiet_ky', label: 'Thiết Kỵ Bắc Triều' },
+      son_tac: { sprite: 'son_tac', label: 'Sơn Tặc' },
+      ngu_vien: { sprite: 'ngu_vien', label: 'Đệ Tử Đối Luyện' },
+    };
+    const canonicalLeadSprite = (lead?.sprite && /^(companion_\d+|thiet_dien_quy|trinh_nghiem|huyet_sat|cao_le|ha_lap|do_mau)$/.test(lead.sprite))
+      ? lead.sprite
+      : (factionChibiMap[fid]?.sprite || null);
+    const genericFoeSprites = new Set(['ho_ve', 'van_loi', 'hac_anh', 'huyet_sat', 'huyet_sat_linh', 'thiet_ky', 'son_tac', 'ngu_vien', 'linh_gac']);
+    if (canonicalLeadSprite) {
+      let leadSynced = false;
+      for (const actor of cast) {
+        if (!actor || !actor.isEnemy) continue;
+        if (genericFoeSprites.has(actor.sprite)) {
+          const targetSp = (!leadSynced && canonicalLeadSprite) ? canonicalLeadSprite : (factionChibiMap[fid]?.sprite || canonicalLeadSprite);
+          const targetName = (!leadSynced && lead?.name) ? lead.name.split('·')[0].trim() : (factionChibiMap[fid]?.label || actor.name);
+          if (actor.sprite !== targetSp) {
+            corrections.push(`Synced overworld enemy '${actor.name}' (${actor.sprite}) -> '${targetName}' (${targetSp})`);
+            actor.sprite = targetSp;
+            actor.name = targetName;
+          }
+          leadSynced = true;
+        }
+      }
+    }
+  }
+
   // Rule 5: Keep triggerZone walkable and aligned between playerStart & primary NPC
   if (scene && stage.triggerZone && !isValidWalkable(scene, stage.triggerZone.x, stage.triggerZone.y)) {
     const fixedTz = findClearSpot(scene, stage.triggerZone.x, stage.triggerZone.y, 22);
