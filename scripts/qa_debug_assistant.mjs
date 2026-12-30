@@ -41,6 +41,7 @@ import {
   ALL_CHIBI_KEYS,
 } from '../src/engine/EpisodeMapDirector.js';
 import { MAP_NAV_DATA, isWalkablePoint, findPath } from '../src/engine/MapNavigation.js';
+import { SCENE_ATMOSPHERE, renderAtmosphereGround, renderAtmosphereSky } from '../src/engine/MapAtmosphere.js';
 import { SCENE_FACILITIES } from '../src/engine/OverworldEngine.js';
 import { resolveStoryPartyForEpisode } from '../src/engine/directors/StorySquadDirector.js';
 
@@ -1196,6 +1197,37 @@ const SUB_TO_PARENT = {
       fail('STUDIO_GOVERNANCE', `region3_vault walkability regression: roofBlocked=${roofBlocked}, floorWalkable=${floorWalkable}`);
     }
     stats.vaultRoofBlocked = roofBlocked && floorWalkable;
+
+    // v2.52.0 Regression Gate: Verify MapAtmosphere (Fire, Fog, Clouds, Wind) across all scenes
+    const sceneList = Object.values(SCENES);
+    let fireScenes = 0, fogScenes = 0, cloudScenes = 0, windScenes = 0, atmoVerified = 0;
+    const mockAtmoCtx = {
+      save(){}, restore(){}, translate(){}, rotate(){},
+      beginPath(){}, closePath(){}, moveTo(){}, lineTo(){},
+      quadraticCurveTo(){}, bezierCurveTo(){}, arc(){}, ellipse(){},
+      fill(){}, stroke(){},
+      createRadialGradient: () => ({ addColorStop(){} }),
+      createLinearGradient: () => ({ addColorStop(){} }),
+    };
+    const mockSparks = [{ x: 0, y: -10, life: 0.3, size: 2 }];
+    for (const sc of sceneList) {
+      const cfg = SCENE_ATMOSPHERE[sc.id];
+      if (!cfg) {
+        fail('STUDIO_GOVERNANCE', `Scene '${sc.id}' missing entry in SCENE_ATMOSPHERE`);
+        continue;
+      }
+      if (cfg.fires && cfg.fires.length) fireScenes++;
+      if (cfg.fog) fogScenes++;
+      if (cfg.clouds) cloudScenes++;
+      if (cfg.wind) windScenes++;
+      renderAtmosphereGround(mockAtmoCtx, sc, 12345, mockSparks);
+      renderAtmosphereSky(mockAtmoCtx, sc, 12345);
+      atmoVerified++;
+    }
+    if (!fireScenes || !fogScenes || !cloudScenes || !windScenes) {
+      fail('STUDIO_GOVERNANCE', `Missing atmosphere layer: fire=${fireScenes} fog=${fogScenes} clouds=${cloudScenes} wind=${windScenes}`);
+    }
+    stats.atmosphereScenesVerified = atmoVerified;
   }
 
   stats.sceneDialogueMismatches = sceneDialogueMismatches;

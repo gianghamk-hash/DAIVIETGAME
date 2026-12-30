@@ -9,6 +9,7 @@ import { REGION_UNLOCK_CHAPTER } from '../data/sideActivities.js';
 import { isWalkablePoint, nearestWalkablePoint, findPath, getScenePortals } from './MapNavigation.js';
 import { AMBIENT_NPCS_BY_SCENE, getAmbientBarks } from '../data/AmbientNpcData.js';
 import { getSceneCampfire } from './directors/CompanionSoulDirector.js';
+import { renderAtmosphereGround, renderAtmosphereSky } from './MapAtmosphere.js';
 
 export const SCENE_FACILITIES = {
   // VÙNG 1: Quán Rồng Lửa (Độc quyền: Thợ Bảy Lò Rèn · Quán Chủ Bầu Cua · Bà Tư Lửa Trại · Bảng Truy Nã)
@@ -2261,6 +2262,7 @@ export class OverworldEngine {
     }
 
     this.renderSceneAmbient(ctx, sc, now);
+    renderAtmosphereGround(ctx, sc, now, this.sparks);
 
     const ep = this.cb.getEpisode?.();
     const hasUnfiredTrigger = Boolean(this.director.triggerZone && !this.director.triggerZone.fired);
@@ -2387,6 +2389,7 @@ export class OverworldEngine {
     this._renderFootParticles(ctx);
     renderList.sort((a, b) => a.y - b.y);
     for (const r of renderList) r.draw();
+    renderAtmosphereSky(ctx, sc, now);
 
     this.director.renderWorldVfx(ctx);
     this.director.renderLighting(ctx, sc.worldW, sc.worldH);
