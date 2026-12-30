@@ -7,7 +7,10 @@ import {
   getGearEnhanceLevel,
   enhanceGearItem,
   sellGearItem,
+  autoEquipBestGear,
+  hasBetterGearInBag,
 } from '../src/data/rpgSystems.js';
+import { recommendBattleSquad, recommendFormationCells } from '../src/combat/TeamAdvisor.js';
 /**
  * DAIVIETGAME — QA & Debug Assistant (Trợ Lý Kiểm Thử & Rà Lỗi Tự Động)
  * Runs 10 comprehensive audit suites across ALL 530 episodes, 21 maps, 87 speakers,
@@ -47,6 +50,16 @@ import {
   ESCORT_DAILY_LIMIT,
   ARENA_DAILY_REWARD_LIMIT,
   BOUNTY_DAILY_LIMIT,
+  AFK_MAX_MINUTES,
+  computeAfkChestStatus,
+  claimAfkChest,
+  DAILY_MISSIONS,
+  DAILY_MILESTONES,
+  recordDailyProgress,
+  getDailyMissionSummary,
+  claimDailyMission,
+  claimDailyMilestone,
+  SUBMAP_TREASURES,
 } from '../src/data/sideActivities.js';
 import { SCENES, SceneDirector } from '../src/engine/SceneDirector.js';
 import {
@@ -1574,6 +1587,182 @@ const SUB_TO_PARENT = {
       }
       stats.fishingExpectedPremiumSilver = Number(expectedPremiumSilver.toFixed(2));
       stats.economyExploitChecksPassed = true;
+    }
+
+    // v2.56.0 Regression Gate: Pack A (Journal Lock, JSON Save Hardening, Auto-Equip, TeamAdvisor, HUD Red-Dots, Battle Pause/Inspect/Telegraph)
+    {
+      // 1) Auto-Equip Best Gear & Better-Gear Detection
+      const weaponsSorted = ALL_GEAR.filter((g) => g.slot === 'weapon').sort((a, b) => (a.stats?.physicalAtk || a.stats?.atk || 0) - (b.stats?.physicalAtk || b.stats?.atk || 0));
+      const weakWep = weaponsSorted[0];
+      const strongWep = weaponsSorted[weaponsSorted.length - 1];
+      const eqSave = {
+        ownedGear: [weakWep.id, strongWep.id],
+        equipped: { weapon: weakWep.id },
+        gearEnhance: {},
+      };
+      if (!hasBetterGearInBag(eqSave)) {
+        fail('STUDIO_GOVERNANCE', `hasBetterGearInBag failed to detect stronger weapon ${strongWep.id} over ${weakWep.id}`);
+      }
+      const eqRes = autoEquipBestGear(eqSave);
+      if (!eqRes.ok || eqSave.equipped.weapon !== strongWep.id || hasBetterGearInBag(eqSave)) {
+        fail('STUDIO_GOVERNANCE', `autoEquipBestGear did not equip ${strongWep.id} cleanly`);
+      }
+
+      // 2) TeamAdvisor Squad & Collision-Free 4x4 Formation
+      const advSave = {
+        recruited: ['kha_van', 'companion_01', 'companion_03', 'companion_08', 'companion_53', 'companion_54'],
+        compStars: { companion_01: 3, companion_03: 2, companion_08: 2 },
+        skills: { sect: 'CaiBang' },
+      };
+      const recIds = recommendBattleSquad(advSave, COMPANIONS, 4);
+      if (!recIds.length || recIds.length > 4) {
+        fail('STUDIO_GOVERNANCE', `recommendBattleSquad returned invalid count: ${recIds.length}`);
+      }
+      const mockDesc = [
+        { key: 'hero', isHero: true, role: 'Đấu Sĩ' },
+        { key: 'kv', role: 'Hỗ Trợ / Hồi Phục' },
+        ...recIds.map((id) => {
+          const c = COMPANIONS.find((x) => x.id === id);
+          return { key: id, role: c?.role || 'Sát Thương' };
+        }),
+      ];
+      const cells = recommendFormationCells(mockDesc);
+      const cellKeys = new Set(Object.values(cells).map((c) => `${c.x},${c.y}`));
+      if (cellKeys.size !== mockDesc.length || cells.hero?.x !== 3) {
+        fail('STUDIO_GOVERNANCE', `recommendFormationCells collision or wrong frontline placement: ${JSON.stringify(cells)}`);
+      }
+
+      // 3) Battle Pause Freeze & Unit Inspect/Telegraph/DPR Cap
+      const d01 = ALL_EPISODES.find((e) => e.id === 'D01H19');
+      const mkCvP = { width: 756, height: 1344, getContext: mkCtx3, style: {}, getBoundingClientRect: () => ({ left: 0, top: 0, width: 756, height: 1344, right: 756, bottom: 1344 }) };
+      const engP = new BattleEngine(mkCvP, null, { playSfx(){}, playHit(){}, playSkill(){}, playVictory(){}, playDefeat(){} }, { onHudUpdate(){}, onBattleEnd(){}, onSkillBanner(){} });
+      engP.start(d01.battlePack, 1, null, 'D01H19', () => {}, { includeKv: true, members: [] });
+      engP.update(0.15);
+      const elapsedBeforePause = engP.combat.elapsed;
+      engP.togglePause();
+      engP.update(0.45);
+      const elapsedWhilePaused = engP.combat.elapsed;
+      engP.togglePause();
+      engP.update(0.15);
+      const elapsedAfterResume = engP.combat.elapsed;
+      if (!(elapsedWhilePaused === elapsedBeforePause && elapsedAfterResume > elapsedWhilePaused)) {
+        fail('STUDIO_GOVERNANCE', `BattleEngine pause failed: before=${elapsedBeforePause}, paused=${elapsedWhilePaused}, resumed=${elapsedAfterResume}`);
+      }
+      engP.stop();
+
+      // 4) Wiring checks across index.html, src/main.js, src/ui/BattleRenderer.js, css/game.css
+      const htmlV256 = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+      const rendV256 = fs.readFileSync(path.join(ROOT, 'src/ui/BattleRenderer.js'), 'utf8');
+      if (!htmlV256.includes('id="btn-battle-pause"') || !htmlV256.includes('id="battle-inspect"')) {
+        fail('STUDIO_GOVERNANCE', 'index.html missing v2.56.0 #btn-battle-pause or #battle-inspect');
+      }
+      if (!rendV256.includes('pickUnitAtClient') || !rendV256.includes('bossMpRatio >= 0.82') || !/devicePixelRatio \|\| 1, 2/.test(rendV256)) {
+        fail('STUDIO_GOVERNANCE', 'BattleRenderer.js missing v2.56.0 pickUnitAtClient, Boss MP telegraph, or DPR<=2 cap');
+      }
+      for (const hook of ['SAVE_BACKUP_KEY', 'backupCurrentSave', 'loadBackupSave', 'computeHudRedDots', 'syncHudRedDots', 'autoEquipBestGear', 'recommendBattleSquad', 'clamped > maxReached']) {
+        if (!mainJsTxt.includes(hook)) {
+          fail('STUDIO_GOVERNANCE', `src/main.js missing v2.56.0 Pack A hook: ${hook}`);
+        }
+      }
+      if (!cssTxt.includes('.has-red-dot') || !cssTxt.includes('.battle-inspect-card') || !cssTxt.includes('.prep-advisor-row')) {
+        fail('STUDIO_GOVERNANCE', 'css/game.css missing v2.56.0 Pack A styles');
+      }
+      stats.packAV256Verified = true;
+    }
+
+    // v2.57.0 Regression Gate: Pack B (AFK Idle Chest, Daily Missions, Dialogue Auto/Backlog, Mini-map & 18 Walkable Sub-Map Treasures)
+    {
+      const tNow = 1770000000000;
+      // 1) AFK Idle Chest cap, anti-clock-tamper, and no double-claim
+      const afkSave = { sideStats: { afkLastClaimAt: tNow - 2 * 60000 } };
+      if (claimAfkChest(afkSave, 5, tNow).ok) {
+        fail('STUDIO_GOVERNANCE', 'AFK chest allowed claiming before AFK_MIN_CLAIM_MINUTES!');
+      }
+      const futureSave = { sideStats: { afkLastClaimAt: tNow + 3600000 } };
+      if (computeAfkChestStatus(futureSave, 5, tNow).elapsedMinutes !== 0) {
+        fail('STUDIO_GOVERNANCE', 'AFK chest failed to clamp future timestamp tampering!');
+      }
+      const longSave = { sideStats: { afkLastClaimAt: tNow - 48 * 3600000 } };
+      const longSt = computeAfkChestStatus(longSave, 10, tNow);
+      if (longSt.elapsedMinutes !== AFK_MAX_MINUTES) {
+        fail('STUDIO_GOVERNANCE', `AFK chest exceeded 12h cap: got ${longSt.elapsedMinutes}m vs ${AFK_MAX_MINUTES}m`);
+      }
+      const claimedAfk = claimAfkChest(longSave, 10, tNow);
+      if (!claimedAfk.ok || claimedAfk.silver <= 0 || claimedAfk.fish <= 0 || claimAfkChest(longSave, 10, tNow).ok) {
+        fail('STUDIO_GOVERNANCE', 'AFK chest claim or double-claim guard failed!');
+      }
+
+      // 2) Daily Missions & Milestones (60đ + 100đ + shards, zero double-claim)
+      const dmSave = { recruited: ['kha_van', 'companion_01'], compShards: {}, sideStats: {} };
+      for (const m of DAILY_MISSIONS) recordDailyProgress(dmSave, m.key, m.target, tNow);
+      for (const m of DAILY_MISSIONS) {
+        const r = claimDailyMission(dmSave, m.id, tNow);
+        if (!r.ok || claimDailyMission(dmSave, m.id, tNow).ok) {
+          fail('STUDIO_GOVERNANCE', `Daily mission claim or double-claim guard failed for ${m.id}`);
+        }
+      }
+      const dmSum = getDailyMissionSummary(dmSave, tNow);
+      if (dmSum.points !== 100) {
+        fail('STUDIO_GOVERNANCE', `Expected 100 daily points after 5 tasks, got ${dmSum.points}`);
+      }
+      for (const ms of DAILY_MILESTONES) {
+        const mr = claimDailyMilestone(dmSave, ms.id, tNow);
+        if (!mr.ok || claimDailyMilestone(dmSave, ms.id, tNow).ok) {
+          fail('STUDIO_GOVERNANCE', `Daily milestone claim or double-claim guard failed for ${ms.id}`);
+        }
+      }
+      if ((dmSave.compShards?.companion_01 || 0) < 5) {
+        fail('STUDIO_GOVERNANCE', 'Daily milestone 100đ failed to grant +5 companion shards!');
+      }
+
+      // 3) All 18 Sub-Map Discovery Treasures: unique IDs, walkable floor, >= 90px clearance from portals/facilities
+      const trIds = new Set();
+      let unwalkableTreasures = 0;
+      for (const tr of SUBMAP_TREASURES) {
+        if (trIds.has(tr.id)) fail('STUDIO_GOVERNANCE', `Duplicate treasure ID: ${tr.id}`);
+        trIds.add(tr.id);
+        const sc = SCENES[tr.sceneId];
+        const nav = MAP_NAV_DATA[tr.sceneId];
+        if (!sc || !nav) {
+          unwalkableTreasures++;
+          fail('STUDIO_GOVERNANCE', `Treasure ${tr.id} references invalid scene ${tr.sceneId}`);
+          continue;
+        }
+        if (!isWalkablePoint(tr.sceneId, tr.x, tr.y, 16, sc.bounds)) {
+          unwalkableTreasures++;
+          fail('STUDIO_GOVERNANCE', `Treasure ${tr.id} at (${tr.x},${tr.y}) in ${tr.sceneId} is unwalkable!`);
+        }
+        for (const pt of nav.portals || []) {
+          if (Math.hypot(tr.x - pt.x, tr.y - pt.y) < 90) {
+            unwalkableTreasures++;
+            fail('STUDIO_GOVERNANCE', `Treasure ${tr.id} overlaps portal ${pt.id} in ${tr.sceneId}`);
+          }
+        }
+        for (const fac of SCENE_FACILITIES[tr.sceneId] || []) {
+          if (Math.hypot(tr.x - fac.x, tr.y - fac.y) < 90) {
+            unwalkableTreasures++;
+            fail('STUDIO_GOVERNANCE', `Treasure ${tr.id} overlaps facility ${fac.id} in ${tr.sceneId}`);
+          }
+        }
+      }
+
+      // 4) Dialogue Auto-Read, Backlog & Mini-Map wiring checks
+      const htmlV257 = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+      const owV257 = fs.readFileSync(path.join(ROOT, 'src/engine/OverworldEngine.js'), 'utf8');
+      if (!htmlV257.includes('id="dlg-auto"') || !htmlV257.includes('id="dlg-log"') || !htmlV257.includes('id="dlg-history-panel"')) {
+        fail('STUDIO_GOVERNANCE', 'index.html missing v2.57.0 dialogue Auto-Read or Backlog controls');
+      }
+      if (!owV257.includes('_renderMiniMap') || !owV257.includes('_drawTreasureNode') || !owV257.includes('getActiveTreasures')) {
+        fail('STUDIO_GOVERNANCE', 'OverworldEngine.js missing v2.57.0 mini-map or hidden treasure renderer');
+      }
+      for (const hook of ['scheduleDlgAutoAdvance', 'renderDialogueHistory', 'claimAfkChest', 'claimDailyMission', 'onInteractTreasure', 'openedTreasures']) {
+        if (!mainJsTxt.includes(hook)) {
+          fail('STUDIO_GOVERNANCE', `src/main.js missing v2.57.0 Pack B hook: ${hook}`);
+        }
+      }
+      stats.submapTreasuresVerified = SUBMAP_TREASURES.length;
+      stats.unwalkableTreasures = unwalkableTreasures;
+      stats.packBV257Verified = true;
     }
   }
 

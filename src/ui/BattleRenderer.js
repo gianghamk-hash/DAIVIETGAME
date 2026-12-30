@@ -309,12 +309,16 @@ export class BattleRenderer {
             });
           }
         }
+        if (!isEnemy && profile.ultimate) {
+          this.hitPause = Math.max(this.hitPause ?? 0, 0.055);
+          this.shake = Math.max(this.shake, 0.22);
+        }
         if (isEnemy && profile.ultimate) {
           const bossScaleByTier = [1.22, 1.45, 1.70, 1.98, 2.24];
           const bossShakeByTier = [0.12, 0.24, 0.32, 0.42, 0.50];
           pScale = Math.max(pScale, isBossUnit ? bossScaleByTier[bossTier] + phaseBoost : isMech ? 1.46 : 1.24);
           this.shake = Math.max(this.shake, isBossUnit ? bossShakeByTier[bossTier] + (phaseBoost ? 0.06 : 0) : isMech ? 0.20 : 0.12);
-          if (bossTier >= 3) this.hitPause = Math.max(this.hitPause ?? 0, bossTier === 4 ? 0.07 : 0.05);
+          if (bossTier >= 2) this.hitPause = Math.max(this.hitPause ?? 0, bossTier >= 4 ? 0.07 : 0.055);
           if (actor?.gridPosition) {
             this.effects.push({
               type: 'ultimate',
@@ -398,7 +402,7 @@ export class BattleRenderer {
       this.height = Math.round(this.width * Math.min(0.84, Math.max(0.48, cH / cW)));
     }
     const scale =
-      (Math.min(globalThis.devicePixelRatio || 1, 3) * cssWidth) / this.width;
+      (Math.min(globalThis.devicePixelRatio || 1, 2) * cssWidth) / this.width;
     this.canvas.width = Math.round(this.width * scale);
     this.canvas.height = Math.round(this.height * scale);
     this.ctx.setTransform(
@@ -410,6 +414,32 @@ export class BattleRenderer {
       0
     );
     this.backdrop = null;
+  }
+  pickUnitAtClient(clientX, clientY) {
+    if (!this.battle?.units || !this.canvas?.getBoundingClientRect) return null;
+    const rect = this.canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return null;
+    const lx = ((clientX - rect.left) / rect.width) * this.width;
+    const ly = ((clientY - rect.top) / rect.height) * this.height;
+    let best = null;
+    let bestDist = Infinity;
+    for (const u of this.battle.units) {
+      if (!u.alive) continue;
+      const pos = this.positions.get(u.id) || (u.gridPosition ? this.project(u.gridPosition) : null);
+      if (!pos) continue;
+      const cx = pos.x;
+      const cy = pos.y - (u.isBoss ? 72 : 56);
+      const dx = Math.abs(lx - cx);
+      const dy = Math.abs(ly - cy);
+      if (dx <= (u.isBoss ? 105 : 84) && dy <= (u.isBoss ? 128 : 104)) {
+        const d = Math.hypot(dx, dy);
+        if (d < bestDist) {
+          bestDist = d;
+          best = u;
+        }
+      }
+    }
+    return best;
   }
   project(position) {
     if (this.afkPortrait) {
@@ -770,17 +800,47 @@ export class BattleRenderer {
         ctx.stroke();
         ctx.restore();
       }
-      if (enabled && this.bossTells?.has(unit.id) && unit.alive) {
-        const tell = this.bossTells.get(unit.id);
-        tell.life = Math.max(0, tell.life - (dt ?? 0.016));
-        if (tell.life <= 0) this.bossTells.delete(unit.id);
-        else {
-          const prog = 1 - tell.life / tell.duration;
+      if (unit.alive && this.inspectedUnitId && this.inspectedUnitId === unit.id) {
+        ctx.save();
+        const tSel = this.visualTime ?? 0;
+        const pulseSel = 0.85 + Math.sin(tSel * 8) * 0.15;
+        ctx.strokeStyle = '#fde047';
+        ctx.fillStyle = 'rgba(253, 224, 71, 0.12)';
+        ctx.lineWidth = 2.8;
+        ctx.globalAlpha = pulseSel;
+        ctx.beginPath();
+        ctx.ellipse(p.x, p.y + 26, w * 0.56, 17, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+      const bossMpRatio = unit.isBoss && unit.team === 'enemy' && unit.alive
+        ? (Number(unit.stats?.energy || 0) / Math.max(1, Number(unit.stats?.maxEnergy || 100)))
+        : 0;
+      const hasExplicitTell = Boolean(enabled && this.bossTells?.has(unit.id) && unit.alive);
+      const hasMpTelegraph = Boolean(enabled && !hasExplicitTell && bossMpRatio >= 0.82);
+      if (hasExplicitTell || hasMpTelegraph) {
+        let prog = Math.max(0, Math.min(1, (bossMpRatio - 0.82) / 0.18));
+        let warnLabel = 'SẮP TUNG TUYỆT KỸ!';
+        let activeTell = true;
+        if (hasExplicitTell) {
+          const tell = this.bossTells.get(unit.id);
+          tell.life = Math.max(0, tell.life - (dt ?? 0.016));
+          if (tell.life <= 0) {
+            this.bossTells.delete(unit.id);
+            activeTell = false;
+          } else {
+            prog = 1 - tell.life / tell.duration;
+            warnLabel = tell.name ? `TỤ LỰC: ${tell.name}` : 'CẢNH BÁO TUYỆT KỸ!';
+          }
+        }
+        if (activeTell) {
+          const tNow = this.visualTime ?? 0;
           ctx.save();
           ctx.strokeStyle = '#ff4336';
-          ctx.fillStyle = 'rgba(255, 67, 54, 0.14)';
+          ctx.fillStyle = 'rgba(255, 67, 54, 0.16)';
           ctx.lineWidth = 2.6;
-          const rx = w * (0.58 + Math.sin((this.visualTime ?? 0) * 10) * 0.06);
+          const rx = w * (0.58 + Math.sin(tNow * 10) * 0.06);
           ctx.beginPath();
           ctx.ellipse(p.x, p.y + 26, rx, 17, 0, 0, Math.PI * 2);
           ctx.fill();
@@ -789,8 +849,24 @@ export class BattleRenderer {
           ctx.strokeStyle = '#ffd166';
           ctx.lineWidth = 3.2;
           ctx.beginPath();
-          ctx.ellipse(p.x, p.y + 26, rx * 1.12, 20, 0, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * prog);
+          ctx.ellipse(p.x, p.y + 26, rx * 1.12, 20, 0, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0.08, prog));
           ctx.stroke();
+          // Compact crimson telegraph pill above Boss
+          ctx.font = '800 10.5px system-ui, sans-serif';
+          const tw = Math.min(196, ctx.measureText(warnLabel).width + 18);
+          const bx = p.x - tw / 2;
+          const by = top - 24;
+          ctx.globalAlpha = 0.82 + Math.sin(tNow * 14) * 0.18;
+          rounded(ctx, bx, by, tw, 18, 9);
+          ctx.fillStyle = 'rgba(127, 29, 29, 0.94)';
+          ctx.fill();
+          ctx.strokeStyle = '#fca5a5';
+          ctx.lineWidth = 1.4;
+          ctx.stroke();
+          ctx.fillStyle = '#fef2f2';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(warnLabel, p.x, by + 9.5, tw - 10);
           ctx.restore();
         }
       }

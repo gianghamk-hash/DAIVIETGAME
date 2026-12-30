@@ -678,6 +678,69 @@ export function sellUnusedCommonGear(save) {
   return { ok: true, count: soldCount, silver: totalSilver, msg: `Đã phân giải ${soldCount} món dư, nhận +${totalSilver} Bạc.` };
 }
 
+export function scoreGearItemForHero(save, item) {
+  if (!item) return -1;
+  const enhMul = 1 + getGearEnhanceLevel(save, item.id) * 0.14;
+  const st = item.stats || {};
+  const atk = Math.max(Number(st.physicalAtk || 0), Number(st.magicalAtk || 0), Number(st.atk || 0));
+  const hp = Number(st.maxHp || st.hp || 0);
+  const def = Number(st.physicalDef || st.def || 0) + Number(st.magicalDef || 0);
+  const crit = Number(st.critRate || 0) * 800;
+  const dodge = Number(st.dodgeRate || 0) * 650;
+  const spd = Number(st.speed || 0) * 18;
+  const base = (atk * 4.6 + hp * 0.24 + def * 2.1 + crit + dodge + spd) * enhMul;
+  const rarityTie = gearPrice(item) * 0.01;
+  return Math.round((base + rarityTie) * 10) / 10;
+}
+
+export function hasBetterGearInBag(save) {
+  const owned = Array.isArray(save?.ownedGear) ? save.ownedGear : [];
+  if (!owned.length) return false;
+  for (const sl of EQUIP_SLOTS) {
+    const cur = GEAR_BY_ID[save?.equipped?.[sl.key]] || null;
+    const curScore = scoreGearItemForHero(save, cur);
+    for (const id of owned) {
+      const it = GEAR_BY_ID[id];
+      if (!it || it.slot !== sl.key || it.id === cur?.id) continue;
+      if (scoreGearItemForHero(save, it) > curScore + 0.5) return true;
+    }
+  }
+  return false;
+}
+
+export function autoEquipBestGear(save) {
+  const owned = Array.isArray(save?.ownedGear) ? save.ownedGear : [];
+  if (!save.equipped || typeof save.equipped !== 'object') save.equipped = {};
+  const changedSlots = [];
+  for (const sl of EQUIP_SLOTS) {
+    const cur = GEAR_BY_ID[save.equipped[sl.key]] || null;
+    let best = cur;
+    let bestScore = scoreGearItemForHero(save, cur);
+    for (const id of owned) {
+      const it = GEAR_BY_ID[id];
+      if (!it || it.slot !== sl.key) continue;
+      const sc = scoreGearItemForHero(save, it);
+      if (sc > bestScore + 0.5) {
+        best = it;
+        bestScore = sc;
+      }
+    }
+    if (best && best.id !== cur?.id) {
+      save.equipped[sl.key] = best.id;
+      changedSlots.push(best.name);
+    }
+  }
+  if (!changedSlots.length) {
+    return { ok: false, count: 0, msg: 'Đã mặc toàn bộ trang bị mạnh nhất hiện có!' };
+  }
+  return {
+    ok: true,
+    count: changedSlots.length,
+    names: changedSlots,
+    msg: `Đã mặc nhanh ${changedSlots.length} món mạnh nhất (${changedSlots.slice(0, 2).join(', ')}${changedSlots.length > 2 ? '...' : ''})!`,
+  };
+}
+
 export function getSignatureLevel(save, ownerId) {
   return Math.max(0, Math.min(SIGNATURE_MAX_LEVEL, Number(save?.signatureWeapons?.[ownerId] || 0)));
 }

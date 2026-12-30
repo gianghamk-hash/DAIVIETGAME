@@ -453,3 +453,191 @@ export const ACHIEVEMENTS = [
   { id: 'ach_bounty', name: 'Thợ Săn Lệnh Truy Nã', desc: 'Hoàn thành 3 lệnh truy nã trên Bảng Truy Nã', check: (s) => (s.sideStats?.bountyKills || 0) >= 3, silver: 150, xp: 180 },
   { id: 'ach_villager', name: 'Nghĩa Hiệp Dân Làng', desc: 'Hoàn thành 3 ủy thác phụ từ dân làng', check: (s) => (s.sideStats?.villagerQuestsDone?.length || 0) >= 3, silver: 180, xp: 210 },
 ];
+
+// === RƯƠNG TU LUYỆN NGOẠI TUYẾN (AFK IDLE CHEST — Tích lũy tối đa 12 giờ, chống tua đồng hồ) ===
+export const AFK_MAX_MINUTES = 12 * 60; // 720 phút (12 giờ)
+export const AFK_MIN_CLAIM_MINUTES = 5;
+
+export function computeAfkChestStatus(save, maxChapter = 1, now = Date.now()) {
+  const ch = Math.max(1, Math.min(28, Number(maxChapter) || 1));
+  const lastRaw = Number(save?.sideStats?.afkLastClaimAt || 0);
+  const safeLast = lastRaw > 0 && lastRaw <= now ? lastRaw : now;
+  const elapsedMs = Math.max(0, now - safeLast);
+  const elapsedMinutes = Math.min(AFK_MAX_MINUTES, Math.floor(elapsedMs / 60000));
+  const hours = elapsedMinutes / 60;
+  const silverPerHour = 12 + (ch - 1) * 4;
+  const xpPerHour = 18 + (ch - 1) * 7;
+  const silver = Math.floor(hours * silverPerHour);
+  const xp = Math.floor(hours * xpPerHour);
+  const supplyBundles = Math.min(6, Math.floor(elapsedMinutes / 120));
+  const ready = elapsedMinutes >= AFK_MIN_CLAIM_MINUTES && (silver > 0 || xp > 0);
+  const full = elapsedMinutes >= AFK_MAX_MINUTES;
+  return {
+    elapsedMinutes,
+    maxMinutes: AFK_MAX_MINUTES,
+    pct: Math.min(100, Math.round((elapsedMinutes / AFK_MAX_MINUTES) * 100)),
+    silverPerHour,
+    xpPerHour,
+    silver,
+    xp,
+    fish: supplyBundles,
+    herbs: supplyBundles,
+    ready,
+    full,
+  };
+}
+
+export function claimAfkChest(save, maxChapter = 1, now = Date.now()) {
+  if (!save.sideStats || typeof save.sideStats !== 'object') save.sideStats = {};
+  const st = computeAfkChestStatus(save, maxChapter, now);
+  if (!st.ready) {
+    return { ok: false, status: st, msg: `Cần tích lũy ít nhất ${AFK_MIN_CLAIM_MINUTES} phút để mở Rương Lữ Hành.` };
+  }
+  save.sideStats.afkLastClaimAt = now;
+  save.sideStats.fishStock = Math.max(0, Number(save.sideStats.fishStock || 0)) + st.fish;
+  save.sideStats.herbs = Math.max(0, Number(save.sideStats.herbs || 0)) + st.herbs;
+  save.sideStats.afkClaimsTotal = Math.max(0, Number(save.sideStats.afkClaimsTotal || 0)) + 1;
+  return {
+    ok: true,
+    silver: st.silver,
+    xp: st.xp,
+    fish: st.fish,
+    herbs: st.herbs,
+    elapsedMinutes: st.elapsedMinutes,
+    msg: `Mở Rương Lữ Hành (${Math.floor(st.elapsedMinutes / 60)}g${st.elapsedMinutes % 60}p): +${st.silver} Bạc · +${st.xp} XP${st.fish > 0 ? ` · +${st.fish} Cá · +${st.herbs} Thảo Dược` : ''}!`,
+  };
+}
+
+// === NHIỆM VỤ NGÀY (DAILY MISSIONS — Reset 00:00 giờ VN UTC+7) ===
+export const DAILY_MISSIONS = Object.freeze([
+  { id: 'daily_fish', key: 'fish', name: 'Thả Cần Sông Hồng', desc: 'Câu cá 2 lần trong ngày', target: 2, points: 20, silver: 15, xp: 15, tab: 'fishing' },
+  { id: 'daily_forge', key: 'forge', name: 'Rèn Binh Cường Hóa', desc: 'Nâng Lò Rèn hoặc Cường hóa trang bị 1 lần', target: 1, points: 20, silver: 20, xp: 20, tab: 'bag' },
+  { id: 'daily_camp', key: 'camp', name: 'Bếp Lửa Trại Quân', desc: 'Nấu ăn hoặc nâng Trận Pháp 1 lần', target: 1, points: 20, silver: 20, xp: 20, tab: 'camp' },
+  { id: 'daily_battle', key: 'battle', name: 'Xuất Trận Hành Hiệp', desc: 'Thắng 2 trận chiến bất kỳ', target: 2, points: 20, silver: 25, xp: 30, tab: 'bounties' },
+  { id: 'daily_arena_tower', key: 'arena_tower', name: 'Thử Sức Cao Thủ', desc: 'Đánh 1 trận Lôi Đài, Tháp 100 hoặc Ngũ Hành Các', target: 1, points: 20, silver: 25, xp: 30, tab: 'arena' },
+]);
+
+export const DAILY_MILESTONES = Object.freeze([
+  { id: 'dm_60', points: 60, name: 'Rương Năng Động 60', silver: 45, xp: 40, herbs: 2, shards: 0 },
+  { id: 'dm_100', points: 100, name: 'Rương Năng Động 100', silver: 80, xp: 80, herbs: 3, shards: 5 },
+]);
+
+export function ensureDailyMissionsState(save, now = Date.now()) {
+  if (!save.sideStats || typeof save.sideStats !== 'object') save.sideStats = {};
+  const ss = save.sideStats;
+  const today = getVnDayKey(now);
+  if (ss.dailyMissionsDate !== today) {
+    ss.dailyMissionsDate = today;
+    ss.dailyProgress = { fish: 0, forge: 0, camp: 0, battle: 0, arena_tower: 0 };
+    ss.dailyClaimed = [];
+    ss.dailyMilestoneClaimed = [];
+  }
+  if (!ss.dailyProgress || typeof ss.dailyProgress !== 'object') {
+    ss.dailyProgress = { fish: 0, forge: 0, camp: 0, battle: 0, arena_tower: 0 };
+  }
+  if (!Array.isArray(ss.dailyClaimed)) ss.dailyClaimed = [];
+  if (!Array.isArray(ss.dailyMilestoneClaimed)) ss.dailyMilestoneClaimed = [];
+  return ss;
+}
+
+export function recordDailyProgress(save, key, amount = 1, now = Date.now()) {
+  const ss = ensureDailyMissionsState(save, now);
+  if (!key) return;
+  ss.dailyProgress[key] = Math.max(0, Number(ss.dailyProgress[key] || 0)) + Math.max(1, Math.round(Number(amount) || 1));
+}
+
+export function getDailyMissionSummary(save, now = Date.now()) {
+  const ss = ensureDailyMissionsState(save, now);
+  let points = 0;
+  let claimableTasks = 0;
+  const tasks = DAILY_MISSIONS.map((m) => {
+    const cur = Math.min(m.target, Math.max(0, Number(ss.dailyProgress[m.key] || 0)));
+    const claimed = ss.dailyClaimed.includes(m.id);
+    if (claimed) points += m.points;
+    const ready = !claimed && cur >= m.target;
+    if (ready) claimableTasks++;
+    return { ...m, cur, claimed, ready };
+  });
+  let claimableMilestones = 0;
+  const milestones = DAILY_MILESTONES.map((ms) => {
+    const claimed = ss.dailyMilestoneClaimed.includes(ms.id);
+    const ready = !claimed && points >= ms.points;
+    if (ready) claimableMilestones++;
+    return { ...ms, claimed, ready };
+  });
+  return {
+    dayKey: ss.dailyMissionsDate,
+    points,
+    maxPoints: 100,
+    tasks,
+    milestones,
+    claimableCount: claimableTasks + claimableMilestones,
+  };
+}
+
+export function claimDailyMission(save, missionId, now = Date.now()) {
+  const ss = ensureDailyMissionsState(save, now);
+  const m = DAILY_MISSIONS.find((x) => x.id === missionId);
+  if (!m) return { ok: false, msg: 'Nhiệm vụ không tồn tại.' };
+  if (ss.dailyClaimed.includes(m.id)) return { ok: false, msg: 'Đã nhận thưởng nhiệm vụ này hôm nay.' };
+  const cur = Math.max(0, Number(ss.dailyProgress[m.key] || 0));
+  if (cur < m.target) return { ok: false, msg: `Cần hoàn thành ${m.target} lượt (${cur}/${m.target}).` };
+  ss.dailyClaimed.push(m.id);
+  return { ok: true, silver: m.silver, xp: m.xp, points: m.points, msg: `Hoàn thành [${m.name}]: +${m.silver} Bạc · +${m.xp} XP · +${m.points} điểm ngày!` };
+}
+
+export function claimDailyMilestone(save, milestoneId, now = Date.now()) {
+  const summary = getDailyMissionSummary(save, now);
+  const ms = summary.milestones.find((x) => x.id === milestoneId);
+  if (!ms) return { ok: false, msg: 'Mốc thưởng không tồn tại.' };
+  if (ms.claimed) return { ok: false, msg: 'Đã nhận mốc này hôm nay.' };
+  if (!ms.ready) return { ok: false, msg: `Cần đạt ${ms.points} điểm năng động (${summary.points}/${ms.points}).` };
+  save.sideStats.dailyMilestoneClaimed.push(ms.id);
+  save.sideStats.herbs = Math.max(0, Number(save.sideStats.herbs || 0)) + (ms.herbs || 0);
+  let shardHeroId = null;
+  if ((ms.shards || 0) > 0) {
+    const ownedComps = (save.recruited || []).filter((id) => id && id !== 'kha_van');
+    if (ownedComps.length) {
+      shardHeroId = ownedComps[Math.floor(Math.random() * ownedComps.length)];
+      if (!save.compShards || typeof save.compShards !== 'object') save.compShards = {};
+      save.compShards[shardHeroId] = Math.max(0, Number(save.compShards[shardHeroId] || 0)) + ms.shards;
+    }
+  }
+  return {
+    ok: true,
+    silver: ms.silver,
+    xp: ms.xp,
+    herbs: ms.herbs || 0,
+    shards: shardHeroId ? ms.shards : 0,
+    shardHeroId,
+    msg: `Mở [${ms.name}]: +${ms.silver} Bạc · +${ms.xp} XP${ms.herbs ? ` · +${ms.herbs} Thảo Dược` : ''}${shardHeroId ? ` · +${ms.shards} Mảnh Đồng Hành` : ''}!`,
+  };
+}
+
+// === 18 RƯƠNG ẨN KHÁM PHÁ BẢN ĐỒ CON (Mở 1 lần duy nhất mỗi bản lưu — tọa độ đã xác minh đi được) ===
+export const SUBMAP_TREASURES = Object.freeze([
+  { id: 'tr_inn_1', sceneId: 'inn', x: 205, y: 810, kind: 'chest', name: 'Hòm Gỗ Sân Sau Quán', silver: 35, xp: 25, fish: 1, herbs: 1 },
+  { id: 'tr_forge_1', sceneId: 'forge', x: 170, y: 430, kind: 'chest', name: 'Rương Thiết Khoáng Thợ Bảy', silver: 40, xp: 30, fish: 0, herbs: 2 },
+  { id: 'tr_arena_1', sceneId: 'arena', x: 1230, y: 465, kind: 'chest', name: 'Túi Thưởng Lôi Đài Cổ', silver: 45, xp: 35, fish: 1, herbs: 1 },
+  { id: 'tr_bamboo_1', sceneId: 'bamboo', x: 1090, y: 395, kind: 'herb', name: 'Bó Thảo Dược Rừng Trúc', silver: 40, xp: 35, fish: 0, herbs: 3 },
+  { id: 'tr_eastpass_1', sceneId: 'east_pass', x: 1250, y: 470, kind: 'chest', name: 'Hành Nang Thương Khách Đèo Đông', silver: 50, xp: 40, fish: 1, herbs: 2 },
+  { id: 'tr_r2_1', sceneId: 'region2', x: 555, y: 495, kind: 'chest', name: 'Tráp Bạc Sân Võ Viện', silver: 55, xp: 45, fish: 1, herbs: 2 },
+  { id: 'tr_r2_mtn_1', sceneId: 'region2_mountain', x: 575, y: 535, kind: 'herb', name: 'Nhân Sâm Sườn Núi Tây Bắc', silver: 60, xp: 55, fish: 0, herbs: 4 },
+  { id: 'tr_r3_1', sceneId: 'region3', x: 245, y: 810, kind: 'chest', name: 'Kiện Hàng Bỏ Quên Thương Cảng', silver: 65, xp: 60, fish: 2, herbs: 1 },
+  { id: 'tr_r3_dock_1', sceneId: 'region3_dock', x: 540, y: 590, kind: 'chest', name: 'Hòm Thuyền Bến Chương Dương', silver: 65, xp: 60, fish: 3, herbs: 1 },
+  { id: 'tr_r3_vault_1', sceneId: 'region3_vault', x: 330, y: 590, kind: 'chest', name: 'Ngân Khố Cổ Kho Đông', silver: 80, xp: 70, fish: 0, herbs: 2 },
+  { id: 'tr_r4_1', sceneId: 'region4', x: 275, y: 1000, kind: 'herb', name: 'Giỏ Cá & Quế Bến Sông Hồng', silver: 70, xp: 65, fish: 3, herbs: 2 },
+  { id: 'tr_r4_hv_1', sceneId: 'region4_haivan', x: 535, y: 325, kind: 'chest', name: 'Hộp Cổ Vật Đỉnh Hải Vân', silver: 85, xp: 80, fish: 1, herbs: 3 },
+  { id: 'tr_r4_bg_1', sceneId: 'region4_bacgiang', x: 130, y: 585, kind: 'chest', name: 'Bọc Quân Lương Bến Bắc Giang', silver: 75, xp: 70, fish: 2, herbs: 2 },
+  { id: 'tr_r5_1', sceneId: 'region5', x: 295, y: 1115, kind: 'chest', name: 'Hòm Quân Nhu Biên Ải', silver: 85, xp: 80, fish: 2, herbs: 2 },
+  { id: 'tr_r5_sup_1', sceneId: 'region5_supply', x: 275, y: 560, kind: 'herb', name: 'Dược Liệu Rừng Đá Lạng Sơn', silver: 85, xp: 85, fish: 1, herbs: 4 },
+  { id: 'tr_r6_1', sceneId: 'region6', x: 215, y: 585, kind: 'chest', name: 'Ấn Ký Cổ Chiến Trường Chi Lăng', silver: 95, xp: 95, fish: 2, herbs: 3 },
+  { id: 'tr_r7_1', sceneId: 'region7', x: 175, y: 780, kind: 'chest', name: 'Bí Bảo Thạch Đàn Trăng Máu', silver: 105, xp: 105, fish: 2, herbs: 3 },
+  { id: 'tr_r7_dawn_1', sceneId: 'region7_dawn', x: 165, y: 560, kind: 'chest', name: 'Bảo Hạp Bình Minh Tây Bắc', silver: 120, xp: 120, fish: 3, herbs: 4 },
+]);
+
+export function getTreasuresForScene(sceneId, openedList = []) {
+  const opened = new Set(Array.isArray(openedList) ? openedList : []);
+  return SUBMAP_TREASURES.filter((t) => t.sceneId === sceneId && !opened.has(t.id));
+}
+

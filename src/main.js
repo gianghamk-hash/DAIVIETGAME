@@ -15,6 +15,8 @@ import {
   getGearSellValue,
   sellGearItem,
   sellUnusedCommonGear,
+  autoEquipBestGear,
+  hasBetterGearInBag,
   getSignatureLevel,
   getOwnerSignatureStats,
   upgradeSignatureWeapon,
@@ -48,6 +50,10 @@ import {
   MAZE_MAX_FLOOR, resolveMazeStep,
   WEEKLY_BOSSES, buildWeeklyBossPack,
   ACHIEVEMENTS,
+  AFK_MAX_MINUTES, AFK_MIN_CLAIM_MINUTES, computeAfkChestStatus, claimAfkChest,
+  DAILY_MISSIONS, DAILY_MILESTONES, ensureDailyMissionsState, recordDailyProgress,
+  getDailyMissionSummary, claimDailyMission, claimDailyMilestone,
+  SUBMAP_TREASURES, getTreasuresForScene,
 } from './data/sideActivities.js';
 import {
   BOUNTY_CONTRACTS,
@@ -61,6 +67,7 @@ import { resolveHeroAppearance, resolveStoryOverworldFollowers } from './engine/
 import { resolveStoryPartyForEpisode } from './engine/directors/StorySquadDirector.js';
 import { BattleEngine, HOME_COLS, GRID_ROWS, storyEnemyLevel, parseChapterNumber, parseEpisodeNumber, resolveEncounterBossRule } from './engine/BattleEngine.js';
 import { bossGuide } from './combat/BossDirector.js';
+import { formationAdvice, recommendBattleSquad, recommendFormationCells } from './combat/TeamAdvisor.js';
 import { AMBIENT_NPCS_BY_SCENE, getAmbientDialogue } from './data/AmbientNpcData.js';
 import {
   pickPartyBanter, getPairAffinity, addPairAffinity,
@@ -77,8 +84,9 @@ import {
   ELEMENTAL_TOWERS, isElementalTowerOpen, buildElemTowerBattlePack,
 } from './data/expandedActivities.js';
 
-const APP_VERSION = '2.55.0';
+const APP_VERSION = '2.57.0';
 const SAVE_KEY = 'daivietgame_save_v1';
+const SAVE_BACKUP_KEY = 'daivietgame_save_backup_v1';
 const CINEMATIC_EP_IDS = new Set(['D01H01', 'D01H04', 'D01H06', 'D01H10', 'D01H12', 'D01H14', 'D01H17', 'D01H19', 'D06H18', 'D10H19', 'D15H19', 'D20H19', 'D23H14', 'D28H08']);
 
 const PORTAL_REGIONS = [
@@ -382,6 +390,10 @@ function ensureDailyEconomyQuotas(s) {
   ss.arenaRewardLeft = Math.max(0, Math.min(ARENA_DAILY_REWARD_LIMIT, Number(ss.arenaRewardLeft ?? ARENA_DAILY_REWARD_LIMIT)));
   ss.bountyRunsLeft = Math.max(0, Math.min(BOUNTY_DAILY_LIMIT, Number(ss.bountyRunsLeft ?? BOUNTY_DAILY_LIMIT)));
   if (!Array.isArray(ss.weeklyBossClaimed)) ss.weeklyBossClaimed = [];
+  const now = Date.now();
+  const lastAfk = Number(ss.afkLastClaimAt || 0);
+  if (!Number.isFinite(lastAfk) || lastAfk <= 0 || lastAfk > now) ss.afkLastClaimAt = now;
+  ensureDailyMissionsState(s, now);
 }
 
 function defaultSave() {
@@ -401,6 +413,7 @@ function defaultSave() {
     compShards: {},
     gearEnhance: {},
     signatureWeapons: {},
+    openedTreasures: [],
     activeFollowers: ['kha_van'],
     pairAffinity: {},
     readCompStories: [],
@@ -435,6 +448,7 @@ function sanitizeSaveObject(p) {
     }
     return out;
   };
+  const validTreasureIds = new Set(SUBMAP_TREASURES.map((t) => t.id));
   const out = {
     ...def,
     epIndex,
@@ -452,6 +466,9 @@ function sanitizeSaveObject(p) {
     compShards: cleanNumMap(p?.compShards, 0, 9999),
     gearEnhance: cleanNumMap(p?.gearEnhance, 0, 10),
     signatureWeapons: cleanNumMap(p?.signatureWeapons, 0, 10),
+    openedTreasures: Array.isArray(p?.openedTreasures)
+      ? [...new Set(p.openedTreasures.filter((id) => validTreasureIds.has(id)))]
+      : [],
     activeFollowers: Array.isArray(p?.battleSquad) ? ['kha_van', ...p.battleSquad.slice(0, 4)].slice(0, 5) : ['kha_van'],
     pairAffinity: (p?.pairAffinity && typeof p.pairAffinity === 'object') ? { ...p.pairAffinity } : {},
     readCompStories: Array.isArray(p?.readCompStories) ? p.readCompStories.slice() : [],
@@ -489,6 +506,9 @@ function sanitizeSaveObject(p) {
         formationLevels: { ...(ps.formationLevels || {}) },
         towerMilestonesClaimed: Array.isArray(ps.towerMilestonesClaimed) ? ps.towerMilestonesClaimed.slice() : [],
         weeklyBossClaimed: Array.isArray(ps.weeklyBossClaimed) ? ps.weeklyBossClaimed.slice() : [],
+        dailyProgress: ps.dailyProgress && typeof ps.dailyProgress === 'object' ? { ...ps.dailyProgress } : {},
+        dailyClaimed: Array.isArray(ps.dailyClaimed) ? ps.dailyClaimed.slice() : [],
+        dailyMilestoneClaimed: Array.isArray(ps.dailyMilestoneClaimed) ? ps.dailyMilestoneClaimed.slice() : [],
         elemFloors: { ...ds.elemFloors, ...(ps.elemFloors || {}) },
       };
     })(),
@@ -507,6 +527,28 @@ function loadSave() {
 
 function writeSave(s) {
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(s)); } catch {}
+}
+
+function backupCurrentSave(s) {
+  try {
+    localStorage.setItem(SAVE_BACKUP_KEY, JSON.stringify({
+      savedAt: Date.now(),
+      version: APP_VERSION,
+      save: sanitizeSaveObject(s),
+    }));
+  } catch {}
+}
+
+function loadBackupSave() {
+  try {
+    const raw = localStorage.getItem(SAVE_BACKUP_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed?.save || typeof parsed.save !== 'object') return null;
+    return { savedAt: Number(parsed.savedAt || 0), version: parsed.version || APP_VERSION, save: sanitizeSaveObject(parsed.save) };
+  } catch {
+    return null;
+  }
 }
 
 function encodeSaveCode(s) {
@@ -780,6 +822,43 @@ function syncHud() {
     const onWorld = overworld.getActiveScene()?.id === 'world';
     mapDockBtn.textContent = onWorld ? 'Vào Vùng' : 'Thế Giới';
   }
+  syncHudRedDots(prog);
+}
+
+function computeHudRedDots(prog = computeHeroProgression(save)) {
+  ensureDailyEconomyQuotas(save);
+  const ss = save.sideStats || {};
+  const heroDot = Boolean((prog.freeAttrPoints || 0) > 0 || (prog.freeSkillPoints || 0) > 0 || canEnrollSectNow());
+  const forgeCost = 25 + (save.forgeLv || 0) * 20;
+  const bagDot = Boolean(hasBetterGearInBag(save) || (save.silver || 0) >= forgeCost);
+  const recruitedNonKv = (save.recruited || []).filter((id) => id && id !== 'kha_van');
+  const canStarUp = recruitedNonKv.some((id) => {
+    const st = getCompanionStars(save, id);
+    if (st >= MAX_COMPANION_STARS) return false;
+    return getCompanionShards(save, id) >= (STAR_SHARD_COST[st] || 999) && (save.silver || 0) >= (STAR_SILVER_COST[st] || 99999);
+  });
+  const emptySquadSlot = (save.battleSquad?.length || 0) < Math.min(4, recruitedNonKv.length);
+  const partyDot = Boolean(canStarUp || emptySquadSlot);
+  const weekKey = getVnWeekKey();
+  const weeklyClaimed = Array.isArray(ss.weeklyBossClaimed) && ss.weeklyBossClaimed.includes(weekKey);
+  const fishLeft = Math.max(0, Number(ss.fishCastsLeft ?? 0));
+  const mazeLeft = Math.max(0, Number(ss.mazeRunsLeft ?? 0));
+  const afkSt = computeAfkChestStatus(save, getMaxChapterReached(save));
+  const dailySum = getDailyMissionSummary(save);
+  const questsDot = Boolean(dailySum.claimableCount > 0 || afkSt.elapsedMinutes >= 60);
+  const activitiesDot = Boolean(questsDot || (!weeklyClaimed && getMaxChapterReached(save) >= 2) || fishLeft > 0 || mazeLeft > 0);
+  return { hero: heroDot, bag: bagDot, party: partyDot, quests: questsDot, activities: activitiesDot };
+}
+
+function syncHudRedDots(prog) {
+  const dots = computeHudRedDots(prog);
+  const toggleDot = (node, on) => { if (node) node.classList.toggle('has-red-dot', Boolean(on)); };
+  toggleDot(el('btn-open-hero'), dots.hero);
+  toggleDot(document.querySelector('.dock-btn[data-tab="hero"]'), dots.hero);
+  toggleDot(document.querySelector('.dock-btn[data-tab="bag"]'), dots.bag);
+  toggleDot(document.querySelector('.dock-btn[data-tab="party"]'), dots.party);
+  toggleDot(document.querySelector('.dock-btn[data-tab="quests"]'), dots.quests);
+  toggleDot(el('btn-quick-activities'), dots.activities);
 }
 
 function grantRewards(silver, xp, label) {
@@ -1132,9 +1211,15 @@ function completeEpisode(ep) {
 }
 
 function jumpToEpisode(index) {
+  const clamped = Math.max(0, Math.min(ALL_EPISODES.length - 1, Number(index) || 0));
+  const maxReached = Math.max(save.epIndex || 0, save.maxEpIndex || 0);
+  if (!save.unlockAllRegions && clamped > maxReached) {
+    showToast('Hồi này chưa mở! Hãy hoàn thành hồi hiện tại hoặc bật Mở Toàn Bộ 7 Vùng trong Hệ Thống.');
+    return false;
+  }
   activeSideMission = null;
   const prevMaxCh = getMaxChapterReached(save);
-  save.epIndex = Math.max(0, Math.min(ALL_EPISODES.length - 1, index));
+  save.epIndex = clamped;
   // Preserve highest progress when replaying older episodes
   save.maxEpIndex = Math.max(save.maxEpIndex || 0, save.epIndex);
   const newMaxCh = getMaxChapterReached(save);
@@ -1150,6 +1235,7 @@ function jumpToEpisode(index) {
   syncFollowers();
   syncHud();
   showToast(`Ch.${ep.chapter} · Hồi ${ep.episode}: ${ep.title}`);
+  return true;
 }
 
 function triggerEpisodeNow() {
@@ -1266,6 +1352,38 @@ function renderFormationBoard(containerEl, ep = null) {
     containerEl.appendChild(note);
   }
 
+  const isStrict = Boolean(partyMeta?.strictStorySquad);
+  const advRow = document.createElement('div');
+  advRow.className = 'prep-advisor-row';
+  const advBtn = document.createElement('button');
+  advBtn.type = 'button';
+  advBtn.className = 'jump-btn cinematic';
+  advBtn.textContent = isStrict ? 'Xếp vị trí tối ưu' : 'Đề xuất đội & Trận';
+  advBtn.addEventListener('click', () => {
+    if (!isStrict) {
+      const recIds = recommendBattleSquad(save, COMPANIONS, 4);
+      if (recIds.length) save.battleSquad = recIds;
+    }
+    const freshSquad = buildActiveSquadDescriptors(ep);
+    const cells = recommendFormationCells(freshSquad);
+    Object.assign(save.formation, cells);
+    writeSave(save);
+    syncHud();
+    showToast(isStrict ? 'Đã xếp vị trí 4×4 tối ưu!' : `Đã đề xuất đội mạnh nhất (${freshSquad.length} tướng) & xếp trận 4×4!`);
+    if (ep && !prepOverlay.hidden && pendingPrepEp === ep) {
+      openBattlePrep(ep);
+    } else {
+      renderFormationBoard(containerEl, ep);
+    }
+  });
+  const advMeta = document.createElement('span');
+  advMeta.className = 'prep-advisor-meta';
+  advMeta.textContent = isStrict
+    ? 'Đội hình cốt truyện cố định · Tự động tối ưu ô đứng'
+    : 'Tự chọn Tank trước · DPS/Hồi máu sau theo lực chiến';
+  advRow.append(advMeta, advBtn);
+  containerEl.appendChild(advRow);
+
   const bar = document.createElement('div');
   bar.className = 'unit-selector-bar';
   bar.style.flexWrap = 'wrap';
@@ -1310,12 +1428,37 @@ function renderFormationBoard(containerEl, ep = null) {
     }
   }
   containerEl.appendChild(board);
+
+  const mappedForAdvice = squad.map((u) => {
+    const r = String(u.role || '').toLowerCase();
+    const normRole = /tank|đỡ đòn|chống chịu|tiên phong|hộ vệ|đấu sĩ/.test(r)
+      ? 'Tank'
+      : /healer|hồi phục|trị liệu/.test(r)
+        ? 'Healer'
+        : /ranged|tầm xa|ám khí|hỗ trợ/.test(r)
+          ? 'RangedDPS'
+          : 'Fighter';
+    return {
+      name: u.shortName || u.name,
+      role: normRole,
+      position: save.formation[u.key] || { x: 0, y: 0 },
+      skills: { a: { dmgMultiplier: 1 } },
+    };
+  });
+  const advNotes = formationAdvice(mappedForAdvice);
+  if (advNotes.length) {
+    const tip = document.createElement('div');
+    tip.className = 'formation-advice-pill';
+    tip.textContent = `Cố vấn trận pháp: ${advNotes[0]}`;
+    containerEl.appendChild(tip);
+  }
 }
 
 // === OVERWORLD ENGINE ===
 const overworld = new OverworldEngine(el('world-canvas'), audio, {
   getEpisode: () => getActiveOverworldEpisode(),
   isRegionUnlocked: (rid) => isRegionUnlocked(rid),
+  getTreasures: (sid) => getTreasuresForScene(sid, save.openedTreasures),
   onZoneChange: (label) => {
     if (hudZone.textContent !== label) hudZone.textContent = label;
   },
@@ -1339,7 +1482,10 @@ const overworld = new OverworldEngine(el('world-canvas'), audio, {
     const ep = currentEpisode();
     if (target && !activeDialogue && battleOverlay.hidden && prepOverlay.hidden && drawerBackdrop.hidden && !overworld.director.isCutsceneActive()) {
       interactCta.classList.add('show');
-      if (target.kind === 'facility') {
+      if (target.kind === 'treasure') {
+        interactCta.classList.remove('battle');
+        interactCta.textContent = `Mở Rương Ẩn: ${target.item.name}`;
+      } else if (target.kind === 'facility') {
         const locked = target.item.regionId && !isRegionUnlocked(target.item.regionId);
         interactCta.classList.toggle('battle', !locked && (target.item.action === 'view:weekly_boss' || target.item.action === 'view:maze'));
         if (locked) {
@@ -1474,6 +1620,24 @@ const overworld = new OverworldEngine(el('world-canvas'), audio, {
     }
     showBubble(prop.name, prop.hint || 'Không có gì bất thường.');
   },
+  onInteractTreasure: (tr) => {
+    if (!tr || !tr.id) return;
+    if (!Array.isArray(save.openedTreasures)) save.openedTreasures = [];
+    if (save.openedTreasures.includes(tr.id)) {
+      showToast('Rương ẩn này đã được mở.');
+      return;
+    }
+    save.openedTreasures.push(tr.id);
+    if (!save.sideStats) save.sideStats = defaultSideStats();
+    save.sideStats.fishStock = Math.max(0, Number(save.sideStats.fishStock || 0)) + (tr.fish || 0);
+    save.sideStats.herbs = Math.max(0, Number(save.sideStats.herbs || 0)) + (tr.herbs || 0);
+    grantRewards(tr.silver || 0, tr.xp || 0, tr.name);
+    const extra = [tr.fish ? `+${tr.fish} Cá` : '', tr.herbs ? `+${tr.herbs} Thảo Dược` : ''].filter(Boolean).join(' · ');
+    showToast(`Mở [${tr.name}] (${save.openedTreasures.length}/${SUBMAP_TREASURES.length}): +${tr.silver}B · +${tr.xp}XP${extra ? ` · ${extra}` : ''}!`);
+    nearTarget = null;
+    interactCta.classList.remove('show');
+    syncHud();
+  },
 });
 
 // === BATTLE & PRE-BATTLE STAGING (UP TO 6 ALLIES) ===
@@ -1483,6 +1647,8 @@ const battle = new BattleEngine(el('battle-canvas'), overworld.maps.ch1, audio, 
   skillsEl: el('battle-skills'),
   buffsEl: el('battle-buffs'),
   buffsBtn: el('btn-battle-buffs'),
+  pauseBtn: el('btn-battle-pause'),
+  inspectEl: el('battle-inspect'),
   btnHero: el('skill-hero'),
   btnKv: el('skill-kv'),
   btnBond: el('btn-bond-combo'),
@@ -1738,6 +1904,10 @@ function closeBattle(advanceStory) {
     writeSave(save);
   }
   if (won) {
+    recordDailyProgress(save, 'battle', 1);
+    if (ep?.isArena || ep?.isTower || ep?.isElemTower) {
+      recordDailyProgress(save, 'arena_tower', 1);
+    }
     const activeIds = ['hero', 'kha_van', ...(save.battleSquad || []).slice(0, 4)];
     const ups = [];
     for (let i = 0; i < activeIds.length; i++) {
@@ -1783,8 +1953,64 @@ function closeBattle(advanceStory) {
   overworld.paused = false;
 }
 
-// === FLOATING IN-WORLD DIALOGUE WITH BRANCHING CHOICES & KARMA ===
+// === FLOATING IN-WORLD DIALOGUE WITH BRANCHING CHOICES, AUTO-READ & BACKLOG ===
+let dlgAutoEnabled = Boolean(localStorage.getItem('dvg_dlg_auto') === '1');
+let dlgAutoTimer = null;
+const dlgAutoBtn = el('dlg-auto');
+const dlgLogBtn = el('dlg-log');
+const dlgHistoryPanel = el('dlg-history-panel');
+const dlgHistoryList = el('dlg-history-list');
+const dlgHistoryClose = el('dlg-history-close');
+
+function clearDlgAutoTimer() {
+  if (dlgAutoTimer) {
+    clearTimeout(dlgAutoTimer);
+    dlgAutoTimer = null;
+  }
+}
+
+function syncDlgAutoBtn() {
+  if (!dlgAutoBtn) return;
+  dlgAutoBtn.classList.toggle('active', dlgAutoEnabled);
+  dlgAutoBtn.textContent = dlgAutoEnabled ? 'Đang tự đọc' : 'Tự đọc';
+}
+syncDlgAutoBtn();
+
+function scheduleDlgAutoAdvance(text, hasPendingChoices) {
+  clearDlgAutoTimer();
+  if (!dlgAutoEnabled || !activeDialogue || hasPendingChoices) return;
+  if (dlgHistoryPanel && !dlgHistoryPanel.hidden) return;
+  const delayMs = Math.max(2400, Math.min(6200, 1400 + String(text || '').length * 42));
+  dlgAutoTimer = setTimeout(() => {
+    dlgAutoTimer = null;
+    if (!dlgAutoEnabled || !activeDialogue) return;
+    if (dlgHistoryPanel && !dlgHistoryPanel.hidden) return;
+    if (activeDialogue.idx < activeDialogue.lines.length - 1) {
+      activeDialogue.idx++;
+      renderDialogue();
+    } else {
+      finishDialogue();
+    }
+  }, delayMs);
+}
+
+function renderDialogueHistory() {
+  if (!dlgHistoryList || !activeDialogue) return;
+  dlgHistoryList.replaceChildren();
+  const maxIdx = Math.min(activeDialogue.idx, activeDialogue.lines.length - 1);
+  for (let i = 0; i <= maxIdx; i++) {
+    const [sp, tx] = activeDialogue.lines[i] || ['Người kể', ''];
+    const item = document.createElement('div');
+    item.className = `dlg-history-row${i === maxIdx ? ' current' : ''}`;
+    item.innerHTML = `<div class="dlg-history-spk">${sp} <span>#${i + 1}</span></div><p>${tx}</p>`;
+    dlgHistoryList.appendChild(item);
+  }
+  dlgHistoryList.scrollTop = dlgHistoryList.scrollHeight;
+}
+
 function openDialogue(lines, onFinish, finishLabel = 'Hoàn tất', isBattle = false, epId = null) {
+  clearDlgAutoTimer();
+  if (dlgHistoryPanel) dlgHistoryPanel.hidden = true;
   overworld.gatherSpeakersForDialogue(lines);
   overworld.paused = true;
   const choices = epId ? getChoicesForEpisode(epId) : null;
@@ -1796,6 +2022,7 @@ function openDialogue(lines, onFinish, finishLabel = 'Hoàn tất', isBattle = f
 
 function renderDialogue() {
   if (!activeDialogue) return;
+  clearDlgAutoTimer();
   const { lines, idx, finishLabel, isBattle, choices, chosen, epId } = activeDialogue;
   const [spk, txt] = lines[idx] || ['Người kể', ''];
   dlgPortrait.src = portraitForSpeaker(spk);
@@ -1809,8 +2036,9 @@ function renderDialogue() {
   dlgText.textContent = txt;
   dlgPrev.disabled = idx === 0;
   const isLast = idx >= lines.length - 1;
+  const hasPendingChoices = Boolean(isLast && choices && choices.length && !chosen);
 
-  if (isLast && choices && choices.length && !chosen) {
+  if (hasPendingChoices) {
     dlgChoices.hidden = false;
     dlgChoices.replaceChildren();
     dlgNext.hidden = true;
@@ -1849,9 +2077,12 @@ function renderDialogue() {
     dlgNext.className = 'dlg-btn ' + (isLast && isBattle ? 'danger' : 'primary');
   }
   overworld.focusSpeaker(spk);
+  scheduleDlgAutoAdvance(txt, hasPendingChoices);
 }
 
 function finishDialogue() {
+  clearDlgAutoTimer();
+  if (dlgHistoryPanel) dlgHistoryPanel.hidden = true;
   if (!activeDialogue) return;
   const cb = activeDialogue.onFinish;
   activeDialogue = null;
@@ -1886,6 +2117,39 @@ dlgNext.addEventListener('click', () => {
   }
 });
 dlgSkip.addEventListener('click', finishDialogue);
+dlgAutoBtn?.addEventListener('click', () => {
+  dlgAutoEnabled = !dlgAutoEnabled;
+  try { localStorage.setItem('dvg_dlg_auto', dlgAutoEnabled ? '1' : '0'); } catch {}
+  syncDlgAutoBtn();
+  if (activeDialogue) {
+    const [, curTxt] = activeDialogue.lines[activeDialogue.idx] || ['', ''];
+    const pendingChoices = Boolean(activeDialogue.idx >= activeDialogue.lines.length - 1 && activeDialogue.choices?.length && !activeDialogue.chosen);
+    scheduleDlgAutoAdvance(curTxt, pendingChoices);
+  }
+  showToast(dlgAutoEnabled ? 'Đã bật Tự đọc thoại.' : 'Đã tắt Tự đọc thoại.');
+});
+dlgLogBtn?.addEventListener('click', () => {
+  if (!dlgHistoryPanel || !activeDialogue) return;
+  const opening = dlgHistoryPanel.hidden;
+  dlgHistoryPanel.hidden = !opening;
+  if (opening) {
+    clearDlgAutoTimer();
+    renderDialogueHistory();
+  } else {
+    const [, curTxt] = activeDialogue.lines[activeDialogue.idx] || ['', ''];
+    const pendingChoices = Boolean(activeDialogue.idx >= activeDialogue.lines.length - 1 && activeDialogue.choices?.length && !activeDialogue.chosen);
+    scheduleDlgAutoAdvance(curTxt, pendingChoices);
+  }
+});
+dlgHistoryClose?.addEventListener('click', () => {
+  if (!dlgHistoryPanel) return;
+  dlgHistoryPanel.hidden = true;
+  if (activeDialogue) {
+    const [, curTxt] = activeDialogue.lines[activeDialogue.idx] || ['', ''];
+    const pendingChoices = Boolean(activeDialogue.idx >= activeDialogue.lines.length - 1 && activeDialogue.choices?.length && !activeDialogue.chosen);
+    scheduleDlgAutoAdvance(curTxt, pendingChoices);
+  }
+});
 
 const DLG_FONT_MODES = [
   { cls: '', label: 'A+' },
@@ -1949,6 +2213,9 @@ el('btn-battle-speed').addEventListener('click', (e) => {
   e.target.textContent = `${spd}x`;
   uiPrefs.battleSpeed = spd;
   saveUiPrefs(uiPrefs);
+});
+el('btn-battle-pause')?.addEventListener('click', () => {
+  battle.togglePause();
 });
 el('btn-battle-flee').addEventListener('click', () => closeBattle(false));
 el('btn-battle-formation').addEventListener('click', () => {
@@ -2042,7 +2309,8 @@ el('btn-toggle-dock').addEventListener('click', () => {
 });
 interactCta.addEventListener('click', () => {
   if (!nearTarget) return;
-  if (nearTarget.kind === 'facility') overworld.cb.onInteractFacility?.(nearTarget.item);
+  if (nearTarget.kind === 'treasure') overworld.cb.onInteractTreasure?.(nearTarget.item);
+  else if (nearTarget.kind === 'facility') overworld.cb.onInteractFacility?.(nearTarget.item);
   else if (nearTarget.kind === 'ambient') overworld.cb.onInteractAmbientNpc?.(nearTarget.item);
   else if (nearTarget.kind === 'prop') overworld.cb.onInteractProp?.(nearTarget.item);
   else overworld.cb.onInteractNpc?.(nearTarget.item);
@@ -2561,6 +2829,43 @@ function openDrawer(tab) {
     }
   } else if (tab === 'activities') {
     drawerTitle.textContent = 'Hoạt Động Giang Hồ & Vòng Quay';
+    const maxChNow = getMaxChapterReached(save);
+    const afk = computeAfkChestStatus(save, maxChNow);
+    const afkRow = document.createElement('div');
+    afkRow.className = 'card-row afk-chest-card';
+    const hh = Math.floor(afk.elapsedMinutes / 60);
+    const mm = afk.elapsedMinutes % 60;
+    afkRow.innerHTML = `<div style="flex:1;min-width:0;"><h3>Rương Lữ Hành Ngoại Tuyến (${hh}g${String(mm).padStart(2, '0')}p / 12g)</h3><p>Tốc độ Ch.${maxChNow}: +${afk.silverPerHour}B/giờ · +${afk.xpPerHour} XP/giờ · Đang chờ: <strong>+${afk.silver}B · +${afk.xp} XP${afk.fish ? ` · +${afk.fish} Cá/Thảo` : ''}</strong></p><div class="afk-progress-track"><div class="afk-progress-fill" style="width:${afk.pct}%"></div></div></div>`;
+    const afkBtn = document.createElement('button');
+    afkBtn.type = 'button';
+    afkBtn.className = `jump-btn${afk.ready ? ' cinematic' : ''}`;
+    afkBtn.textContent = afk.ready ? 'Thu hoạch' : `Chờ ${AFK_MIN_CLAIM_MINUTES}p`;
+    afkBtn.disabled = !afk.ready;
+    afkBtn.addEventListener('click', () => {
+      const res = claimAfkChest(save, maxChNow);
+      if (res.ok) {
+        grantRewards(res.silver, res.xp, 'Rương Lữ Hành');
+        syncHud();
+      }
+      showToast(res.msg);
+      openDrawer('activities');
+    });
+    afkRow.appendChild(afkBtn);
+    drawerBody.appendChild(afkRow);
+
+    const dailySum = getDailyMissionSummary(save);
+    const dailyBanner = document.createElement('div');
+    dailyBanner.className = 'card-row';
+    dailyBanner.style.cssText = 'border-color:rgba(250,204,21,0.5);background:rgba(250,204,21,0.08);';
+    dailyBanner.innerHTML = `<div style="flex:1;min-width:0;"><h3 style="font-size:13.5px;color:#fef08a;">Nhiệm Vụ Ngày (${dailySum.points}/100 điểm)${dailySum.claimableCount ? ` · Có ${dailySum.claimableCount} thưởng!` : ''}</h3><p style="font-size:11.5px;color:#d6c5a7;margin-top:2px;">Hoàn thành 5 việc mỗi ngày để mở Rương 60 &amp; Rương 100 (+Mảnh Đồng Hành) · Rương Ẩn bản đồ: ${(save.openedTreasures || []).length}/${SUBMAP_TREASURES.length}</p></div>`;
+    const dailyBtn = document.createElement('button');
+    dailyBtn.type = 'button';
+    dailyBtn.className = `jump-btn${dailySum.claimableCount ? ' cinematic' : ''}`;
+    dailyBtn.textContent = dailySum.claimableCount ? 'Nhận ngay' : 'Xem bảng';
+    dailyBtn.addEventListener('click', () => openDrawer('daily'));
+    dailyBanner.appendChild(dailyBtn);
+    drawerBody.appendChild(dailyBanner);
+
     const items = [
       { title: 'Vòng Quay Nhân Vật & Trang Bị', sub: 'Quay 51 đồng hành & 111 trang bị chuẩn game gốc (có bảo hiểm)', tab: 'gacha', btn: 'Vào Quay', primary: true },
       { title: 'Lò Rèn & Hành Trang', sub: 'Cường hóa trang bị rơi từ Boss và phó bản', tab: 'bag', btn: 'Mở Lò Rèn' },
@@ -2584,6 +2889,66 @@ function openDrawer(tab) {
       btn.className = it.primary ? 'jump-btn cinematic' : 'jump-btn';
       btn.textContent = it.btn;
       btn.addEventListener('click', () => openDrawer(it.tab));
+      row.appendChild(btn);
+      drawerBody.appendChild(row);
+    }
+  } else if (tab === 'daily') {
+    const summary = getDailyMissionSummary(save);
+    drawerTitle.textContent = `Nhiệm Vụ Ngày · ${summary.points}/100đ`;
+
+    const msBox = document.createElement('div');
+    msBox.className = 'card-row';
+    msBox.style.cssText = 'flex-direction:column;align-items:stretch;gap:8px;border-color:rgba(250,204,21,0.45);background:rgba(24,18,12,0.92);';
+    msBox.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;"><strong style="color:#fef08a;font-size:13px;">Điểm Năng Động Ngày (${summary.dayKey})</strong><span style="font-size:12px;color:#fde68a;font-weight:800;">${summary.points} / 100 điểm</span></div><div class="afk-progress-track"><div class="afk-progress-fill" style="width:${Math.min(100, summary.points)}%"></div></div>`;
+    const msRow = document.createElement('div');
+    msRow.style.cssText = 'display:flex;gap:8px;';
+    for (const ms of summary.milestones) {
+      const mBtn = document.createElement('button');
+      mBtn.type = 'button';
+      mBtn.className = `jump-btn${ms.ready ? ' cinematic' : ''}`;
+      mBtn.style.flex = '1';
+      mBtn.disabled = ms.claimed || !ms.ready;
+      mBtn.textContent = ms.claimed
+        ? `Đã mở ${ms.points}đ`
+        : ms.ready
+          ? `Mở Rương ${ms.points}đ (+${ms.silver}B)`
+          : `Mốc ${ms.points}đ (+${ms.silver}B${ms.shards ? `+${ms.shards} Mảnh` : ''})`;
+      mBtn.addEventListener('click', () => {
+        const res = claimDailyMilestone(save, ms.id);
+        if (res.ok) {
+          grantRewards(res.silver, res.xp, ms.name);
+          syncHud();
+        }
+        showToast(res.msg);
+        openDrawer('daily');
+      });
+      msRow.appendChild(mBtn);
+    }
+    msBox.appendChild(msRow);
+    drawerBody.appendChild(msBox);
+
+    for (const t of summary.tasks) {
+      const row = document.createElement('div');
+      row.className = 'card-row';
+      row.innerHTML = `<div style="flex:1;min-width:0;"><h3 style="font-size:13px;color:${t.claimed ? '#86efac' : '#fae5b8'};">${t.name} (${t.cur}/${t.target})</h3><p style="font-size:11.5px;color:#cbbba0;margin-top:2px;">${t.desc} · Thưởng: +${t.silver}B · +${t.xp} XP · +${t.points}đ</p></div>`;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `jump-btn${t.ready ? ' cinematic' : ''}`;
+      btn.disabled = t.claimed;
+      btn.textContent = t.claimed ? 'Đã nhận' : (t.ready ? 'Nhận' : 'Đi làm');
+      btn.addEventListener('click', () => {
+        if (t.ready) {
+          const res = claimDailyMission(save, t.id);
+          if (res.ok) {
+            grantRewards(res.silver, res.xp, t.name);
+            syncHud();
+          }
+          showToast(res.msg);
+          openDrawer('daily');
+        } else if (!t.claimed) {
+          openDrawer(t.tab);
+        }
+      });
       row.appendChild(btn);
       drawerBody.appendChild(row);
     }
@@ -2836,6 +3201,20 @@ function openDrawer(tab) {
     const maxCh = getMaxChapterReached(save);
     drawerTitle.textContent = `Nhật Ký · Ch.${maxCh}/29`;
 
+    const dailyQ = getDailyMissionSummary(save);
+    const afkQ = computeAfkChestStatus(save, maxCh);
+    const dailyQBanner = document.createElement('div');
+    dailyQBanner.className = 'card-row';
+    dailyQBanner.style.cssText = 'border-color:rgba(250,204,21,0.48);background:rgba(250,204,21,0.08);';
+    dailyQBanner.innerHTML = `<div class="card-visual-lead"><img src="${UI_ICONS.star}" class="card-thumb-ic" alt="" /><div><h3>Nhiệm Vụ Ngày (${dailyQ.points}/100đ) · Rương Lữ Hành</h3><div class="stat-chip-row">${statChip(UI_ICONS.coin, `AFK +${afkQ.silver}B`)}${statChip(UI_ICONS.scroll, `Rương ẩn: ${(save.openedTreasures || []).length}/${SUBMAP_TREASURES.length}`)}</div></div></div>`;
+    const dailyQBtn = document.createElement('button');
+    dailyQBtn.type = 'button';
+    dailyQBtn.className = `jump-btn${(dailyQ.claimableCount > 0 || afkQ.ready) ? ' cinematic' : ''}`;
+    dailyQBtn.textContent = dailyQ.claimableCount > 0 ? `Nhận (${dailyQ.claimableCount})` : 'Mở';
+    dailyQBtn.addEventListener('click', () => openDrawer(dailyQ.claimableCount > 0 ? 'daily' : 'activities'));
+    dailyQBanner.appendChild(dailyQBtn);
+    drawerBody.appendChild(dailyQBanner);
+
     const doneVq = save.sideStats?.villagerQuestsDone || [];
     const availVq = VILLAGER_QUESTS.filter((q) => (save.unlockAllRegions || maxCh >= q.unlockChapter) && !doneVq.includes(q.id)).length;
     const bountyBanner = document.createElement('div');
@@ -2898,21 +3277,25 @@ function openDrawer(tab) {
     drawerBody.appendChild(chBar);
 
     const chInfo = CHAPTER_INDEX.find((c) => c.chapter === selectedJournalChapter) || CHAPTER_INDEX[0];
+    const maxReachedEp = Math.max(save.epIndex || 0, save.maxEpIndex || 0);
     for (let i = chInfo.startIndex; i < chInfo.startIndex + chInfo.count; i++) {
       const ep = ALL_EPISODES[i];
-      const done = i < Math.max(save.epIndex, save.maxEpIndex || 0);
+      const done = i < maxReachedEp;
       const now = i === save.epIndex;
+      const locked = !save.unlockAllRegions && i > maxReachedEp;
       const isCine = CINEMATIC_EP_IDS.has(ep.id) || ep.kind === 'boss' || ep.episode === 1;
       const hasChoice = Boolean(getChoicesForEpisode(ep.id));
-      const epIc = ep.kind === 'boss' ? UI_ICONS.boss : (ep.kind === 'battle' ? UI_ICONS.sword : (done ? UI_ICONS.check : UI_ICONS.scroll));
+      const epIc = locked ? UI_ICONS.lock : (ep.kind === 'boss' ? UI_ICONS.boss : (ep.kind === 'battle' ? UI_ICONS.sword : (done ? UI_ICONS.check : UI_ICONS.scroll)));
       const row = document.createElement('div');
-      row.className = 'card-row';
-      row.innerHTML = `<div class="card-visual-lead"><img src="${epIc}" class="card-thumb-ic" alt="" /><div><h3>Hồi ${ep.episode} · ${ep.title}${hasChoice ? ' [Nhánh]' : ''}</h3><p>${ep.location}</p></div></div>`;
+      row.className = `card-row${locked ? ' locked-ep-row' : ''}`;
+      row.innerHTML = `<div class="card-visual-lead"><img src="${epIc}" class="card-thumb-ic" alt="" /><div><h3>Hồi ${ep.episode} · ${locked ? 'Chưa mở khóa' : `${ep.title}${hasChoice ? ' [Nhánh]' : ''}`}</h3><p>${locked ? 'Hoàn thành hồi trước để mở' : ep.location}</p></div></div>`;
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = `jump-btn${isCine || now ? ' cinematic' : ''}`;
-      btn.textContent = now ? 'Đang mở' : isCine ? 'Cảnh' : (done ? 'Lại' : 'Mở');
+      btn.className = `jump-btn${!locked && (isCine || now) ? ' cinematic' : ''}`;
+      btn.textContent = locked ? 'Khóa' : (now ? 'Đang mở' : (done ? 'Lại' : (isCine ? 'Cảnh' : 'Mở')));
+      btn.disabled = locked;
       btn.addEventListener('click', () => {
+        if (locked) return;
         closeDrawer();
         jumpToEpisode(i);
       });
@@ -2935,9 +3318,20 @@ function openDrawer(tab) {
       if (save.silver < forgeCost) { showToast(`Cần ${forgeCost} Bạc.`); return; }
       save.silver -= forgeCost;
       save.forgeLv += 1;
+      recordDailyProgress(save, 'forge', 1);
       writeSave(save);
       syncHud();
       showToast(`Lò Rèn +${save.forgeLv}!`);
+      openDrawer('bag');
+    });
+    const autoEqBtn = document.createElement('button');
+    autoEqBtn.type = 'button';
+    autoEqBtn.className = `jump-btn${hasBetterGearInBag(save) ? ' cinematic' : ''}`;
+    autoEqBtn.textContent = 'Mặc nhanh';
+    autoEqBtn.addEventListener('click', () => {
+      const res = autoEquipBestGear(save);
+      if (res.ok) { writeSave(save); syncHud(); }
+      showToast(res.msg);
       openDrawer('bag');
     });
     const bulkBtn = document.createElement('button');
@@ -2952,7 +3346,7 @@ function openDrawer(tab) {
     });
     const topBtns = document.createElement('div');
     topBtns.style.cssText = 'display:flex;flex-direction:column;gap:5px;';
-    topBtns.append(forgeBtn, bulkBtn);
+    topBtns.append(forgeBtn, autoEqBtn, bulkBtn);
     sum.appendChild(topBtns);
     drawerBody.appendChild(sum);
 
@@ -3040,7 +3434,7 @@ function openDrawer(tab) {
         enhBtn.disabled = enhLv >= GEAR_MAX_ENHANCE;
         enhBtn.addEventListener('click', () => {
           const res = enhanceGearItem(save, item.id);
-          if (res.ok) { writeSave(save); syncHud(); }
+          if (res.ok) { recordDailyProgress(save, 'forge', 1); writeSave(save); syncHud(); }
           showToast(res.msg);
           openDrawer('bag');
         });
@@ -3291,6 +3685,7 @@ function openDrawer(tab) {
       ensureDailyEconomyQuotas(save);
       if (save.sideStats.fishCastsLeft <= 0) { showToast('Hết lượt câu hôm nay! Đánh thêm cốt truyện hoặc chờ qua ngày.'); return; }
       save.sideStats.fishCastsLeft -= 1;
+      recordDailyProgress(save, 'fish', 1);
       const fish = castFishingLine('normal');
       if (!save.sideStats.fishCaught.includes(fish.id)) save.sideStats.fishCaught.push(fish.id);
       save.sideStats.fishStock = (save.sideStats.fishStock || 0) + 1;
@@ -3310,6 +3705,7 @@ function openDrawer(tab) {
       if (save.silver < FISHING_PREMIUM_COST) { showToast(`Cần ${FISHING_PREMIUM_COST} Bạc.`); return; }
       save.silver = Math.max(0, save.silver - FISHING_PREMIUM_COST);
       save.sideStats.fishCastsLeft -= 1;
+      recordDailyProgress(save, 'fish', 1);
       const fish = castFishingLine('premium');
       if (!save.sideStats.fishCaught.includes(fish.id)) save.sideStats.fishCaught.push(fish.id);
       save.sideStats.fishStock = (save.sideStats.fishStock || 0) + 2;
@@ -3739,6 +4135,7 @@ function openDrawer(tab) {
           if (!canAffordDish(r.cost)) { showToast('Chưa đủ nguyên liệu!'); return; }
           payDish(r.cost);
           save.sideStats.activeMeal = { ...r.mealBuff };
+          recordDailyProgress(save, 'camp', 1);
           writeSave(save);
           syncHud();
           showToast(`Đã dùng ${r.name}: ${r.mealBuff.label}`);
@@ -3755,6 +4152,7 @@ function openDrawer(tab) {
           payDish(r.cost);
           const mates = ['kha_van', ...(save.battleSquad || []).slice(0, 4)];
           for (const cid of mates) addPairAffinity(save, 'hero', cid, r.affinity);
+          recordDailyProgress(save, 'camp', 1);
           writeSave(save);
           syncHud();
           showToast(`Cả đội thưởng thức ${r.name} (+${r.affinity} Hữu Hảo)!`);
@@ -3797,6 +4195,7 @@ function openDrawer(tab) {
           if (!save.sideStats.formationLevels) save.sideStats.formationLevels = {};
           save.sideStats.formationLevels[f.id] = curLv + 1;
           if (!save.sideStats.activeFormation) save.sideStats.activeFormation = f.id;
+          recordDailyProgress(save, 'camp', 1);
           writeSave(save);
           syncHud();
           showToast(`${f.name} đạt Lv.${curLv + 1}!`);
@@ -4027,13 +4426,14 @@ function openDrawer(tab) {
     impBtn.addEventListener('click', () => {
       try {
         const restored = decodeSaveCode(ta.value);
+        backupCurrentSave(save);
         Object.assign(save, restored);
         writeSave(save);
         closeDrawer();
         overworld.syncEpisode(currentEpisode(), { reposition: true, snapCamera: true, forceBanner: true });
         syncFollowers();
         syncHud();
-        showToast(`Khôi phục thành công! Lv.${save.level}`);
+        showToast(`Khôi phục thành công! Lv.${save.level} (đã sao lưu bản cũ)`);
       } catch (err) {
         showToast(`Lỗi mã lưu: ${err.message}`);
       }
@@ -4067,15 +4467,17 @@ function openDrawer(tab) {
       try {
         const txt = await f.text();
         const parsed = JSON.parse(txt);
-        const restored = parsed.code ? decodeSaveCode(parsed.code) : (parsed.save || parsed);
-        if (!restored || typeof restored !== 'object') throw new Error('File không hợp lệ');
+        const rawRestored = parsed.code ? decodeSaveCode(parsed.code) : (parsed.save || parsed);
+        if (!rawRestored || typeof rawRestored !== 'object') throw new Error('File không hợp lệ');
+        const restored = sanitizeSaveObject(rawRestored);
+        backupCurrentSave(save);
         Object.assign(save, restored);
         writeSave(save);
         closeDrawer();
         overworld.syncEpisode(currentEpisode(), { reposition: true, snapCamera: true, forceBanner: true });
         syncFollowers();
         syncHud();
-        showToast(`Đã nhập file Save! Lv.${save.level}`);
+        showToast(`Đã nhập file Save! Lv.${save.level} (đã sao lưu bản cũ)`);
       } catch (err) {
         showToast(`Lỗi file: ${err.message}`);
       }
@@ -4094,6 +4496,27 @@ function openDrawer(tab) {
     fileBtns.style.marginTop = '6px';
     fileBtns.append(dlBtn, upBtn, fileInp);
     codeBox.append(ta, codeBtns, fileBtns);
+
+    const backupSnap = loadBackupSave();
+    if (backupSnap) {
+      const rbBtn = document.createElement('button');
+      rbBtn.type = 'button';
+      rbBtn.className = 'dlg-btn subtle';
+      rbBtn.style.cssText = 'margin-top:6px;width:100%;font-size:11.5px;';
+      rbBtn.textContent = `Hoàn tác bản lưu trước (Lv.${backupSnap.save.level} · Ch.${getMaxChapterReached(backupSnap.save)})`;
+      rbBtn.addEventListener('click', () => {
+        const curSnap = sanitizeSaveObject(save);
+        Object.assign(save, backupSnap.save);
+        backupCurrentSave(curSnap);
+        writeSave(save);
+        closeDrawer();
+        overworld.syncEpisode(currentEpisode(), { reposition: true, snapCamera: true, forceBanner: true });
+        syncFollowers();
+        syncHud();
+        showToast(`Đã hoàn tác bản lưu dự phòng! Lv.${save.level}`);
+      });
+      codeBox.appendChild(rbBtn);
+    }
     drawerBody.appendChild(codeBox);
 
     const endRow = document.createElement('div');

@@ -832,6 +832,27 @@ export class OverworldEngine {
     return getScenePortals(sc.id);
   }
 
+  getActiveTreasures() {
+    const sc = this.getActiveScene();
+    if (!sc || sc.id === 'world' || sc.id === 'filmset' || this.director.isCutsceneActive()) return [];
+    if (typeof this.cb?.getTreasures !== 'function') return [];
+    const list = this.cb.getTreasures(sc.id);
+    return Array.isArray(list) ? list : [];
+  }
+
+  walkToTreasure(tr) {
+    if (!tr) return;
+    if (Math.hypot(this.player.x - tr.x, this.player.y - tr.y) < 84) {
+      this.cb.onInteractTreasure?.(tr);
+      return;
+    }
+    this.setWalkTarget(tr.x, tr.y, {
+      treasureId: tr.id,
+      rippleX: tr.x,
+      rippleY: tr.y,
+    });
+  }
+
   walkToPortal(portal) {
     if (!portal) return;
     if (portal.reqRegion && !this.isRegionUnlocked(portal.reqRegion)) {
@@ -1205,6 +1226,10 @@ export class OverworldEngine {
       const d = Math.hypot(this.player.x - prop.x, this.player.y - prop.y);
       if (d < Math.min(bestD, 108)) { bestD = d; best = { kind: 'prop', item: prop }; }
     }
+    for (const tr of this.getActiveTreasures()) {
+      const d = Math.hypot(this.player.x - tr.x, this.player.y - tr.y);
+      if (d < Math.min(bestD, 96)) { bestD = d; best = { kind: 'treasure', item: tr }; }
+    }
     for (const fac of this.getActiveFacilities()) {
       const d = Math.hypot(this.player.x - fac.x, this.player.y - fac.y);
       if (d < Math.min(bestD, 102)) { bestD = d; best = { kind: 'facility', item: fac }; }
@@ -1290,11 +1315,23 @@ export class OverworldEngine {
       this.joy.active = false;
       this.joy.id = null;
       if (!wasTap || this.paused || this.director.isCutsceneActive()) return;
+      const mm = this._miniMapRect;
+      if (mm && this.canvas?.getBoundingClientRect) {
+        const rc = this.canvas.getBoundingClientRect();
+        const sx = e.clientX - rc.left;
+        const sy = e.clientY - rc.top;
+        if (sx >= mm.x && sx <= mm.x + mm.w && sy >= mm.y && sy <= mm.y + mm.h) {
+          this.minimapCollapsed = !this.minimapCollapsed;
+          return;
+        }
+      }
       const w = this.screenToWorld(e.clientX, e.clientY);
       const hitNpc = this.director.getInteractableActors().find((n) => Math.hypot(w.x - n.x, w.y - (n.y - 26)) < 58);
       if (hitNpc) { this.walkToNpc(hitNpc.id); return; }
       const hitProp = this.director.props.find((p) => Math.hypot(w.x - p.x, w.y - p.y) < 54);
       if (hitProp) { this.walkToProp(hitProp); return; }
+      const hitTreasure = this.getActiveTreasures().find((t) => Math.hypot(w.x - t.x, w.y - t.y) < 54);
+      if (hitTreasure) { this.walkToTreasure(hitTreasure); return; }
       const hitFac = this.getActiveFacilities().find((f) => Math.hypot(w.x - f.x, w.y - (f.sprite ? f.y - 28 : f.y - 12)) < 68);
       if (hitFac) { this.walkToFacility(hitFac); return; }
       const hitFollower = this.followers.find((f) => Math.hypot(w.x - f.x, w.y - (f.y - 24)) < 48);
@@ -1361,7 +1398,7 @@ export class OverworldEngine {
         const ty = wp.y - this.player.y;
         const dist = Math.hypot(tx, ty);
         if (wpIdx === wpList.length - 1 && dist < 15) {
-          const { interactId, propId, facilityId, portalId, ambientId } = tgt;
+          const { interactId, propId, facilityId, portalId, ambientId, treasureId } = tgt;
           this.player.target = null;
           if (interactId) {
             const npc = this.director.getInteractableActors().find((n) => n.id === interactId);
@@ -1369,6 +1406,9 @@ export class OverworldEngine {
           } else if (propId) {
             const prop = this.director.props.find((p) => p.id === propId);
             if (prop) this.cb.onInteractProp?.(prop);
+          } else if (treasureId) {
+            const tr = this.getActiveTreasures().find((t) => t.id === treasureId);
+            if (tr) this.cb.onInteractTreasure?.(tr);
           } else if (facilityId) {
             const fac = this.getActiveFacilities({ includeHidden: true }).find((f) => f.id === facilityId);
             if (fac) this.cb.onInteractFacility?.(fac);
@@ -2417,6 +2457,10 @@ export class OverworldEngine {
           }),
         };
       }),
+      ...this.getActiveTreasures().map((tr) => ({
+        y: tr.y,
+        draw: () => this._drawTreasureNode(ctx, tr, now),
+      })),
     ];
 
     this._renderFootParticles(ctx);
@@ -2433,6 +2477,7 @@ export class OverworldEngine {
     this._renderPortalTransition(ctx);
     this._renderPartyBanterBubble(ctx);
     this._renderAmbientBarkBubbles(ctx);
+    this._renderMiniMap(ctx, sc, ep, now);
 
     if (this.joy.active && this.joy.moved && !this.paused && !this.director.isCutsceneActive()) {
       const dx = this.joy.curX - this.joy.startX;
@@ -2450,6 +2495,211 @@ export class OverworldEngine {
       ctx.beginPath(); ctx.arc(kx, ky, 18, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
     }
+  }
+
+  _drawTreasureNode(ctx, tr, now) {
+    const pulse = 0.72 + Math.sin(now * 0.006 + tr.x) * 0.28;
+    const isHerb = tr.kind === 'herb';
+    ctx.save();
+    ctx.translate(tr.x, tr.y);
+
+    // Warm ground glow
+    const glow = ctx.createRadialGradient(0, -4, 3, 0, -4, 28);
+    glow.addColorStop(0, isHerb ? `rgba(52, 211, 153, ${(0.45 * pulse).toFixed(3)})` : `rgba(250, 204, 21, ${(0.48 * pulse).toFixed(3)})`);
+    glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(0, -4, 28, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Ground shadow
+    ctx.fillStyle = 'rgba(15, 11, 8, 0.48)';
+    ctx.beginPath();
+    ctx.ellipse(0, 4, 17, 6.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (isHerb) {
+      // Glowing jade herb bundle
+      ctx.fillStyle = '#065f46';
+      ctx.strokeStyle = '#6ee7b7';
+      ctx.lineWidth = 1.6;
+      for (const ang of [-0.45, 0, 0.45]) {
+        ctx.save();
+        ctx.rotate(ang);
+        ctx.beginPath();
+        ctx.ellipse(0, -10, 5.5, 11, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath();
+      ctx.arc(0, -18 - Math.sin(now * 0.008) * 2, 3, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      // Hand-drawn wooden & gold wuxia chest
+      ctx.fillStyle = '#5c3317';
+      ctx.strokeStyle = '#f5c85b';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(-14, -18, 28, 20, 4); else ctx.rect(-14, -18, 28, 20);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#7c4520';
+      ctx.fillRect(-13, -17, 26, 7);
+      ctx.fillStyle = '#fbbf24';
+      ctx.fillRect(-14, -11, 28, 2.5);
+      ctx.fillRect(-3, -13, 6, 7);
+    }
+
+    // Crisp floating label
+    const lbl = isHerb ? 'Thảo Dược Ẩn' : 'Rương Ẩn';
+    ctx.font = '800 9.5px Inter, system-ui, sans-serif';
+    const bw = ctx.measureText(lbl).width + 12;
+    const by = -31 + Math.sin(now * 0.005 + tr.x) * 2;
+    ctx.fillStyle = 'rgba(18, 13, 9, 0.88)';
+    ctx.strokeStyle = isHerb ? '#34d399' : '#fbbf24';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(-bw / 2, by - 8, bw, 16, 7); else ctx.rect(-bw / 2, by - 8, bw, 16);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = isHerb ? '#a7f3d0' : '#fef08a';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(lbl, 0, by + 0.5);
+    ctx.restore();
+  }
+
+  _renderMiniMap(ctx, sc, ep, now) {
+    if (!sc || sc.id === 'filmset' || this.paused || this.director.isCutsceneActive()) {
+      this._miniMapRect = null;
+      return;
+    }
+    if (typeof document !== 'undefined' && document.body?.classList?.contains('clean-hud')) {
+      this._miniMapRect = null;
+      return;
+    }
+    const padRight = 10;
+    const topY = 148;
+    if (this.minimapCollapsed) {
+      const w = 62;
+      const h = 24;
+      const x = this.viewW - w - padRight;
+      const y = topY;
+      this._miniMapRect = { x, y, w, h };
+      ctx.save();
+      ctx.fillStyle = 'rgba(18, 13, 9, 0.84)';
+      ctx.strokeStyle = 'rgba(212, 168, 83, 0.65)';
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(x, y, w, h, 8); else ctx.rect(x, y, w, h);
+      ctx.fill();
+      ctx.stroke();
+      ctx.font = '700 10px Inter, system-ui, sans-serif';
+      ctx.fillStyle = '#fde68a';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('Bản Đồ', x + w / 2, y + h / 2 + 0.5);
+      ctx.restore();
+      return;
+    }
+
+    const mmW = this.viewW < 420 ? 96 : 118;
+    const mmH = this.viewW < 420 ? 74 : 88;
+    const headH = 16;
+    const x = this.viewW - mmW - padRight;
+    const y = topY;
+    this._miniMapRect = { x, y, w: mmW, h: mmH + headH };
+
+    const mapX = x + 5;
+    const mapY = y + headH + 3;
+    const mapW = mmW - 10;
+    const mapH = mmH - 8;
+    const worldW = Math.max(1, sc.worldW || 1400);
+    const worldH = Math.max(1, sc.worldH || 1000);
+    const toMm = (wx, wy) => ({
+      mx: mapX + Math.max(0, Math.min(1, wx / worldW)) * mapW,
+      my: mapY + Math.max(0, Math.min(1, wy / worldH)) * mapH,
+    });
+
+    ctx.save();
+    ctx.fillStyle = 'rgba(14, 10, 8, 0.84)';
+    ctx.strokeStyle = 'rgba(212, 168, 83, 0.62)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(x, y, mmW, mmH + headH, 10); else ctx.rect(x, y, mmW, mmH + headH);
+    ctx.fill();
+    ctx.stroke();
+
+    // Header strip
+    ctx.font = '700 9px Inter, system-ui, sans-serif';
+    ctx.fillStyle = '#fde68a';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    const rawLbl = String(sc.label || sc.id || 'Bản đồ');
+    const shortLbl = rawLbl.length > 13 ? `${rawLbl.slice(0, 12)}…` : rawLbl;
+    ctx.fillText(shortLbl, x + 6, y + headH / 2 + 1);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#9ca3af';
+    ctx.fillText('−', x + mmW - 6, y + headH / 2 + 0.5);
+
+    // Inner map frame
+    ctx.fillStyle = 'rgba(34, 27, 19, 0.88)';
+    ctx.fillRect(mapX, mapY, mapW, mapH);
+    ctx.strokeStyle = 'rgba(212, 168, 83, 0.25)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(mapX, mapY, mapW, mapH);
+
+    // Portals (cyan squares)
+    for (const pt of this.getActivePortals()) {
+      const p = toMm(pt.x, pt.y);
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(p.mx - 2.5, p.my - 2.5, 5, 5);
+    }
+    // Facilities (amber dots)
+    for (const f of this.getActiveFacilities()) {
+      const p = toMm(f.x, f.y);
+      ctx.fillStyle = '#f59e0b';
+      ctx.beginPath();
+      ctx.arc(p.mx, p.my, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // Unopened Hidden Treasures (pulsing emerald dots)
+    const trPulse = 2.4 + Math.sin(now * 0.008) * 0.8;
+    for (const tr of this.getActiveTreasures()) {
+      const p = toMm(tr.x, tr.y);
+      ctx.fillStyle = '#34d399';
+      ctx.beginPath();
+      ctx.arc(p.mx, p.my, trPulse, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // Quest target NPC / Prop (pulsing red-gold beacon)
+    const targetId = this.director.targetNpc || ep?.targetNpc;
+    const tgtActor = targetId ? this.director.actors.find((a) => a.id === targetId) : null;
+    if (tgtActor) {
+      const p = toMm(tgtActor.x, tgtActor.y);
+      const rPulse = 3.5 + Math.sin(now * 0.009) * 1.4;
+      ctx.strokeStyle = '#f87171';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(p.mx, p.my, rPulse, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath();
+      ctx.arc(p.mx, p.my, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // Player dot (bright white with gold halo)
+    const pl = toMm(this.player.x, this.player.y);
+    ctx.fillStyle = '#ffffff';
+    ctx.strokeStyle = '#facc15';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(pl.mx, pl.my, 3.3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
   }
 
   _renderFootParticles(ctx) {

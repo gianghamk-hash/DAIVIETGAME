@@ -6,6 +6,7 @@ import { getOwnerSignatureStats } from '../data/rpgSystems.js';
 import { CONFIG } from '../config.js';
 import { CombatEngine } from '../combat/CombatEngine.js';
 import { bossSequence, strengthenEnemy, bossSkin } from '../combat/BattleRules6.js';
+import { bossGuide } from '../combat/BossDirector.js';
 import { modeEnemyMultiplier } from '../combat/EnemyDifficulty.js';
 import { GridSystem } from '../combat/GridSystem.js';
 import { BattleRenderer } from '../ui/BattleRenderer.js';
@@ -630,11 +631,27 @@ export class BattleEngine {
     this.bondCharge = 0;
     this.bondCooldown = 0;
     this.bondCasts = 0;
+    this.paused = false;
+    this._inspectedUnitId = null;
+    this._bossRuleId = null;
     this._boundResize = () => {
       if (this.combat && this.renderer) this.renderer.resize();
     };
+    this._boundCanvasTap = (ev) => {
+      if (!this.combat || this.state?.over || !this.renderer?.pickUnitAtClient) return;
+      const picked = this.renderer.pickUnitAtClient(ev.clientX, ev.clientY);
+      if (picked) {
+        if (this._inspectedUnitId === picked.id) this.clearInspect();
+        else this.inspectUnit(picked.id);
+      } else if (this._inspectedUnitId) {
+        this.clearInspect();
+      }
+    };
     if (typeof window !== 'undefined') {
       window.addEventListener('resize', this._boundResize);
+    }
+    if (this.canvas?.addEventListener) {
+      this.canvas.addEventListener('pointerdown', this._boundCanvasTap);
     }
   }
 
@@ -642,6 +659,11 @@ export class BattleEngine {
     heroLevel = Math.max(1, Math.min(30, Math.round(Number(heroLevel) || 1)));
     this.stop();
     this.onVictory = onVictory;
+    this.paused = false;
+    this._inspectedUnitId = null;
+    this._bossRuleId = resolveEncounterBossRule(epId, pack, squadExtra?.regionId || null, Boolean(squadExtra?.isWeeklyBoss));
+    this._syncPauseBtn();
+    this.clearInspect();
     this._acc = 0;
     this._lastDt = 0;
     this._uiTimer = 0;
@@ -1236,6 +1258,9 @@ export class BattleEngine {
         : 'Đội hình đã gục ngã. Hãy cường hóa đồng hành hoặc xếp lại trận hình rồi thử lại.';
 
     this._setLog(msg);
+    this.paused = false;
+    this._syncPauseBtn();
+    this.clearInspect();
     this.syncButtons();
     this._renderBattleResult(won, reason, msg);
     if (this.ui.resultEl) this.ui.resultEl.hidden = false;
@@ -1260,6 +1285,96 @@ export class BattleEngine {
     this.grid = null;
     this.state = null;
     this._acc = 0;
+    this.paused = false;
+    this._inspectedUnitId = null;
+    this._syncPauseBtn();
+    this.clearInspect();
+  }
+
+  _syncPauseBtn() {
+    const btn = this.ui?.pauseBtn;
+    if (!btn) return;
+    btn.textContent = this.paused ? 'Tiếp' : 'Dừng';
+    btn.classList.toggle('paused', this.paused);
+  }
+
+  togglePause() {
+    if (!this.combat || this.state?.over) return false;
+    this.paused = !this.paused;
+    this._syncPauseBtn();
+    if (this.paused) {
+      this._setLog('Đã tạm dừng trận đấu. Chạm vào nhân vật hoặc Boss để xem chỉ số & hiệu ứng.');
+    } else {
+      this._setLog('Tiếp tục giao đấu!');
+    }
+    return this.paused;
+  }
+
+  inspectUnit(unitId) {
+    this._inspectedUnitId = unitId || null;
+    if (this.renderer) this.renderer.inspectedUnitId = this._inspectedUnitId;
+    this._renderInspectCard();
+  }
+
+  clearInspect() {
+    this._inspectedUnitId = null;
+    if (this.renderer) this.renderer.inspectedUnitId = null;
+    if (this.ui?.inspectEl) this.ui.inspectEl.hidden = true;
+  }
+
+  _renderInspectCard() {
+    const box = this.ui?.inspectEl;
+    if (!box) return;
+    if (!this._inspectedUnitId || !this.combat?.units) {
+      box.hidden = true;
+      return;
+    }
+    const u = this.combat.units.find((x) => x.id === this._inspectedUnitId && x.alive);
+    if (!u) {
+      this.clearInspect();
+      return;
+    }
+    const st = u.stats || {};
+    const hp = Math.max(0, Math.round(st.hp || 0));
+    const maxHp = Math.max(1, Math.round(st.maxHp || 1));
+    const shield = Math.max(0, Math.round(u.shield || 0));
+    const mp = Math.max(0, Math.floor(st.energy || 0));
+    const maxMp = Math.max(1, Math.round(st.maxEnergy || 100));
+    const atk = Math.round(Math.max(st.physicalAtk || 0, st.magicalAtk || 0));
+    const def = Math.round(((st.physicalDef || 0) + (st.magicalDef || 0)) * 0.5);
+    const critPct = Math.round((st.critRate || 0) * 100);
+    const teamTag = u.team === 'home' ? 'Phe Ta' : (u.isBoss ? 'BOSS' : 'Phe Địch');
+    const elemTag = u.element ? ` · Hệ ${u.element}` : '';
+    const STATUS_VN = {
+      stun: 'Choáng', slow: 'Làm Chậm', bleed: 'Chảy Máu', poison: 'Trúng Độc',
+      burn: 'Thiêu Đốt', shield: 'Khiên', atk_up: 'Tăng Công', def_up: 'Tăng Thủ',
+      atk_down: 'Giảm Công', def_down: 'Giảm Thủ', crit_up: 'Tăng Bạo', regen: 'Hồi Máu',
+      silence: 'Câm Lặng', taunt: 'Khiêu Khích', invincible: 'Bất Tử',
+    };
+    const activeFx = (u.statusEffects || [])
+      .filter((s) => (s.remaining ?? 0) > 0)
+      .slice(0, 5)
+      .map((s) => `${STATUS_VN[s.type] || s.type} (${Math.ceil(s.remaining)}s)`);
+    const guide = u.isBoss && this._bossRuleId ? bossGuide(this._bossRuleId, 'dai-viet') : null;
+    box.innerHTML = `
+      <div class="inspect-head">
+        <div>
+          <strong>${u.name}</strong>
+          <span class="inspect-tag ${u.team === 'home' ? 'ally' : (u.isBoss ? 'boss' : 'enemy')}">${teamTag}${elemTag}</span>
+        </div>
+        <button type="button" class="inspect-close-btn" id="btn-inspect-close" aria-label="Đóng">Đóng</button>
+      </div>
+      <div class="inspect-stats">
+        <span>HP: <b>${hp.toLocaleString('vi-VN')}/${maxHp.toLocaleString('vi-VN')}</b>${shield > 0 ? ` (+${shield} Khiên)` : ''}</span>
+        <span>Nộ: <b>${mp}/${maxMp}</b></span>
+        <span>Công: <b>${atk}</b> · Thủ: <b>${def}</b> · Bạo: <b>${critPct}%</b></span>
+      </div>
+      <div class="inspect-fx">${activeFx.length ? `Hiệu ứng: ${activeFx.join(' · ')}` : 'Hiệu ứng: Chưa có buff/debuff đặc biệt'}</div>
+      ${guide ? `<div class="inspect-boss-tip">Cơ chế Boss: ${guide.text}</div>` : ''}
+    `;
+    box.hidden = false;
+    const closeBtn = box.querySelector('#btn-inspect-close');
+    if (closeBtn) closeBtn.addEventListener('click', () => this.clearInspect());
   }
 
   toggleSpeed() {
@@ -1317,7 +1432,7 @@ export class BattleEngine {
       const sec = Math.floor(this.combat.elapsed || 0);
       const aliveHome = this.combat.units.filter((u) => u.team === 'home' && u.alive).length;
       const aliveEnemy = this.combat.units.filter((u) => u.team === 'enemy' && u.alive).length;
-      this.ui.roundEl.textContent = `${sec}s · Ta ${aliveHome} vs Địch ${aliveEnemy}`;
+      this.ui.roundEl.textContent = `${sec}s · Ta ${aliveHome} vs Địch ${aliveEnemy}${this.paused ? ' · TẠM DỪNG' : ''}`;
     }
 
     for (const [, entry] of this.skillBtnMap.entries()) {
@@ -1373,10 +1488,15 @@ export class BattleEngine {
         if (this.ui.bondFill) this.ui.bondFill.style.width = `${pct.toFixed(1)}%`;
       }
     }
+    if (this._inspectedUnitId) this._renderInspectCard();
   }
 
   update(dt) {
     if (!this.combat || this.state?.over) return;
+    if (this.paused) {
+      this._lastDt = 0;
+      return;
+    }
     const raw = Math.min(CONFIG.TIME.MAX_FRAME_DELTA, Math.max(0, Number(dt) || 0));
     const scaled = raw * this.speed;
     this._lastDt = scaled;
@@ -1531,11 +1651,35 @@ export class BattleEngine {
       ctx.fillText(co.text, W / 2, by + 16);
       ctx.restore();
     }
+
+    // 4. Crisp Pause Banner
+    if (this.paused && !this.state?.over) {
+      const lW = this.renderer?.width || W;
+      const lH = this.renderer?.height || H;
+      ctx.save();
+      const label = 'TẠM DỪNG · Chạm tướng hoặc Boss để xem chỉ số';
+      ctx.font = '700 15px system-ui, sans-serif';
+      const tw = Math.min(lW - 40, ctx.measureText(label).width + 34);
+      const bx = (lW - tw) / 2;
+      const by = lH * 0.14;
+      ctx.fillStyle = 'rgba(15, 11, 8, 0.88)';
+      ctx.strokeStyle = 'rgba(250, 204, 21, 0.85)';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(bx, by, tw, 34, 17); else ctx.rect(bx, by, tw, 34);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#fef08a';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, lW / 2, by + 17);
+      ctx.restore();
+    }
   }
 
   render(_now) {
     if (!this.combat || !this.renderer) return;
-    this.renderer.render(this._lastDt || 0.016);
+    this.renderer.render(this.paused ? 0 : (this._lastDt || 0.016));
     this._renderCombatOverlays();
     this._lastDt = 0;
   }
