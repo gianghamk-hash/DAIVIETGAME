@@ -11,6 +11,8 @@ import {
   hasBetterGearInBag,
 } from '../src/data/rpgSystems.js';
 import { recommendBattleSquad, recommendFormationCells } from '../src/combat/TeamAdvisor.js';
+import { CASEBOOK_CLUES, CASEBOOK_THREADS, getUnlockedCasebook } from '../src/data/CasebookData.js';
+import { canStartNewGamePlus } from '../src/ui/CodexCasebookView.js';
 /**
  * DAIVIETGAME — QA & Debug Assistant (Trợ Lý Kiểm Thử & Rà Lỗi Tự Động)
  * Runs 10 comprehensive audit suites across ALL 530 episodes, 21 maps, 87 speakers,
@@ -1763,6 +1765,66 @@ const SUB_TO_PARENT = {
       stats.submapTreasuresVerified = SUBMAP_TREASURES.length;
       stats.unwalkableTreasures = unwalkableTreasures;
       stats.packBV257Verified = true;
+    }
+
+    // v2.58.0 Regression Gate: Pack C (Dead-Code Cleanup, Canonical Casebook, Modular CodexCasebookView & New Game+ Scaling)
+    {
+      // 1) Dead/duplicate files cleanly removed
+      for (const deadRel of ['src/engine/FighterMotion.js', 'src/engine/SkillEffects.js', 'src/data/story/chapter01.js', 'src/data/GachaData.js']) {
+        if (fs.existsSync(path.join(ROOT, deadRel))) {
+          fail('STUDIO_GOVERNANCE', `Dead/duplicate legacy file still exists: ${deadRel}`);
+        }
+      }
+      if (!fs.existsSync(path.join(ROOT, 'src/ui/CodexCasebookView.js'))) {
+        fail('STUDIO_GOVERNANCE', 'src/ui/CodexCasebookView.js missing!');
+      }
+
+      // 2) Canonical spoiler-free Casebook checks
+      const cb1 = getUnlockedCasebook(1, false);
+      const cb28 = getUnlockedCasebook(28, false);
+      if (CASEBOOK_CLUES.length < 15 || CASEBOOK_THREADS.length < 4) {
+        fail('STUDIO_GOVERNANCE', `CasebookData incomplete: clues=${CASEBOOK_CLUES.length}, threads=${CASEBOOK_THREADS.length}`);
+      }
+      if (cb1.clues.some((c) => c.chapter > 1) || cb1.resolvedThreads !== 0) {
+        fail('STUDIO_GOVERNANCE', 'CasebookData leaked future chapter clues or resolved threads at Ch.1!');
+      }
+      if (cb28.clues.length !== CASEBOOK_CLUES.length || cb28.resolvedThreads !== CASEBOOK_THREADS.length) {
+        fail('STUDIO_GOVERNANCE', 'CasebookData did not unlock/resolve all clues & threads at Ch.28!');
+      }
+      const cbText = fs.readFileSync(path.join(ROOT, 'src/data/CasebookData.js'), 'utf8');
+      if (/Bà Tư|Bé Na|Lão Tam|Tiểu Muội|cây côn|thiết côn/i.test(cbText)) {
+        fail('STUDIO_GOVERNANCE', 'CasebookData.js contains old prototype names or staff canon leak!');
+      }
+
+      // 3) New Game+ gating & Nightmare battle scaling
+      if (canStartNewGamePlus({ ngPlusCycle: 0 }, 10) || !canStartNewGamePlus({ ngPlusCycle: 0 }, 28) || canStartNewGamePlus({ ngPlusCycle: 5 }, 28)) {
+        fail('STUDIO_GOVERNANCE', 'canStartNewGamePlus eligibility logic failed!');
+      }
+      const d01Ng = ALL_EPISODES.find((e) => e.id === 'D01H19');
+      const mkCvNg = { width: 756, height: 1344, getContext: mkCtx3, style: {}, getBoundingClientRect: () => ({ left: 0, top: 0, width: 756, height: 1344, right: 756, bottom: 1344 }) };
+      const engNorm = new BattleEngine(mkCvNg, null, { playSfx(){}, playHit(){}, playSkill(){}, playVictory(){}, playDefeat(){} }, { onHudUpdate(){}, onBattleEnd(){}, onSkillBanner(){} });
+      engNorm.start(d01Ng.battlePack, 1, null, 'D01H19', () => {}, { includeKv: true, members: [], ngPlusCycle: 0 });
+      const normBossHp = engNorm.combat.units.find((u) => u.team === 'enemy')?.stats?.maxHp || 0;
+      engNorm.stop();
+
+      const engNg1 = new BattleEngine(mkCvNg, null, { playSfx(){}, playHit(){}, playSkill(){}, playVictory(){}, playDefeat(){} }, { onHudUpdate(){}, onBattleEnd(){}, onSkillBanner(){} });
+      engNg1.start(d01Ng.battlePack, 30, null, 'D01H19', () => {}, { includeKv: true, members: [], ngPlusCycle: 1 });
+      const ngBoss = engNg1.combat.units.find((u) => u.team === 'enemy');
+      const ngBossHp = ngBoss?.stats?.maxHp || 0;
+      const ngBossLv = ngBoss?.level || 0;
+      engNg1.stop();
+      if (!(ngBossLv >= 26 && ngBossHp > normBossHp * 1.8)) {
+        fail('STUDIO_GOVERNANCE', `NG+1 scaling failed on D01H19: lv=${ngBossLv}, ngHp=${ngBossHp}, normHp=${normBossHp}`);
+      }
+
+      for (const hook of ['renderCodexAndCasebookDrawer', 'startNewGamePlus', 'ngPlusCycle', 'unlockedEndings', 'getEndingByKey']) {
+        if (!mainJsTxt.includes(hook)) {
+          fail('STUDIO_GOVERNANCE', `src/main.js missing v2.58.0 Pack C hook: ${hook}`);
+        }
+      }
+      stats.casebookCluesCount = CASEBOOK_CLUES.length;
+      stats.ngPlus1Ch1BossLv = ngBossLv;
+      stats.packCV258Verified = true;
     }
   }
 

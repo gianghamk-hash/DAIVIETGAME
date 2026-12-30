@@ -3306,3 +3306,53 @@ body.clean-hud-mode .clean-hud-float-btn {
   line-height: 1.4;
 }
 
+/* === v2.58.0: Sổ Án Giang Hồ (Casebook) & Tái Xuất Giang Hồ (NG+) === */
+.casebook-sec-title {
+  margin: 10px 2px 5px;
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  color: #f5d07a;
+  text-transform: uppercase;
+}
+.casebook-card {
+  background: rgba(20, 15, 11, 0.9) !important;
+  border-color: rgba(212, 168, 83, 0.34) !important;
+}
+.casebook-card.resolved {
+  border-color: rgba(52, 211, 153, 0.52) !important;
+  background: rgba(16, 32, 26, 0.88) !important;
+}
+.casebook-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.casebook-head strong {
+  font-size: 12.5px;
+  color: #fae5b8;
+  line-height: 1.3;
+}
+.casebook-badge {
+  flex-shrink: 0;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 9.5px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.casebook-badge.done { background: rgba(34, 197, 94, 0.22); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.55); }
+.casebook-badge.open { background: rgba(245, 158, 11, 0.22); color: #fde68a; border: 1px solid rgba(245, 158, 11, 0.55); }
+.casebook-badge.clue { background: rgba(56, 189, 248, 0.16); color: #bae6fd; border: 1px solid rgba(56, 189, 248, 0.45); }
+.casebook-body {
+  margin: 0;
+  font-size: 11.5px;
+  color: #d6c5a7;
+  line-height: 1.42;
+}
+.ng-plus-card {
+  border-color: rgba(248, 113, 113, 0.58) !important;
+  background: linear-gradient(135deg, rgba(48, 16, 16, 0.92), rgba(22, 15, 11, 0.94)) !important;
+}
+

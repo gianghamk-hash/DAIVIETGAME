@@ -792,6 +792,24 @@ export class BattleEngine {
 
     applySideActivityModifiers(homeUnits, enemyUnits, squadExtra);
 
+    // v2.58.0: Tái Xuất Giang Hồ (NG+) scales story enemies to Lv.26–30+ Nightmare tier (untouched when ngPlusCycle === 0)
+    const ngCycle = Math.max(0, Math.min(5, Math.floor(Number(squadExtra?.ngPlusCycle || 0))));
+    if (ngCycle > 0 && !squadExtra?.isWeeklyBoss && !squadExtra?.isMazeBattle && !pack?.enemyLevel) {
+      const targetNgLv = Math.min(30, 25 + ngCycle + Math.floor(chapter / 6));
+      const hpMul = 1 + ngCycle * 0.28 + Math.max(0, 28 - chapter) * 0.055;
+      const atkMul = 1 + ngCycle * 0.22 + Math.max(0, 28 - chapter) * 0.045;
+      const defMul = 1 + ngCycle * 0.16 + Math.max(0, 28 - chapter) * 0.03;
+      for (const u of enemyUnits) {
+        u.level = Math.max(u.level || 1, targetNgLv);
+        u.stats.maxHp = Math.max(1200, Math.round((u.stats.maxHp || 300) * hpMul));
+        u.stats.hp = u.stats.maxHp;
+        u.stats.physicalAtk = Math.max(85, Math.round((u.stats.physicalAtk || 30) * atkMul));
+        u.stats.magicalAtk = Math.max(85, Math.round((u.stats.magicalAtk || 30) * atkMul));
+        u.stats.physicalDef = Math.max(35, Math.round((u.stats.physicalDef || 15) * defMul));
+        u.stats.magicalDef = Math.max(35, Math.round((u.stats.magicalDef || 15) * defMul));
+      }
+    }
+
     const isBossFight = isBossPack || enemyUnits.some((u) => u.isBoss);
     const bossSeqOpts = { normalizeWaveSize: true, waveCounts };
     if (squadExtra?.isWeeklyBoss) {

@@ -23,6 +23,7 @@ import {
   SUPREME_ART_LIST,
   learnSupremeArt,
   resolveStoryEnding,
+  getEndingByKey,
   getGearIcon,
   getGearRarityMeta,
   getSignatureIcon,
@@ -36,6 +37,7 @@ import {
 } from './data/rpgSystems.js';
 import { BOND_COMBOS } from './data/BondCombosData.js';
 import { renderAfkRosterTab } from './ui/RosterAfkView.js';
+import { renderCodexAndCasebookDrawer, canStartNewGamePlus, NG_PLUS_MAX_CYCLE } from './ui/CodexCasebookView.js';
 import { SIGNATURE_WEAPONS_BY_OWNER, SIGNATURE_COSTS, SIGNATURE_MAX_LEVEL, signaturePassiveDescription } from './data/SignatureWeaponsData.js';
 import {
   REGION_UNLOCK_CHAPTER, REGION_NAMES, isRegionUnlockedByChapter, rollBonusGearDrop,
@@ -84,7 +86,7 @@ import {
   ELEMENTAL_TOWERS, isElementalTowerOpen, buildElemTowerBattlePack,
 } from './data/expandedActivities.js';
 
-const APP_VERSION = '2.57.0';
+const APP_VERSION = '2.58.0';
 const SAVE_KEY = 'daivietgame_save_v1';
 const SAVE_BACKUP_KEY = 'daivietgame_save_backup_v1';
 const CINEMATIC_EP_IDS = new Set(['D01H01', 'D01H04', 'D01H06', 'D01H10', 'D01H12', 'D01H14', 'D01H17', 'D01H19', 'D06H18', 'D10H19', 'D15H19', 'D20H19', 'D23H14', 'D28H08']);
@@ -400,6 +402,9 @@ function defaultSave() {
   return {
     epIndex: 0,
     maxEpIndex: 0,
+    ngPlusCycle: 0,
+    ngPlusMaxEp: 0,
+    unlockedEndings: [],
     unlockAllRegions: false,
     level: 1,
     xp: 0,
@@ -438,6 +443,8 @@ function sanitizeSaveObject(p) {
   const def = defaultSave();
   const epIndex = Math.max(0, Math.min(ALL_EPISODES.length, Number(p?.epIndex) || 0));
   const maxEpIndex = Math.max(epIndex, Math.min(ALL_EPISODES.length, Number(p?.maxEpIndex) || 0));
+  const ngPlusCycle = Math.max(0, Math.min(NG_PLUS_MAX_CYCLE, Math.floor(Number(p?.ngPlusCycle) || 0)));
+  const ngPlusMaxEp = Math.max(0, Math.min(ALL_EPISODES.length, Math.floor(Number(p?.ngPlusMaxEp) || 0)));
   const cleanNumMap = (obj, minVal = 0, maxVal = 9999) => {
     const out = {};
     if (obj && typeof obj === 'object') {
@@ -453,6 +460,11 @@ function sanitizeSaveObject(p) {
     ...def,
     epIndex,
     maxEpIndex,
+    ngPlusCycle,
+    ngPlusMaxEp,
+    unlockedEndings: Array.isArray(p?.unlockedEndings)
+      ? [...new Set(p.unlockedEndings.filter((k) => typeof k === 'string'))]
+      : [],
     unlockAllRegions: Boolean(p?.unlockAllRegions),
     level: Math.max(1, Math.min(30, Math.floor(Number(p?.level) || 1))),
     xp: Math.max(0, Math.floor(Number(p?.xp) || 0)),
@@ -664,6 +676,29 @@ let lastFishCatch = null;
 let mazeState = { floor: 1, inRun: false, pendingBattle: null, lastLog: 'Chọn một lối đi trong Mật Khố để tiến sâu vào tầng 5.' };
 let campSubTab = 'cook';
 let gachaSubTab = 'hero';
+let codexSubTab = 'ach';
+
+function startNewGamePlus() {
+  const maxCh = getMaxChapterReached(save);
+  if (!canStartNewGamePlus(save, maxCh)) {
+    showToast('Cần hoàn thành Chương 28 để mở khóa Tái Xuất Giang Hồ (NG+)!');
+    return false;
+  }
+  backupCurrentSave(save);
+  const nextCycle = Math.min(NG_PLUS_MAX_CYCLE, Math.max(0, Number(save.ngPlusCycle || 0)) + 1);
+  save.ngPlusCycle = nextCycle;
+  save.epIndex = 0;
+  save.ngPlusMaxEp = 0;
+  save.decisions = {};
+  save.karma = 0;
+  writeSave(save);
+  closeDrawer();
+  overworld.syncEpisode(currentEpisode(), { reposition: true, snapCamera: true, forceBanner: true });
+  syncFollowers();
+  syncHud();
+  showToast(`Tái Xuất Giang Hồ Vòng NG+${nextCycle}! Địch Lv.26–30+, thưởng +${nextCycle * 35}% Bạc (đã sao lưu bản cũ).`);
+  return true;
+}
 let escortRunState = null;
 const escortPendingByTier = {};
 
@@ -1061,9 +1096,13 @@ function completeEpisode(ep) {
   }
 
   const prevMaxCh = getMaxChapterReached(save);
-  const isFirstClear = save.epIndex >= (save.maxEpIndex || 0);
+  const ngCycle = Math.max(0, Number(save.ngPlusCycle || 0));
+  const isFirstClear = ngCycle > 0
+    ? save.epIndex >= (save.ngPlusMaxEp || 0)
+    : save.epIndex >= (save.maxEpIndex || 0);
   save.epIndex = Math.min(ALL_EPISODES.length, save.epIndex + 1);
   save.maxEpIndex = Math.max(save.maxEpIndex || 0, save.epIndex);
+  if (ngCycle > 0) save.ngPlusMaxEp = Math.max(save.ngPlusMaxEp || 0, save.epIndex);
   const newStoryComps = unlockStoryRecruitsUpTo(save, save.maxEpIndex, ALL_EPISODES);
   if (newStoryComps.length) {
     // Overworld followers follow story progression only (v2.50.0)
@@ -1077,12 +1116,16 @@ function completeEpisode(ep) {
       save.sideStats.fishCastsLeft = Math.min(FISHING_DAILY_LIMIT, save.sideStats.fishCastsLeft + 1);
     }
     const bossDrop = ep.kind === 'boss' ? rollBonusGearDrop(save, 0.55) : null;
+    const ngSilverMul = 1 + ngCycle * 0.35;
+    const ngXpMul = 1 + ngCycle * 0.25;
     grantRewards(
-      ep.silver,
-      ep.xp,
+      Math.round((Number(ep.silver) || 0) * ngSilverMul),
+      Math.round((Number(ep.xp) || 0) * ngXpMul),
       bossDrop
         ? `Thắng Boss Ch.${ep.chapter} · Rơi [${bossDrop.name}]`
-        : `Hoàn thành Ch.${ep.chapter} Hồi ${ep.episode}`
+        : ngCycle > 0
+          ? `Hoàn thành Ch.${ep.chapter} Hồi ${ep.episode} (NG+${ngCycle})`
+          : `Hoàn thành Ch.${ep.chapter} Hồi ${ep.episode}`
     );
   } else {
     writeSave(save);
@@ -1890,6 +1933,7 @@ function openBattle(ep) {
     formationBuff: computeActiveFormationBuff(save.sideStats),
     mealBuff: save.sideStats?.activeMeal || null,
     battleModifiers: ep.battleModifiers || null,
+    ngPlusCycle: Math.max(0, Number(save.ngPlusCycle || 0)),
   });
 }
 
@@ -2879,6 +2923,7 @@ function openDrawer(tab) {
       { title: 'Bảng Truy Nã & Ủy Thác', sub: 'Nhận lệnh truy nã và việc vặt dân làng', tab: 'bounties', btn: 'Xem Bảng' },
       { title: 'Bầu Cua Dân Gian', sub: 'Thử vận may cùng Quán Chủ Quán Rượu', tab: 'baucua', btn: 'Chơi Ngay' },
       { title: 'Câu Cá Sông Hồng', sub: 'Câu cá lấy nguyên liệu nấu ăn tăng buff trận', tab: 'fishing', btn: 'Đi Câu' },
+      { title: 'Sổ Án, Đồ Giám & Tái Xuất NG+', sub: 'Theo dõi manh mối điều tra Chương 1–28, thành tựu và 4 Kết Cục', tab: 'codex', btn: 'Mở Sổ Án' },
     ];
     for (const it of items) {
       const row = document.createElement('div');
@@ -3977,33 +4022,35 @@ function openDrawer(tab) {
       drawerBody.appendChild(row);
     });
   } else if (tab === 'codex') {
-    drawerTitle.textContent = 'Đồ Giám & Thành Tựu';
-    const maxEp = Math.max(save.epIndex || 0, save.maxEpIndex || 0);
-    const stat = document.createElement('div');
-    stat.className = 'card-row';
-    stat.innerHTML = `<div class="card-visual-lead"><img src="${UI_ICONS.codex}" class="card-thumb-ic" alt="" /><div><h3>${karmaTitle(save.karma)}</h3><div class="stat-chip-row">${statChip(UI_ICONS.scroll, `${maxEp}/${ALL_EPISODES.length}`)}${statChip(UI_ICONS.roster, `${save.recruited.length}/${COMPANIONS.length + 1}`)}${statChip(UI_ICONS.bag, `${save.ownedGear.length}/${ALL_GEAR.length}`)}${statChip(UI_ICONS.fish, `${save.sideStats.fishCaught.length}/${FISH_TABLE.length}`)}</div></div></div>`;
-    drawerBody.appendChild(stat);
-
-    for (const ach of ACHIEVEMENTS) {
-      const done = ach.check(save);
-      const claimed = save.sideStats.claimedAch.includes(ach.id);
-      const ic = claimed ? UI_ICONS.check : done ? UI_ICONS.trophy : UI_ICONS.lock;
-      const row = document.createElement('div');
-      row.className = 'card-row';
-      row.innerHTML = `<div class="card-visual-lead"><img src="${ic}" class="card-thumb-ic" alt="" /><div><h3>${ach.name}</h3><p>${ach.desc}</p><div class="stat-chip-row">${statChip(UI_ICONS.coin, `+${ach.silver}B`)}${statChip(UI_ICONS.xp, `+${ach.xp} KN`)}</div></div></div>`;
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = `jump-btn${done && !claimed ? ' cinematic' : ''}`;
-      btn.textContent = claimed ? 'Xong' : done ? 'Nhận' : 'Khóa';
-      btn.disabled = !done || claimed;
-      btn.addEventListener('click', () => {
-        save.sideStats.claimedAch.push(ach.id);
-        grantRewards(ach.silver, ach.xp, `Thành tựu: ${ach.name}`);
-        openDrawer('codex');
-      });
-      row.appendChild(btn);
-      drawerBody.appendChild(row);
-    }
+    renderCodexAndCasebookDrawer({
+      drawerTitle,
+      drawerBody,
+      save,
+      subTab: codexSubTab,
+      setSubTab: (next) => { codexSubTab = next; openDrawer('codex'); },
+      maxChapter: getMaxChapterReached(save),
+      totalEpisodes: ALL_EPISODES.length,
+      totalCompanions: COMPANIONS.length + 1,
+      totalGear: ALL_GEAR.length,
+      statChip,
+      onClaimAchievement: (ach) => {
+        if (!save.sideStats.claimedAch.includes(ach.id)) {
+          save.sideStats.claimedAch.push(ach.id);
+          grantRewards(ach.silver, ach.xp, `Thành tựu: ${ach.name}`);
+          openDrawer('codex');
+        }
+      },
+      onReplayEnding: (key) => {
+        closeDrawer();
+        const ending = getEndingByKey(key);
+        const endLines = [
+          [ending.title, ending.subtitle],
+          ...ending.lines.map(([sp, tx]) => [sp === 'Bạn' ? 'Trần Phong' : sp, String(tx || '')]),
+        ];
+        openDialogue(endLines, () => showToast(`Đã xem ${ending.title}`), 'Đóng', false, null);
+      },
+      onStartNgPlus: () => startNewGamePlus(),
+    });
   } else if (tab === 'tavern') {
     gachaSubTab = 'hero';
     openDrawer('gacha');
@@ -4522,21 +4569,15 @@ function openDrawer(tab) {
     const endRow = document.createElement('div');
     endRow.className = 'card-row';
     const curEnd = resolveStoryEnding(save);
-    const canViewEnd = maxCh >= 28 || save.unlockAllRegions || (Array.isArray(save.unlockedEndings) && save.unlockedEndings.length > 0);
-    endRow.innerHTML = `<div class="card-visual-lead"><img src="${canViewEnd ? UI_ICONS.trophy : UI_ICONS.lock}" class="card-thumb-ic" alt="" /><div><h3>Đa Kết Cục (${(save.unlockedEndings || []).length}/4)</h3><p>${curEnd.title}</p></div></div>`;
+    const ngCycleNow = Math.max(0, Number(save.ngPlusCycle || 0));
+    endRow.innerHTML = `<div class="card-visual-lead"><img src="${UI_ICONS.trophy}" class="card-thumb-ic" alt="" /><div><h3>Đa Kết Cục (${(save.unlockedEndings || []).length}/4)${ngCycleNow > 0 ? ` · NG+${ngCycleNow}` : ''}</h3><p>${curEnd.title} · Tái Xuất Giang Hồ &amp; Sổ Án</p></div></div>`;
     const endBtn = document.createElement('button');
     endBtn.type = 'button';
-    endBtn.className = `jump-btn${canViewEnd ? ' cinematic' : ''}`;
-    endBtn.textContent = canViewEnd ? 'Xem' : 'Ch.28';
-    endBtn.disabled = !canViewEnd;
+    endBtn.className = 'jump-btn cinematic';
+    endBtn.textContent = 'Mở';
     endBtn.addEventListener('click', () => {
-      closeDrawer();
-      const ending = resolveStoryEnding(save);
-      const endLines = [
-        [ending.title, ending.subtitle],
-        ...ending.lines.map(([sp, tx]) => [sp === 'Bạn' ? 'Trần Phong' : sp, String(tx || '')]),
-      ];
-      openDialogue(endLines, () => showToast(`Đã xem ${ending.title}`), 'Đóng', false, null);
+      codexSubTab = 'endings';
+      openDrawer('codex');
     });
     endRow.appendChild(endBtn);
     drawerBody.appendChild(endRow);
@@ -4557,12 +4598,14 @@ function openDrawer(tab) {
     resetBtn.className = 'dlg-btn danger';
     resetBtn.innerHTML = `<img src="${UI_ICONS.refresh}" class="ui-ic-xs" alt="" /> Chơi Lại Ch.1`;
     resetBtn.addEventListener('click', () => {
+      backupCurrentSave(save);
       Object.assign(save, defaultSave());
       writeSave(save);
       closeDrawer();
       overworld.syncEpisode(currentEpisode(), { reposition: true, snapCamera: true, forceBanner: true });
       syncFollowers();
       syncHud();
+      showToast('Đã tạo hành trình mới (bản lưu cũ đã được sao lưu dự phòng).');
     });
     drawerBody.append(worldBtn, resetBtn);
   }

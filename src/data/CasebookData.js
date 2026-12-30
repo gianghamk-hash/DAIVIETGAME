@@ -1,374 +1,181 @@
 import { deepFreeze } from './DataUtils.js';
-// Sources are completed episodes, never reader positions or an unvisited chapter.
-const rows = [
-  [
-    'ledger',
-    'Q101',
-    'Vật chứng',
-    'Cuốn sổ bị truy đòi',
-    'Một người khách để lại sổ ở quán. Đội thu tô dùng vũ lực đòi lại; chưa biết ai đứng sau.',
-    ['quan_chu', 'tay_sai']
-  ],
-  [
-    'receipt',
-    'C01H03',
-    'Vật chứng',
-    'Biên nhận của Bà Tư',
-    'Bà Tư giữ biên nhận đã nộp đủ thóc, nhưng sổ vẫn ghi bà còn nợ.',
-    ['ba_tu']
-  ],
-  [
-    'ink',
-    'C01H04',
-    'Đối chiếu',
-    'Hai màu mực',
-    'Các dòng cũ viết bằng mực đen bị sửa tăng số nợ bằng mực xanh.',
-    ['ba_tu']
-  ],
-  [
-    'father',
-    'C01H08',
-    'Lời chứng',
-    'Cha Bé Na là Vũ Bình',
-    'Na nhận ra người gửi sổ. Giấy gói bánh mang chữ ký Vũ Bình, người chép sổ cho nha thu tô.',
-    ['be_na', 'vu_binh']
-  ],
-  [
-    'land',
-    'C01H12',
-    'Lời chứng',
-    'Điểm chỉ vào giấy bán ruộng',
-    'Trưởng xóm nói đã tưởng giấy xin hoãn nợ là giấy bán ruộng. Cần giữ cả giấy và lời khai.',
-    ['truong_xom']
-  ],
-  [
-    'route',
-    'C01H14',
-    'Vật chứng',
-    'Phiếu chuyến xe đêm',
-    'Phiếu hàng nối thóc Thanh Khê với những chuyến xe rời làng; người đánh xe là người làm thuê.',
-    ['nguoi_danh_xe']
-  ],
-  [
-    'missing',
-    'C02H03',
-    'Đối chiếu',
-    'Hai vụ mất tích cùng chuyến hàng',
-    'Danh sách Tiểu Muội mang có tên cha nàng, trùng chuyến thóc trên phiếu xe.',
-    ['companion_03', 'cha_tieu_muoi']
-  ],
-  [
-    'oldguide',
-    'C02H06',
-    'Lời chứng',
-    'Lão Tam từng dẫn đường thu thóc',
-    'Lão Tam kể mình từng đi cùng đoàn thu thóc. Đây là lời tự nhận, cần đối chiếu người bị hại.',
-    ['companion_01']
-  ],
-  [
-    'blueorder',
-    'C03H06',
-    'Lời chứng',
-    'Vũ Bình chỉ các dòng bị sửa',
-    'Vũ Bình nói cùng một lệnh tăng nợ nhiều hộ. Lời kể giúp đọc sổ, chưa thay được bản lệnh gốc.',
-    ['vu_binh']
-  ],
-  [
-    'guidefault',
-    'C03H08',
-    'Lời chứng',
-    'Lỗi cũ của Lão Tam',
-    'Vũ Bình nói Lão Tam từng giao người trốn chạy cho đội áp tải; Lão Tam nhận lỗi.',
-    ['vu_binh', 'companion_01']
-  ],
-  [
-    'wharf',
-    'Q103',
-    'Vật chứng',
-    'Lối tới kho U Minh',
-    'Nhóm qua cửa rừng, giữ phiếu hàng và tìm thấy lối mòn tới kho Đốc Lệ.',
-    ['doc_le']
-  ],
-  [
-    'survivor',
-    'C04H08',
-    'Lời chứng',
-    'Người phu nhận ra người dẫn đường',
-    'Người phu xác nhận mình bị bắt sau lần Lão Tam chỉ đường cho lính.',
-    ['nguoi_phu', 'companion_01']
-  ],
-  [
-    'silver',
-    'C04H15',
-    'Vật chứng',
-    'Phiếu bạc Vạn Lợi',
-    'Hòm lệnh có phiếu nhận bạc Vạn Lợi, nối kho thóc với tiền trả đội lính.',
-    ['doc_le']
-  ],
-  [
-    'host',
-    'Q104',
-    'Lời chứng',
-    'Đốc Lệ chỉ tới hội võ',
-    'Sau trận cửa rừng, Đốc Lệ nói người thuê mình ở hội võ Bình Định. Cần kiểm tra giấy tiền của hội.',
-    ['doc_le']
-  ],
-  [
-    'prize',
-    'C05H06',
-    'Đối chiếu',
-    'Bảng thưởng khác tiền thực nhận',
-    'Kha Vân nhận ra khoản thưởng niêm yết cao hơn số võ sĩ nhận; chênh lệch thành phí mới.',
-    ['kha_van']
-  ],
-  [
-    'ticket',
-    'Q201',
-    'Vật chứng',
-    'Vé vào kho và danh sách võ sĩ',
-    'Nhóm giữ vé vào kho Hoa Lư cùng danh sách người có giấy nợ bị sửa do Kha Vân giao.',
-    ['kha_van']
-  ],
-  [
-    'seal',
-    'C06H06',
-    'Vật chứng',
-    'Dấu quan trấn trên bản sửa',
-    'Bản sửa có dấu Đỗ Mậu. Chưa đủ kết luận ông trực tiếp sửa hay người khác đã dùng dấu.',
-    ['do_mau']
-  ],
-  [
-    'debtbuyer',
-    'C06H15',
-    'Vật chứng',
-    'Phiếu chuyển quyền thu nợ',
-    'Mặt sau phiếu ghi Vạn Lợi nhận quyền thu nợ; các khoản bị tăng cần đối chiếu bản gốc.',
-    []
-  ],
-  [
-    'original',
-    'Q202',
-    'Đối chiếu',
-    'Hợp đồng gốc và bản sửa',
-    'Bản gốc đủ đối chiếu các khoản tăng nợ. Cách sử dụng chứng cứ vẫn là lựa chọn của nhóm.',
-    ['thu_lai', 'tho_giay']
-  ],
-  [
-    'forgepay',
-    'C07H06',
-    'Vật chứng',
-    'Sổ tiền xưởng rèn',
-    'Thương hội trả tiền, hàng cấp cho lính dưới lệnh quan trấn; không có khoản chi từ kho công.',
-    ['tho_bay']
-  ],
-  [
-    'ring',
-    'C07H08',
-    'Lời chứng',
-    'Nhẫn ngọc đen',
-    'Học việc nhớ người nhận khuôn có nhẫn giống hình trên giấy mời của Trịnh Nghiêm. Đây mới là dấu nhận diện, chưa phải kết luận.',
-    ['tho_bay', 'trinh_nghiem']
-  ],
-  [
-    'mold',
-    'Q203',
-    'Vật chứng',
-    'Khuôn dấu và người làm chứng',
-    'Nhóm có khuôn cùng lời của Thợ Bảy; cách đưa lời khai ra ngoài tùy quyết định đã chọn.',
-    ['tho_bay']
-  ],
-  [
-    'wages',
-    'C08H06',
-    'Lời chứng',
-    'Đỗ Mậu nhận bạc nuôi lính',
-    'Đỗ Mậu thừa nhận nhận bạc Vạn Lợi, đổi lại cho thương hội nhận thóc và vũ khí.',
-    ['do_mau']
-  ],
-  [
-    'sickloan',
-    'C08H08',
-    'Lời chứng',
-    'Khoản vay chữa bệnh',
-    'Đỗ Mậu kể đã vay tiền chữa bệnh cho con gái và bị ép tiếp tục ký. Hoàn cảnh ấy không xóa trách nhiệm trên lệnh.',
-    ['do_mau', 'co_gai']
-  ],
-  [
-    'orders',
-    'Q204',
-    'Vật chứng',
-    'Bản lệnh rời Hoa Lư',
-    'Nhóm đưa bản lệnh cùng nhân chứng qua cổng thành để tiếp tục đối chiếu trên Yên Tử.',
-    ['do_mau']
-  ],
-  [
-    'copy',
-    'C09H08',
-    'Đối chiếu',
-    'Bản chép từ Thanh Khê',
-    'Bản Bà Tư gửi khớp dòng nợ và ngày chép trong sổ gốc, giúp kiểm tra bản nhóm đang giữ.',
-    ['ba_tu', 'quan_chu']
-  ],
-  [
-    'unpaid',
-    'C09H15',
-    'Vật chứng',
-    'Phiếu công chưa được trả',
-    'Người phu còn phiếu công vận hàng, trong khi thương hội đã ghi họ nhận cứu trợ.',
-    ['nguoi_phu']
-  ],
-  [
-    'stage',
-    'C10H01',
-    'Nghi vấn',
-    'Dây sau sân khấu',
-    'Cẩm Tú vận hành màn biểu diễn. Nhóm nghi màn cứu trợ và phép lạ được dàn dựng; cần cứu người và kiểm tra tời.',
-    ['cam_tu', 'trinh_nghiem']
-  ],
-  [
-    'stagechecked',
-    'Q302',
-    'Đối chiếu',
-    'Đường dây và lối thoát',
-    'Nhóm đã kiểm tra đường vận hành sân khấu và chuẩn bị bảo vệ người làm chứng trước giờ mở màn.',
-    ['cam_tu']
-  ],
-  [
-    'samecrack',
-    'C11H08',
-    'Đối chiếu',
-    'Cùng một vết mẻ',
-    'Thợ Bảy đặt khuôn lên mẫu đất: giấy nhận vũ khí và giấy tăng nợ có cùng vết mẻ.',
-    ['tho_bay']
-  ],
-  [
-    'public',
-    'C11H15',
-    'Đối chiếu',
-    'Các phái dừng ký',
-    'Sau khi kiểm tra giấy và sân khấu, các phái dừng ủng hộ những khoản nợ bị sửa.',
-    ['trinh_nghiem']
-  ],
-  [
-    'arrest',
-    'Q303',
-    'Kết quả',
-    'Giữ được người đứng sau',
-    'Nhóm đã hạ đội bảo vệ đài và giữ Trịnh Nghiêm. Việc xử lý chứng cứ còn tùy lựa chọn của bạn.',
-    ['trinh_nghiem']
-  ],
-  [
-    'returnland',
-    'C12H06',
-    'Kết quả',
-    'Bà Tư nhận giấy trả ruộng',
-    'Bà nhận giấy dừng chuyển ruộng và lịch đối chiếu; thiệt hại mùa lúa vẫn cần được khắc phục.',
-    ['ba_tu']
-  ],
-  [
-    'home',
-    'C12H09',
-    'Kết quả',
-    'Vũ Bình trở về quán',
-    'Vũ Bình đã trở lại quán. Những người sống sót tiếp tục chịu trách nhiệm về lời khai và việc mình từng làm.',
-    ['vu_binh', 'be_na']
-  ]
-];
-export const CASE_ENTRIES = deepFreeze(
-  rows.map(([id, source, type, title, text, people]) => ({
-    id,
-    source,
-    type,
-    title,
-    text,
-    people
-  }))
-);
-export const CASE_QUESTIONS = deepFreeze([
+
+/**
+ * DAIVIETGAME v2.58.0 — Sổ Án Giang Hồ Đại Việt (Canonical Chapters 1–28)
+ * Every entry unlocks strictly after reaching its story chapter (zero early spoilers).
+ */
+export const CASEBOOK_CLUES = deepFreeze([
   {
-    id: 'who',
-    from: 'Q101',
-    answered: 'C01H08',
-    question: 'Ai đã gửi cuốn sổ và vì sao Bé Na nhận ra ông?',
-    answer: 'Người gửi là Vũ Bình, cha Bé Na và là người chép sổ thu tô.'
+    id: 'cb_ch01_zippo',
+    chapter: 1,
+    category: 'Vật chứng',
+    faction: 'Trần Phong',
+    title: 'Chiếc bật lửa Zippo & Tin nhắn của mẹ',
+    summary: 'Kỷ vật duy nhất Trần Phong mang theo từ trường quay hiện đại sau cú rơi sườn núi. Dòng tin nhắn còn dở trên màn hình là lý do duy nhất hắn giữ tỉnh táo giữa giang hồ Đại Việt.',
   },
   {
-    id: 'paid',
-    from: 'C01H03',
-    answered: 'C01H04',
-    question: 'Vì sao dân đã nộp thóc mà vẫn còn nợ?',
-    answer:
-      'Các dòng nợ đã bị sửa tăng bằng mực khác. Bản lệnh và người cho sửa vẫn cần điều tra tiếp.'
+    id: 'cb_ch01_vanloi',
+    chapter: 1,
+    category: 'Vật chứng',
+    faction: 'Thương Hội Vạn Lợi',
+    title: 'Sổ thu tô & Đội hộ vệ của Hà Lập',
+    summary: 'Hà Lập dẫn tuần đinh Vạn Lợi ép thu tô ở Quán Rồng Lửa. Sổ sách ghi khống khoản nợ của dân làng, phía sau còn nối tới mạng lưới kho hàng vùng ngoài.',
   },
   {
-    id: 'father',
-    from: 'C02H03',
-    answered: 'C04H08',
-    question: 'Đoàn phu và chuyện cũ của Lão Tam liên quan thế nào?',
-    answer:
-      'Người phu xác nhận Lão Tam từng dẫn lính bắt mình. Lời tự nhận đã có người bị hại đối chiếu.'
+    id: 'cb_ch02_nguvien',
+    chapter: 2,
+    category: 'Nhân chứng',
+    faction: 'Ngũ Đại Võ Viện',
+    title: 'Mật thư tuyển mộ tại Ngũ Đại Võ Viện',
+    summary: 'Kha Vân đưa Trần Phong về Ngũ Viện nhập môn. Các viện chủ đều nhận ra tuyến hàng lậu không phải chuyện sơn tặc nhỏ lẻ mà có thế lực chống lưng.',
   },
   {
-    id: 'money',
-    from: 'C04H15',
-    answered: 'C07H06',
-    question: 'Bạc Vạn Lợi đi đâu sau khi trả cho kho và hội võ?',
-    answer:
-      'Sổ xưởng rèn nối tiền thương hội với vũ khí cấp cho lính quan trấn.'
+    id: 'cb_ch04_thobay',
+    chapter: 4,
+    category: 'Đối chiếu',
+    faction: 'Thương Hội Vạn Lợi',
+    title: 'Dấu rèn lạ trên lô binh khí Thợ Bảy',
+    summary: 'Đơn đặt rèn vũ khí số lượng lớn mang ấn ký thương hội nhưng lại chuyển thẳng xuống bến nước thay vì trạm gác dân binh.',
   },
   {
-    id: 'stamp',
-    from: 'C06H06',
-    answered: 'C11H08',
-    question: 'Dấu trên giấy tăng nợ có nối được tới khuôn thật không?',
-    answer:
-      'Mẫu đất từ khuôn của Thợ Bảy mang cùng vết mẻ trên giấy tăng nợ và nhận vũ khí.'
+    id: 'cb_ch06_hacanh',
+    chapter: 6,
+    category: 'Vật chứng',
+    faction: 'Hắc Ảnh Minh',
+    title: 'Phi tiêu ám hiệu lưỡi liềm đen',
+    summary: 'Sát thủ áo đen tập kích trong đêm ở Thăng Long để lại ám hiệu Hắc Ảnh Minh — tổ chức đứng sau vụ thủ tiêu nhân chứng sổ sách.',
   },
   {
-    id: 'liability',
-    from: 'C08H08',
-    answered: 'Q303',
-    question: 'Hoàn cảnh của quan trấn có giải thích hết trách nhiệm không?',
-    answer:
-      'Nhóm đã giữ được Trịnh Nghiêm cùng các bằng chứng; chữ ký, tiền và lời khai vẫn phải được xử lý, không chỉ đổ lỗi cho một người.'
-  }
+    id: 'cb_ch07_loinam',
+    chapter: 7,
+    category: 'Nhân chứng',
+    faction: 'Đồng Hành',
+    title: 'Kiếm ý của Lôi Nam & Lôi Minh Trường Kiếm',
+    summary: 'Sau trận giao đấu thử bản lĩnh cùng Trần Phong và Mai Tước, Lôi Nam gia nhập nhóm, xác nhận đường dây vận chuyển sắt và muối đã vươn tới kho Đông.',
+  },
+  {
+    id: 'cb_ch08_domau',
+    chapter: 8,
+    category: 'Đối chiếu',
+    faction: 'Thương Hội Vạn Lợi',
+    title: 'Phiếu bạc trả quân của Đỗ Mậu',
+    summary: 'Tại kho bãi và bến Chương Dương, nhóm thu được phiếu bạc do Đỗ Mậu ký phát, nối thẳng lợi nhuận thương hội với tiền nuôi ám sát thủ.',
+  },
+  {
+    id: 'cb_ch10_trinhnghiem',
+    chapter: 10,
+    category: 'Kết án',
+    faction: 'Thương Hội Vạn Lợi',
+    title: 'Bản lệnh gốc của Trịnh Nghiêm ở Mật Các',
+    summary: 'Trịnh Nghiêm bị vạch trần tại Thăng Long cùng chứng từ gốc. Tuy nhiên con dấu ngoại bang đóng ở trang cuối cho thấy Vạn Lợi chỉ là mắt xích trung gian.',
+  },
+  {
+    id: 'cb_ch11_sontac',
+    chapter: 11,
+    category: 'Vật chứng',
+    faction: 'Lục Lâm Sơn Tặc',
+    title: 'Bản đồ luồng lạch Sông Hồng & Đèo Hải Vân',
+    summary: 'Đám thủy tặc và sơn tặc dọc sông bị thuê chặn đường tiếp tế nhằm che giấu đội thuyền chuyển quân khí lên phía Bắc.',
+  },
+  {
+    id: 'cb_ch14_thietdien',
+    chapter: 14,
+    category: 'Nhân chứng',
+    faction: 'Hắc Ảnh Minh',
+    title: 'Mặt nạ sắt của Thiết Diện Quỷ',
+    summary: 'Thống lĩnh Hắc Ảnh Minh lộ diện ở đèo Hải Vân, thừa nhận đang chuẩn bị lễ huyết tế và đón quân từ ngoài ải tiến vào.',
+  },
+  {
+    id: 'cb_ch15_ngosach',
+    chapter: 15,
+    category: 'Nhân chứng',
+    faction: 'Đồng Hành',
+    title: 'Quân báo biên ải từ Ngô Sách',
+    summary: 'Ngô Sách mang tin mật từ trại tị nạn biên ải: kho quân lương bị cắt đứt và Thiết Kỵ Bắc Triều đã áp sát rừng đá Lạng Sơn.',
+  },
+  {
+    id: 'cb_ch17_bactrieu',
+    chapter: 17,
+    category: 'Vật chứng',
+    faction: 'Thiết Kỵ Bắc Triều',
+    title: 'Phù hiệu Thiết Kỵ của Cao Lệ',
+    summary: 'Phù hiệu đồng đen thu được tại tuyến tiếp tế chứng minh Cao Lệ trực tiếp điều phối các mũi kỵ binh xuyên phá hẻm núi Chi Lăng.',
+  },
+  {
+    id: 'cb_ch20_chilang',
+    chapter: 20,
+    category: 'Đối chiếu',
+    faction: 'Thiết Kỵ Bắc Triều',
+    title: 'Sa bàn phục kích Hẻm Núi Đỏ Chi Lăng',
+    summary: 'Đội hình Ngũ Viện và dân quân dùng địa thế hẻm núi bẻ gãy mũi xung phong Thiết Kỵ, ép tàn quân rút về phía đỉnh Tây Bắc.',
+  },
+  {
+    id: 'cb_ch23_huyetsat',
+    chapter: 23,
+    category: 'Kết án',
+    faction: 'Huyết Sát Giáo',
+    title: 'Huyết Đàn Trăng Máu & Quyết định trở về',
+    summary: 'Huyết Sát Tôn Giả kích hoạt tế đàn cổ trên đỉnh Tây Bắc, mở ra vết rách nối với thế giới cũ của Trần Phong — đặt hắn trước ngã rẽ sinh tử giữa đường về nhà và đại nghĩa Đại Việt.',
+  },
+  {
+    id: 'cb_ch26_binhminh',
+    chapter: 26,
+    category: 'Kết án',
+    faction: 'Hậu Truyện Đại Việt',
+    title: 'Hiệp ước bình minh & Quyết đấu định tâm',
+    summary: 'Sau khi bình định Huyết Sát Giáo và đánh lui Thiết Kỵ, nhóm Trần Phong khép lại toàn bộ án kiện giang hồ, bước tới trận luận kiếm đỉnh cao cuối cùng ở Đài Bình Minh.',
+  },
 ]);
-export const CASE_RELATIONS = deepFreeze([
-  { from: 'be_na', to: 'vu_binh', source: 'C01H08', text: 'Con gái — cha' },
+
+export const CASEBOOK_THREADS = deepFreeze([
   {
-    from: 'ba_tu',
-    to: 'truong_xom',
-    source: 'C01H12',
-    text: 'Người bị lấy ruộng — người giải thích việc điểm chỉ'
+    id: 'th_vanloi',
+    openedChapter: 1,
+    resolvedChapter: 10,
+    question: 'Ai đứng sau sổ thu tô giả và lô binh khí bất thường ở Vùng 1?',
+    pendingHint: 'Tiếp tục điều tra qua Ngũ Viện và Thương Cảng Thăng Long (đến Chương 10).',
+    answer: 'Thương Hội Vạn Lợi (Hà Lập, Đỗ Mậu, Trịnh Nghiêm) thổi phồng nợ tô để gom tiền nuôi sát thủ và chuyển quân khí cho thế lực phương Bắc.',
   },
   {
-    from: 'companion_03',
-    to: 'cha_tieu_muoi',
-    source: 'C02H03',
-    text: 'Con gái đang tìm cha trong đoàn phu'
+    id: 'th_hacanh',
+    openedChapter: 6,
+    resolvedChapter: 14,
+    question: 'Hắc Ảnh Minh bảo vệ bí mật gì khi thủ tiêu nhân chứng Thăng Long?',
+    pendingHint: 'Truy dấu Thiết Diện Quỷ dọc Sông Hồng tới Đèo Hải Vân (đến Chương 14).',
+    answer: 'Thiết Diện Quỷ che giấu đường dây nối giữa nội gián kinh thành với Thiết Kỵ Bắc Triều và mật đàn của Huyết Sát Giáo.',
   },
   {
-    from: 'companion_01',
-    to: 'nguoi_phu',
-    source: 'C04H08',
-    text: 'Người từng dẫn lính — người bị bắt; Lão Tam đã nhận lỗi'
+    id: 'th_bactrieu',
+    openedChapter: 15,
+    resolvedChapter: 22,
+    question: 'Làm sao chặn bước tiến Thiết Kỵ của Cao Lệ ở biên ải?',
+    pendingHint: 'Phối hợp Ngô Sách, Lôi Nam và đại quân tại Chi Lăng (đến Chương 22).',
+    answer: 'Cắt tuyến tiếp tế Lạng Sơn, giữ vững Đại Doanh Chi Lăng và đánh bại trực diện Cao Lệ khiến mũi tiến công Bắc Triều tan rã.',
   },
   {
-    from: 'tho_bay',
-    to: 'do_mau',
-    source: 'C07H06',
-    text: 'Vũ khí từ xưởng cấp cho lính quan trấn'
+    id: 'th_zippo',
+    openedChapter: 1,
+    resolvedChapter: 23,
+    question: 'Vì sao Trần Phong rơi xuống Đại Việt và có đường trở về hiện đại không?',
+    pendingHint: 'Lần theo dấu vết Huyền Cơ Tử tới Đỉnh Tây Bắc Trăng Máu (đến Chương 23).',
+    answer: 'Trận pháp Huyết Đàn Trăng Máu mở ra khe nứt không gian; lựa chọn của Trần Phong ở Hồi D23H18 cùng Đạo Nghiệp tích lũy sẽ định đoạt 1 trong 4 kết cục.',
   },
-  {
-    from: 'do_mau',
-    to: 'co_gai',
-    source: 'C08H08',
-    text: 'Cha — con gái; lời kể về khoản vay chữa bệnh'
-  },
-  {
-    from: 'cam_tu',
-    to: 'trinh_nghiem',
-    source: 'C10H01',
-    text: 'Người vận hành sân khấu — người đứng biểu diễn'
-  }
 ]);
+
+export function getUnlockedCasebook(maxChapter = 1, unlockAll = false) {
+  const ch = unlockAll ? 28 : Math.max(1, Math.min(28, Number(maxChapter) || 1));
+  const clues = CASEBOOK_CLUES.filter((c) => ch >= c.chapter);
+  const threads = CASEBOOK_THREADS
+    .filter((t) => ch >= t.openedChapter)
+    .map((t) => ({
+      ...t,
+      resolved: ch >= t.resolvedChapter,
+    }));
+  return {
+    clues,
+    totalClues: CASEBOOK_CLUES.length,
+    threads,
+    totalThreads: CASEBOOK_THREADS.length,
+    resolvedThreads: threads.filter((t) => t.resolved).length,
+  };
+}

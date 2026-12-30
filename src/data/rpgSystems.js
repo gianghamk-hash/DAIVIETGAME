@@ -817,12 +817,17 @@ export function resolveStoryEnding(save) {
   if (save?.decisions?.D23H18 === 'home') key = 'actor';
   else if ((save?.karma || 0) >= 12) key = 'justice';
   else if ((save?.karma || 0) <= -4) key = 'wealth';
-  const meta = ENDING_META[key] || ENDING_META.retire;
+  return getEndingByKey(key);
+}
+
+export function getEndingByKey(key) {
+  const safeKey = ENDING_META[key] ? key : 'retire';
+  const meta = ENDING_META[safeKey];
   return {
-    key,
+    key: safeKey,
     title: meta.title,
     subtitle: meta.subtitle,
-    lines: STORY_ENDINGS[key] || [],
+    lines: STORY_ENDINGS[safeKey] || [],
   };
 }
 
