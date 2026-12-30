@@ -106,7 +106,7 @@ const EPISODES = [
     location: 'Công đường Thăng Long · Thư viện mới',
     battle: false,
     lines: [
-      ['Người kể', 'Trong thư viện công đường Thăng Long còn thơm mùi gỗ mới, Kha Vân, Ngô Sách, Minh Khuê Kiếm Sử và Liễu Thanh Kiếm Khách đặt trang trọng bộ chính sử dày dặn lên án gỗ lim. Trước khi đóng dấu lưu trữ, Minh Khuê dừng bút hỏi Phong về chương chép trận biên ải Chương 15–16.'],
+      ['Người kể', 'Trong thư viện công đường Thăng Long còn thơm mùi gỗ mới, Kha Vân, Ngô Sách, Minh Khuê Kiếm Sử và Liễu Thanh Kiếm Khách đặt trang trọng bộ chính sử dày dặn lên án gỗ lim. Trước khi đóng dấu lưu trữ, Minh Khuê dừng bút hỏi Phong về phần chép trận tử thủ biên ải và những ngày lui quân đầy máu lửa.'],
       ['Minh Khuê Kiếm Sử', 'Trong tập này không chỉ có tên tướng lĩnh — trang nào cũng có tên Mộng Cô, Sáu Chén, Mận Chua, Cúc Mộc, Tùng Gầy và từng người giữ cầu, giữ đò. Chỉ có một chỗ ta muốn hỏi ý huynh: lệnh đẩy quân sớm ở sườn Đông ngày ấy, có nên lược nhẹ cho khỏi tổn hại uy tín Thiết Giáp Quân không?'],
       ['Ngô Sách', 'Thiên văn chuyển vần, sử sách lưu đời. Người chép sử chỉ sợ nhất hai chữ nể nang.'],
       ['Trần Phong', '(Chạm tay lên bìa cuốn sổ chép tên các thương binh, giọng bình thản) Sai ở đâu thì để nguyên ở đó. Che đi vết sẹo của mình thì đời sau lại vấp đúng cái hố cũ thôi.'],

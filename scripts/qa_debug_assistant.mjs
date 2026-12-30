@@ -42,6 +42,7 @@ import {
 } from '../src/engine/EpisodeMapDirector.js';
 import { MAP_NAV_DATA, isWalkablePoint, findPath } from '../src/engine/MapNavigation.js';
 import { SCENE_ATMOSPHERE, renderAtmosphereGround, renderAtmosphereSky } from '../src/engine/MapAtmosphere.js';
+import { CHAPTER_CUTSCENES } from '../src/data/ChapterCutscenesData.js';
 import { SCENE_FACILITIES } from '../src/engine/OverworldEngine.js';
 import { resolveStoryPartyForEpisode } from '../src/engine/directors/StorySquadDirector.js';
 
@@ -1228,6 +1229,73 @@ const SUB_TO_PARENT = {
       fail('STUDIO_GOVERNANCE', `Missing atmosphere layer: fire=${fireScenes} fog=${fogScenes} clouds=${cloudScenes} wind=${windScenes}`);
     }
     stats.atmosphereScenesVerified = atmoVerified;
+
+    // v2.53.0 Regression Gate: Story Polish, Weapon Canon, No Meta Leaks & Choreography Integrity
+    const INDOOR_SCENES_V253 = new Set(['filmset', 'forge', 'region2_hall', 'region3_vault', 'region3_prison', 'region6_command']);
+    const dirV253 = new SceneDirector();
+    let peacefulSpawnBugs = 0;
+    let overlappingCastActors = 0;
+    let badCutsceneCaptions = 0;
+    let storyPolishLeaks = 0;
+    const META_OR_CANON_LEAK_RE = /hắc lôi thương|mũi thương hắc lôi|khói súng|bá tư|hồi chương một|cuối chương một|của chương một|chương 15–16|đuôi côn|gậy của lão|ăn đủ gậy|ăn vài gậy/i;
+    for (const ep of ALL_EPISODES) {
+      const pTmp = { x: 0, y: 0, z: 0, alpha: 1, facingX: 1, walkPhase: 0 };
+      const res = dirV253.setupEpisode(ep, pTmp);
+      const sc = dirV253.scene;
+      const cast = dirV253.actors || [];
+
+      if (ep.chapter >= 24 && ep.chapter <= 25 && ep.kind === 'story') {
+        if (cast.some((a) => /^(victim_|captive_|shadow_peek)/.test(a.id || ''))) {
+          peacefulSpawnBugs++;
+          fail('STUDIO_GOVERNANCE', `Peaceful ep ${ep.id} spawned inappropriate crime/hostage/spy actor`);
+        }
+      }
+      for (let i = 0; i < cast.length; i++) {
+        for (let j = i + 1; j < cast.length; j++) {
+          if (Math.hypot(cast[i].x - cast[j].x, cast[i].y - cast[j].y) < 28) {
+            overlappingCastActors++;
+            fail('STUDIO_GOVERNANCE', `Overlapping cast actors in ${ep.id}: ${cast[i].id} & ${cast[j].id}`);
+          }
+        }
+      }
+      const csKeys = [dirV253.triggerZone?.cutscene, res?.autoCutscene].filter(Boolean);
+      for (const csKey of csKeys) {
+        const dSim = new SceneDirector();
+        const pSim = { x: 0, y: 0, z: 0, alpha: 1, facingX: 1, walkPhase: 0 };
+        dSim.setupEpisode(ep, pSim);
+        dSim.startCutscene(csKey, pSim, null, () => {});
+        const csObj = dSim.cutscene;
+        if (csObj) {
+          for (const ev of csObj.events || []) {
+            ev.fn();
+            const cap = csObj.caption || '';
+            if (sc.id !== 'region3_vault' && /mật các/i.test(cap)) {
+              badCutsceneCaptions++;
+              fail('STUDIO_GOVERNANCE', `Non-vault scene ${ep.id} (${sc.id}) emitted vault caption: ${cap}`);
+            }
+            if (INDOOR_SCENES_V253.has(sc.id) && /gió cát|sườn núi|mái ngói/i.test(cap)) {
+              badCutsceneCaptions++;
+              fail('STUDIO_GOVERNANCE', `Indoor scene ${ep.id} (${sc.id}) emitted outdoor caption: ${cap}`);
+            }
+          }
+        }
+      }
+      for (const row of [...(ep.lines || []), ...(ep.aftermath || [])]) {
+        const txt = Array.isArray(row) ? String(row[1] || '') : String(row?.text || '');
+        if (META_OR_CANON_LEAK_RE.test(txt)) {
+          storyPolishLeaks++;
+          fail('STUDIO_GOVERNANCE', `Story polish/canon leak in ${ep.id}: ${txt.slice(0, 90)}`);
+        }
+      }
+    }
+    if ((CHAPTER_CUTSCENES || []).length < 28) {
+      fail('STUDIO_GOVERNANCE', `Expected >= 28 chapter cutscenes in ChapterCutscenesData.js, got ${CHAPTER_CUTSCENES?.length}`);
+    }
+    stats.peacefulSpawnBugs = peacefulSpawnBugs;
+    stats.overlappingCastActors = overlappingCastActors;
+    stats.badCutsceneCaptions = badCutsceneCaptions;
+    stats.storyPolishLeaks = storyPolishLeaks;
+    stats.chapterCutscenesCount = (CHAPTER_CUTSCENES || []).length;
   }
 
   stats.sceneDialogueMismatches = sceneDialogueMismatches;

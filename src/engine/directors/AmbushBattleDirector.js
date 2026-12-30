@@ -14,6 +14,11 @@ export function runAssistantCutscene(director, key, cs, at, player, audio) {
   const meta = director.stageMeta || {};
   const mp = meta.mainPos || { x: player.x, y: player.y - 140 };
 
+  const INDOOR_IDS = new Set(['filmset', 'forge', 'region2_hall', 'region3_vault', 'region3_prison', 'region6_command']);
+  const sceneId = director.scene?.id || meta.sceneId || '';
+  const isIndoor = INDOOR_IDS.has(sceneId);
+  const isVault = sceneId === 'region3_vault';
+
   if (key === 'assistant_guard_raid') {
     const victim = director.actors.find((a) => a.knocked);
     const ally = director.actors.find((a) => !a.isEnemy && !a.knocked);
@@ -27,7 +32,7 @@ export function runAssistantCutscene(director, key, cs, at, player, audio) {
     at(0.05, () => {
       cs.caption = meta.raidDiscoverCaption
         || (victim
-          ? `Phát hiện ${victim.name.replace(/\s*\(.*?\)/g, '')} đã tử nạn ngay tại chỗ — trên ngực hằn vết chưởng đỏ sẫm!`
+          ? `Phát hiện ${victim.name.replace(/\s*\(.*?\)/g, '')} đã ngã gục ngay tại hiện trường — dấu vết vẫn còn mới!`
           : 'Hiện trường hỗn loạn — dấu vết vừa mới xảy ra!');
       director.spawnSmoke(focusX, focusY, 10, 'crimson');
       director.triggerFlash('#b91c1c', 0.28);
@@ -41,7 +46,9 @@ export function runAssistantCutscene(director, key, cs, at, player, audio) {
 
     at(1.15, () => {
       cs.caption = meta.raidChargeCaption
-        || 'RẦM! Cửa phòng bị đạp tung — toán hộ vệ cầm đao xông ập vào bao vây tứ phía!';
+        || (isIndoor
+          ? 'RẦM! Cửa phòng bị đạp tung — toán địch cầm binh khí xông ập vào bao vây tứ phía!'
+          : 'RẦM! Toán địch từ các hướng đồng loạt xông ập vào khép chặt vòng vây!');
       director.triggerShake(12, 0.38);
       director.triggerFlash('#ffcf70', 0.42);
       if (audio?.playSfx) {
@@ -68,7 +75,9 @@ export function runAssistantCutscene(director, key, cs, at, player, audio) {
     at(2.15, () => {
       const foeLead = enemies[0]?.name || meta.primary?.name || 'Đội trưởng hộ vệ';
       cs.caption = meta.raidStandoffCaption
-        || `${foeLead}: "Bắt sống kẻ sát nhân! Không cho chúng thoát khỏi mật các!"`;
+        || (isVault
+          ? `${foeLead}: "Bắt sống kẻ sát nhân! Không cho chúng thoát khỏi mật các!"`
+          : `${foeLead}: "Vây chặt lối ra! Không cho kẻ nào thoát khỏi đây!"`);
       director.spawnDust(player.x, player.y, 72, 'rgba(244, 201, 107, 0.85)');
     });
     return true;
@@ -81,7 +90,10 @@ export function runAssistantCutscene(director, key, cs, at, player, audio) {
     cs.camFocus = { x: player.x, y: player.y - 35 };
 
     at(0.05, () => {
-      cs.caption = meta.ambushCaption || 'Tiếng gió rít trên mái ngói — khói đen bùng lên, sát thủ đồng loạt đáp xuống!';
+      cs.caption = meta.ambushCaption
+        || (isIndoor
+          ? 'Ánh đèn chợt lóe tắt — khói đen bùng lên, thích khách đồng loạt hiện thân!'
+          : 'Tiếng gió rít trên mái ngói — khói đen bùng lên, sát thủ đồng loạt đáp xuống!');
       director.triggerFlash('#1e293b', 0.5);
       director.triggerShake(10, 0.3);
       if (ally) ally.alert = '!';
@@ -107,7 +119,10 @@ export function runAssistantCutscene(director, key, cs, at, player, audio) {
     cs.camFocus = { x: (mp.x + player.x) * 0.5, y: (mp.y + player.y) * 0.5 };
 
     at(0.05, () => {
-      cs.caption = meta.duelCaption || `${meta.primary?.name || 'Cao thủ'} bước lên giữa đài chắp tay — chân khí khuấy động gió cát!`;
+      cs.caption = meta.duelCaption
+        || (isIndoor
+          ? `${meta.primary?.name || 'Cao thủ'} bước lên giữa chính điện chắp tay — chân khí lan tỏa khắp gian phòng!`
+          : `${meta.primary?.name || 'Cao thủ'} bước lên giữa đài chắp tay — chân khí khuấy động gió cát!`);
       director.triggerFlash('#fff1b8', 0.42);
       director.spawnDust(mp.x, mp.y, 88, 'rgba(255, 224, 130, 0.92)');
       if (foe) {
@@ -194,7 +209,10 @@ export function runAssistantCutscene(director, key, cs, at, player, audio) {
     cs.camFocus = { x: fx, y: fy };
 
     at(0.05, () => {
-      cs.caption = meta.ritualCaption || 'Ánh sáng cổ trận bùng lên dữ dội — chân khí chấn động cả sườn núi!';
+      cs.caption = meta.ritualCaption
+        || (isIndoor
+          ? 'Ánh sáng trận pháp bùng lên dữ dội — chân khí chấn động khắp đại trướng!'
+          : 'Ánh sáng cổ trận bùng lên dữ dội — chân khí chấn động cả sườn núi!');
       director.triggerFlash('#c084fc', 0.46);
       director.triggerShake(11, 0.35);
       director.spawnSmoke(fx, fy, 16, 'crimson');

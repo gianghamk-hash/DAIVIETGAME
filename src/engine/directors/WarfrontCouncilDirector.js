@@ -7,10 +7,11 @@
  * 4. Arson & Burning Depots (40 eps): stages multi-point fire props ('fire') + flickering ember cues
  */
 
-const RESCUE_RE = /giải cứu|con tin|bị bắt|bị giam|ngục|cứu người|cứu dân|nhân chứng|trói|lồng/i;
+const RESCUE_RE = /giải cứu|con tin|bị bắt|bị giam|ngục|cứu người|cứu dân|nhân chứng|trói gô|bị trói|lồng sắt|lồng giam/i;
 const RITUAL_RE = /huyết đàn|tế đàn|trăng máu|huyết nguyệt|cổ trận|hiến tế|phong ấn|phá trận|lõi cổ trận/i;
 const COUNCIL_RE = /hội nghị|bàn kế|đại hội|nghị sự|quân cơ|sa bàn|chỉ huy|triệu tập|tập hợp|lều chỉ huy/i;
 const FIRE_RE = /phóng hỏa|đốt kho|biển lửa|khói lửa|cháy rụi|thiêu|châm lửa|hỏa công/i;
+const PEACEFUL_STORY_RE = /đêm hội|hoa đăng|đèn lồng|lễ hội|hát bội|khai giảng|tưởng niệm|tiệc|xóa nợ|chương kết|lời hẹn|giao hữu|bình minh/i;
 
 export function applyWarfrontAndCouncilStaging(stage, ep, scene, findClearSpot) {
   if (!stage || !ep || !scene) return stage;
@@ -25,11 +26,12 @@ export function applyWarfrontAndCouncilStaging(stage, ep, scene, findClearSpot) 
 
   const mp = stage.epMeta?.mainPos || { x: 378, y: 520 };
   const isBattle = ep.kind === 'battle' || ep.kind === 'boss';
+  const isPeacefulStory = !isBattle && ((Number(ep.chapter) >= 24 && Number(ep.chapter) <= 25) || PEACEFUL_STORY_RE.test(ep.title || ''));
   const isSigClimax = Boolean(stage.triggerZone?.cutscene?.startsWith('climax_'));
   const isGuardRaid = stage.triggerZone?.cutscene === 'assistant_guard_raid';
 
   // 1) Hostage / Witness / Refugee Rescue staging
-  if (RESCUE_RE.test(fullText) && !stage.cast.some((a) => a.id?.startsWith('captive_'))) {
+  if (!isPeacefulStory && RESCUE_RE.test(fullText) && !stage.cast.some((a) => a.id?.startsWith('captive_'))) {
     const capPos = findClearSpot(scene, mp.x - 68, mp.y - 42, 22);
     const capName = /nhân chứng/i.test(fullText)
       ? 'Nhân Chứng Cần Bảo Vệ'

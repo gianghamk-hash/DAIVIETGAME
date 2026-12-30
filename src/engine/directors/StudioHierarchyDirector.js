@@ -147,10 +147,13 @@ export function directEpisodeAssistant(stage, ep, scene, findClearSpot) {
 export function directChapter(stage, ep, scene) {
   const cd = getChapterDirector(ep.chapter);
 
-  // Align chapter-wide lighting coherence for signature dark/dawn chapters
-  if (cd.pacingStyle === 'bloodmoon_finale' && stage.sceneId === 'region7') {
+  // Align chapter-wide lighting coherence while respecting explicit opening time-of-day cues
+  const openCue = `${ep.title || ''} ${ep.location || ''} ${(ep.lines || []).slice(0, 2).map((r) => (Array.isArray(r) ? r[1] : (r?.text || ''))).join(' ')}`;
+  const cueDay = /\b(sáng sớm|bình minh|nắng sớm|giữa trưa|buổi trưa|buổi sáng|trời hửng sáng|nắng rực rỡ|sáng hôm sau)\b/i.test(openCue);
+  const cueNight = /\b(nửa đêm|đêm khuya|đêm hôm đó|canh ba|canh tư|đêm tối|dưới ánh trăng|ánh trăng thanh|ánh trăng mờ|đêm hội)\b/i.test(openCue);
+  if (cd.pacingStyle === 'bloodmoon_finale' && stage.sceneId === 'region7' && !cueDay) {
     stage.lighting = 'night';
-  } else if (cd.pacingStyle === 'peace_epilogue' && stage.sceneId === 'region7_dawn' && stage.lighting === 'night') {
+  } else if (cd.pacingStyle === 'peace_epilogue' && stage.sceneId === 'region7_dawn' && stage.lighting === 'night' && !cueNight) {
     stage.lighting = 'day';
   }
 
@@ -296,6 +299,40 @@ export function reviewAndCorrectByChiefDirector(stage, ep, scene, findClearSpot,
     corrections.push(`Relocated unwalkable triggerZone -> (${fixedTz.x},${fixedTz.y})`);
     stage.triggerZone.x = fixedTz.x;
     stage.triggerZone.y = fixedTz.y;
+  }
+
+  // Rule 7 (v2.53.0): Anti-Overlapping Cast Spacing — ensure no two cast actors stack (< 38px apart)
+  if (scene && cast.length > 1) {
+    const MIN_ACTOR_GAP = 38;
+    for (let i = 1; i < cast.length; i++) {
+      const cur = cast[i];
+      if (!cur) continue;
+      const tooClose = (x, y) => {
+        for (let j = 0; j < i; j++) {
+          if (cast[j] && Math.hypot(x - cast[j].x, y - cast[j].y) < MIN_ACTOR_GAP) return true;
+        }
+        return false;
+      };
+      if (tooClose(cur.x, cur.y)) {
+        let placed = null;
+        for (let r = 46; r <= 180 && !placed; r += 26) {
+          for (let k = 0; k < 12; k++) {
+            const ang = (k / 12) * Math.PI * 2;
+            const tx = Math.round(cur.x + Math.cos(ang) * r);
+            const ty = Math.round(cur.y + Math.sin(ang) * r);
+            if (isValidWalkable(scene, tx, ty) && !tooClose(tx, ty)) {
+              placed = { x: tx, y: ty };
+              break;
+            }
+          }
+        }
+        if (placed) {
+          corrections.push(`Separated overlapping actor '${cur.name}' (${cur.x},${cur.y}) -> (${placed.x},${placed.y})`);
+          cur.x = placed.x;
+          cur.y = placed.y;
+        }
+      }
+    }
   }
 
   stage.directorMeta = stage.directorMeta || {};

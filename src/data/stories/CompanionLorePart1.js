@@ -62,7 +62,7 @@ export const COMPANION_LORE_PART1 = {
       {
         title: 'Hồi III · Thanh Liên Ngọc Địch & Nhịp Thở Đồng Hành',
         subtitle: 'Trần Phong · Huyền Đạo Trưởng · Bản Mệnh',
-        text: 'Khi về dưới trướng Trần Phong và được Bá Tư hỗ trợ thuốc men tại doanh trại, Thanh Lan không còn phải đơn độc gánh cả gánh nặng sinh tử. Cây «Thanh Liên Ngọc Địch» — kỷ vật mẹ để lại có khắc chín lỗ thông khí — vốn bị nàng cất sâu đáy rương vì sợ tiếng sáo gợi nhớ quê cũ. Chỉ đến khi cùng Huyền Đạo Trưởng phối hợp «Thái Cực Y Tâm», nàng mới thổi lại khúc Tĩnh Liên bằng nội lực Nga Mi, biến tiếng địch thanh thoát thành làn sóng hồi sinh cả chiến trường.'
+        text: 'Khi về dưới trướng Trần Phong và được Bà Tư hỗ trợ thuốc men tại doanh trại, Thanh Lan không còn phải đơn độc gánh cả gánh nặng sinh tử. Cây «Thanh Liên Ngọc Địch» — kỷ vật mẹ để lại có khắc chín lỗ thông khí — vốn bị nàng cất sâu đáy rương vì sợ tiếng sáo gợi nhớ quê cũ. Chỉ đến khi cùng Huyền Đạo Trưởng phối hợp «Thái Cực Y Tâm», nàng mới thổi lại khúc Tĩnh Liên bằng nội lực Nga Mi, biến tiếng địch thanh thoát thành làn sóng hồi sinh cả chiến trường.'
       }
     ]
   },

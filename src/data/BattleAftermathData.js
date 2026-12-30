@@ -159,7 +159,7 @@ export const BESPOKE_AFTERMATH = Object.freeze({
   D22H19: [
     ['Người kể', 'Gọng kìm của Truy Phong và Kim Cang Thánh Mẫu khép chặt khe núi phía Tây, tước sạch binh khí toán tàn quân cuối cùng mà không cần đổ thêm máu.'],
     ['Truy Phong', 'Sạch bóng tàn quân rồi. Toàn bộ khe núi phía Tây đã khóa kín.'],
-    ['Trần Phong', '(Tra thanh binh khí vào vỏ, hít sâu luồng gió núi lành lạnh lần đầu tiên không còn mùi khói súng) ...Xong thật rồi. Chi Lăng đã giữ được, Đại Việt đã bình yên rồi.'],
+    ['Trần Phong', '(Tra thanh binh khí vào vỏ, hít sâu luồng gió núi lành lạnh lần đầu tiên không còn mùi khói lửa) ...Xong thật rồi. Chi Lăng đã giữ được, Đại Việt đã bình yên rồi.'],
     ['Mai Tước', '(Bước tới đứng cạnh anh giữa ánh chiều tà, khẽ chạm vai) Chúng ta đã sống sót đi tới tận đây rồi, Phong ơi.']
   ]
 });

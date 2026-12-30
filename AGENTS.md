@@ -18,10 +18,10 @@ This file governs all AI coding agents (Antigravity CLI, Gemini CLI, or custom a
 1. **Story Bible (Trần Phong):** 26-year-old modern MMA stuntman/cascadeur carrying a Zippo lighter & memory of his mother's text message. Grounded, pragmatic dialogue without cheesy slogans. Never spoil organizations or characters before they are introduced.
 2. **Lôi Nam Canon:** Swordsman wielding `Lôi Minh Trường Kiếm` (NEVER a staff/côn). Keep `loiNamStaffLeaks === 0`.
 3. **6 Canonical Enemy Factions (Zero Cross-Faction Leaks):**
-   - `van_loi` (Thương Hội Vạn Lợi: `van_loi`, `ha_lap`, `trinh_nghiem`, `do_mau`)
+   - `van_loi` (Thương Hội Vạn Lợi: `van_loi`, `ha_lap`, `trinh_nghiem`, `do_mau` / Đỗ Mậu)
    - `hac_anh` (Hắc Ảnh Minh: `hac_anh`, `thiet_dien_quy`)
    - `huyet_sat` (Huyết Sát Giáo: `huyet_sat_linh`, `huyet_sat_ton_gia`)
-   - `bac_trieu` (Thiết Kỵ Bắc Triều: `thiet_ky`, `cao_le`)
+   - `bac_trieu` (Thiết Kỵ Bắc Triều: `thiet_ky`, `cao_le` / Cao Lệ)
    - `son_tac` (Sơn Tặc / Thủy Tặc Lục Lâm: `son_tac`)
    - `ngu_vien` (Ngũ Đại Võ Viện đối luyện: `ngu_vien` + named companions)
    - Never allow overworld chibi/name to disagree with battle enemies (`pureFactionMismatches === 0`).

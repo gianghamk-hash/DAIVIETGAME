@@ -4,9 +4,10 @@
  * locked-room inspections, and stealth roof/shadow spies across Chapters 3–28.
  */
 
-const CRIME_SCENE_RE = /huyết án|án mạng|xác|thi thể|đã chết|tử nạn|bị sát hại|bị giết|phòng kín|vết chưởng|máu tươi/i;
+const CRIME_SCENE_RE = /huyết án|án mạng|xác chết|xác người|phát hiện xác|tìm thấy xác|thi thể|đã chết|tử nạn|bị sát hại|bị giết|phòng kín|vết chưởng|máu tươi/i;
 const ARSON_FIRE_RE = /phóng hỏa|đốt kho|biển lửa|khói lửa|cháy rụi|thiêu rụi|lửa cháy/i;
 const STEALTH_SPY_RE = /hắc ảnh|mật thám|rình rập|lén|ám sát|bóng đen|mái nhà|dấu vết|điều tra|mật thư|lẻn vào/i;
+const PEACEFUL_EP_RE = /đêm hội|hoa đăng|đèn lồng|lễ hội|hát bội|khai giảng|tưởng niệm|tiệc|xóa nợ|chương kết|lời hẹn|giao hữu|bình minh/i;
 
 export function classifyInvestigationBeat(ep) {
   const fullText = [
@@ -16,10 +17,13 @@ export function classifyInvestigationBeat(ep) {
     ...(Array.isArray(ep?.lines) ? ep.lines.slice(0, 6).map((l) => (Array.isArray(l) ? l[1] : (l?.text || ''))) : []),
   ].join(' ');
 
+  const isPeacefulStory = (ep?.kind !== 'battle' && ep?.kind !== 'boss')
+    && ((Number(ep?.chapter) >= 24 && Number(ep?.chapter) <= 25) || PEACEFUL_EP_RE.test(ep?.title || ''));
+
   return {
-    isCrimeScene: CRIME_SCENE_RE.test(fullText),
-    isArson: ARSON_FIRE_RE.test(fullText),
-    isStealth: STEALTH_SPY_RE.test(fullText),
+    isCrimeScene: !isPeacefulStory && CRIME_SCENE_RE.test(fullText),
+    isArson: !isPeacefulStory && ARSON_FIRE_RE.test(fullText),
+    isStealth: !isPeacefulStory && STEALTH_SPY_RE.test(fullText),
     fullText,
   };
 }
@@ -40,7 +44,7 @@ export function applyInvestigationStaging(stage, ep, scene, findClearSpot) {
 
   // 1) Crime Scene / Fallen Victim staging (e.g., murder, locked-room mystery, slain informant)
   if (beat.isCrimeScene && !stage.cast.some((a) => a.knocked)) {
-    const victimPos = findClearSpot(scene, mp.x - 42, mp.y - 18, 24);
+    const victimPos = findClearSpot(scene, mp.x - 56, mp.y - 24, 24);
     const victimName = /lục thư/i.test(beat.fullText)
       ? 'Lục Thư (Tử Nạn)'
       : /mật sứ|sứ giả/i.test(beat.fullText)
@@ -69,7 +73,7 @@ export function applyInvestigationStaging(stage, ep, scene, findClearSpot) {
       ambient: '...',
     });
 
-    const cluePos = findClearSpot(scene, victimPos.x + 48, victimPos.y + 16, 20);
+    const cluePos = findClearSpot(scene, victimPos.x + 52, victimPos.y + 18, 20);
     stage.props.push({
       id: `crime_clue_${ep.id}`,
       name: /huyết nguyệt|vết chưởng/i.test(beat.fullText) ? 'Vết Chưởng Huyết Nguyệt' : 'Dấu Vết Hiện Trường',

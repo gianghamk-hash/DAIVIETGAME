@@ -1108,6 +1108,174 @@ export const CHAPTER_CUTSCENES = [
         camera: { zoomFrom: 1.1, zoomTo: 1.02, panX: 0, panY: 0 }
       }
     ]
+  },
+  {
+    key: '25',
+    chapter: 25,
+    episode: 10,
+    questId: 'D25H10',
+    title: 'CHƯƠNG 25 · QUẦN HÙNG TÁI KHỞI',
+    epigraph: 'Môn hộ khép lại quá khứ — cánh linh điệp từ Hải Vân mở ra hành trình mới.',
+    duration: 20.0,
+    bg: 'assets/images/chapters7/chapter02.webp',
+    mood: 'dawn',
+    weather: 'petals',
+    acts: [
+      {
+        start: 0, end: 5,
+        heading: 'CHƯƠNG 25 · QUẦN HÙNG TÁI KHỞI',
+        speaker: 'Người kể',
+        text: 'Ngũ Đại Võ Viện đã mở rộng sơn môn, bộ chính sử khắc tên từng người bình dị đã yên vị trong thư viện Thăng Long.',
+        camera: { zoomFrom: 1.04, zoomTo: 1.12, panX: -5, panY: 4 }
+      },
+      {
+        start: 5, end: 10,
+        heading: 'LINH ĐIỆP TỪ HẢI VÂN',
+        speaker: 'Mai Tước',
+        text: 'Mạch đá cổ trên đèo Hải Vân đang rung động bất thường — có kẻ đang lần theo dấu vết linh mạch sau chiến tranh.',
+        camera: { zoomFrom: 1.12, zoomTo: 1.18, panX: 6, panY: -4 }
+      },
+      {
+        start: 10, end: 15,
+        heading: 'KHÔNG NGỦ QUÊN TRÊN CHIẾN THẮNG',
+        speaker: '{hero}',
+        text: 'Giữ hòa bình chưa bao giờ là việc làm xong một lần rồi thôi. Gọi Lôi Nam với Nguyệt Linh, mình lên đèo Hải Vân kiểm tra ngay.',
+        camera: { zoomFrom: 1.18, zoomTo: 1.1, panX: 0, panY: -3 }
+      },
+      {
+        start: 15, end: 20,
+        heading: 'KHÉP LẠI CHƯƠNG 25',
+        speaker: 'Người kể',
+        text: 'Dưới nắng sớm sông Hồng, nhóm kỳ hiệp lại lên đường hướng về đỉnh mây trắng Hải Vân.',
+        camera: { zoomFrom: 1.1, zoomTo: 1.02, panX: 0, panY: 0 }
+      }
+    ]
+  },
+  {
+    key: '26',
+    chapter: 26,
+    episode: 10,
+    questId: 'D26H10',
+    title: 'CHƯƠNG 26 · HẢI VÂN LINH MẠCH',
+    epigraph: 'Lõi cổ trận yên ổn — nhưng thương cảng Vân Đồn đã nổi sóng ngầm.',
+    duration: 20.0,
+    bg: 'assets/images/chapters7/chapter12.webp',
+    mood: 'mist',
+    weather: 'mist',
+    acts: [
+      {
+        start: 0, end: 5,
+        heading: 'CHƯƠNG 26 · HẢI VÂN LINH MẠCH',
+        speaker: 'Người kể',
+        text: 'Khảo nghiệm Lõi Cổ Trận trên đỉnh Hải Vân khép lại, nhóm {hero} kịp thời dập tắt âm mưu lợi dụng khí đất gây loạn vùng đèo.',
+        camera: { zoomFrom: 1.04, zoomTo: 1.12, panX: 5, panY: -4 }
+      },
+      {
+        start: 5, end: 10,
+        heading: 'MẬT THƯ TỪ VÂN ĐỒN',
+        speaker: 'Mai Tước',
+        text: 'Yên Vũ Thiên Cơ vừa báo về: xưởng cơ quan ngoài bến Vân Đồn bị đột nhập, bản vẽ phao dẫn luồng đã rơi vào tay thương đoàn lạ.',
+        camera: { zoomFrom: 1.12, zoomTo: 1.18, panX: -5, panY: 4 }
+      },
+      {
+        start: 10, end: 15,
+        heading: 'XUÔI THUYỀN RA BIỂN',
+        speaker: '{hero}',
+        text: 'Thuyền nhanh ngoài vịnh đã chờ sẵn rồi. Không thể để bến cảng huyết mạch của Đại Việt rơi vào tay bọn đầu cơ.',
+        camera: { zoomFrom: 1.18, zoomTo: 1.1, panX: 0, panY: -3 }
+      },
+      {
+        start: 15, end: 20,
+        heading: 'KHÉP LẠI CHƯƠNG 26',
+        speaker: 'Người kể',
+        text: 'Cánh buồm trắng rẽ sương rời vịnh, hướng thẳng về thương cảng Vân Đồn nơi trận bát quái đang giăng kín mặt nước.',
+        camera: { zoomFrom: 1.1, zoomTo: 1.02, panX: 0, panY: 0 }
+      }
+    ]
+  },
+  {
+    key: '27',
+    chapter: 27,
+    episode: 10,
+    questId: 'D27H10',
+    title: 'CHƯƠNG 27 · VÂN ĐỒN BÁT QUÁI',
+    epigraph: 'Sóng biển Vân Đồn lắng xuống — thiệp mời Đại Hội Tân Kỷ Nguyên đã gửi tới.',
+    duration: 20.0,
+    bg: 'assets/images/chapters7/chapter07.webp',
+    mood: 'dawn',
+    weather: 'mist',
+    acts: [
+      {
+        start: 0, end: 5,
+        heading: 'CHƯƠNG 27 · VÂN ĐỒN BÁT QUÁI',
+        speaker: 'Người kể',
+        text: 'Đường dây buôn lậu và đánh tráo cơ quan ngoài thương cảng Vân Đồn bị bóc gỡ tận gốc, trả lại luồng thuyền thông suốt cho ngư dân.',
+        camera: { zoomFrom: 1.04, zoomTo: 1.12, panX: -6, panY: 4 }
+      },
+      {
+        start: 5, end: 10,
+        heading: 'THIỆP MỜI TÂN KỶ NGUYÊN',
+        speaker: 'Lôi Nam',
+        text: 'Ngũ Đại Huyền Thoại gửi thiệp mời lên đỉnh Tây Bắc luận võ mở màn kỷ nguyên mới kìa đệ — lần này đánh cho đã tay nhé!',
+        camera: { zoomFrom: 1.12, zoomTo: 1.18, panX: 6, panY: -4 }
+      },
+      {
+        start: 10, end: 15,
+        heading: 'HẸN ƯỚC ĐỈNH TÂY BẮC',
+        speaker: '{hero}',
+        text: 'Đi thôi. Từ nơi bắt đầu mọi chuyện, đã tới lúc cùng tất cả anh em khép lại trọn vẹn hành trình này.',
+        camera: { zoomFrom: 1.18, zoomTo: 1.1, panX: 0, panY: -3 }
+      },
+      {
+        start: 15, end: 20,
+        heading: 'KHÉP LẠI CHƯƠNG 27',
+        speaker: 'Người kể',
+        text: 'Nắng vàng trải dài từ cửa biển Vân Đồn lên tới dãy núi Tây Bắc — chương hội ngộ cuối cùng chính thức mở ra.',
+        camera: { zoomFrom: 1.1, zoomTo: 1.02, panX: 0, panY: 0 }
+      }
+    ]
+  },
+  {
+    key: '28',
+    chapter: 28,
+    episode: 10,
+    questId: 'D28H10',
+    title: 'CHƯƠNG 28 · TỨ HẢI QUY TÂM',
+    epigraph: 'Chiếc bật lửa cũ nằm yên trong túi áo — huyền thoại Đại Việt Kỳ Hiệp còn mãi.',
+    duration: 20.0,
+    bg: 'assets/images/chapters7/chapter24.webp',
+    mood: 'golden',
+    weather: 'lanterns',
+    acts: [
+      {
+        start: 0, end: 5,
+        heading: 'CHƯƠNG 28 · TỨ HẢI QUY TÂM',
+        speaker: 'Người kể',
+        text: 'Đài luận võ đỉnh Tây Bắc rộn rã tiếng cười thay cho tiếng binh đao. Tứ hải quy tâm, sáu mươi mốt đồng hành tề tựu đông đủ dưới mái Quán Rồng Lửa.',
+        camera: { zoomFrom: 1.04, zoomTo: 1.13, panX: -5, panY: 5 }
+      },
+      {
+        start: 5, end: 10,
+        heading: 'KHÔNG CÒN LẠC ĐƯỜNG',
+        speaker: 'Mai Tước',
+        text: 'Từ một gã đóng thế ngơ ngác rơi xuống mái bạt năm nào, giờ huynh đã có cả một mái nhà rộng khắp đất Đại Việt rồi đấy.',
+        camera: { zoomFrom: 1.13, zoomTo: 1.19, panX: 5, panY: -5 }
+      },
+      {
+        start: 10, end: 15,
+        heading: 'GIỮ LỬA CHO NGÀY MAI',
+        speaker: '{hero}',
+        text: 'Bật lửa có thể móp, năm tháng có thể qua, nhưng những gì chúng ta cùng nhau giữ lại trên mảnh đất này sẽ không bao giờ tắt.',
+        camera: { zoomFrom: 1.19, zoomTo: 1.1, panX: 0, panY: -4 }
+      },
+      {
+        start: 15, end: 20,
+        heading: 'TỨ HẢI QUY TÂM · HUYỀN THOẠI CÒN MÃI',
+        speaker: 'Người kể',
+        text: 'Ánh đèn lồng Tây Bắc hòa vào bầu trời sao trong vắt — khép lại thiên sử thi Đại Việt Kỳ Hiệp Truyện.',
+        camera: { zoomFrom: 1.1, zoomTo: 1.02, panX: 0, panY: 0 }
+      }
+    ]
   }
 ];
 

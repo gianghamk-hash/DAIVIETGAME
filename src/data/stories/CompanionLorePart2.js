@@ -38,7 +38,7 @@ export const COMPANION_LORE_PART2 = {
       {
         title: 'Hồi III · Hương Sen Hộ Mệnh & Bách Thảo Trúc Quả Gánh',
         subtitle: 'Trần Phong · Cúc Mộc Vá Áo · Bản Mệnh',
-        text: 'Được Trần Phong đón về doanh trại và có Bá Tư cấp lại dược liệu, Sen Non nhanh chóng kết thân như chị em ruột với Cúc Mộc Vá Áo. Trong chiến trận, nàng rải hương thuốc hồi sinh còn Cúc Mộc khâu vá hộ giáp tạo thành chiêu hợp kích «Hương Sen Hộ Mệnh» khiến cả đội trụ vững trước những đợt tấn công dồn dập nhất. Chiếc «Bách Thảo Trúc Quả Gánh» đan bằng tre già hun khói do cha tự tay làm giờ lúc nào cũng thoang thoảng mùi sen quê nhà, làm dịu lòng mọi chiến binh.'
+        text: 'Được Trần Phong đón về doanh trại và có Bà Tư cấp lại dược liệu, Sen Non nhanh chóng kết thân như chị em ruột với Cúc Mộc Vá Áo. Trong chiến trận, nàng rải hương thuốc hồi sinh còn Cúc Mộc khâu vá hộ giáp tạo thành chiêu hợp kích «Hương Sen Hộ Mệnh» khiến cả đội trụ vững trước những đợt tấn công dồn dập nhất. Chiếc «Bách Thảo Trúc Quả Gánh» đan bằng tre già hun khói do cha tự tay làm giờ lúc nào cũng thoang thoảng mùi sen quê nhà, làm dịu lòng mọi chiến binh.'
       }
     ]
   },
@@ -258,7 +258,7 @@ export const COMPANION_LORE_PART2 = {
       {
         title: 'Hồi III · Linh Đan Dưỡng Mạch & Trúc Diệp Thanh Y Hộp',
         subtitle: 'Trần Phong · Luyện Đan Đồng Tử · Bản Mệnh',
-        text: 'Bá Tư giới thiệu Trúc Yên về với đội của Trần Phong đúng lúc nghĩa quân chuẩn bị tiến vào những chiến dịch dài ngày. Tại đây nàng gặp cậu bé Luyện Đan Đồng Tử có năng khiếu hỏa hầu tuyệt vời, hai người kết hợp thành chiêu «Linh Đan Dưỡng Mạch» giúp cả đội như được thay máu giữa trận đấu. Chiếc «Trúc Diệp Thanh Y Hộp» khắc hình lá trúc của cha để lại giờ chứa bộ ngân châm tinh khiết nhất, giữ cho mọi đồng đội vượt qua cửa tử.'
+        text: 'Bà Tư giới thiệu Trúc Yên về với đội của Trần Phong đúng lúc nghĩa quân chuẩn bị tiến vào những chiến dịch dài ngày. Tại đây nàng gặp cậu bé Luyện Đan Đồng Tử có năng khiếu hỏa hầu tuyệt vời, hai người kết hợp thành chiêu «Linh Đan Dưỡng Mạch» giúp cả đội như được thay máu giữa trận đấu. Chiếc «Trúc Diệp Thanh Y Hộp» khắc hình lá trúc của cha để lại giờ chứa bộ ngân châm tinh khiết nhất, giữ cho mọi đồng đội vượt qua cửa tử.'
       }
     ]
   },

@@ -311,7 +311,7 @@ export const MAI_TUOC_PHONG_BANTER_100 = Object.freeze([
   ]},
   { id: 'mtp_068', pair: ['hero', 'companion_08'], minCh: 18, maxCh: 23, minTier: 0, lines: [
     { who: 'A', text: 'Băng tay nàng hơi lỏng rồi, đứng yên ta buộc chặt lại cho.' },
-    { who: 'B', text: 'Khéo tay hơn trước rồi đấy. Không còn buộc thành nút chết như hồi Chương 5 nữa.' },
+    { who: 'B', text: 'Khéo tay hơn trước rồi đấy. Không còn buộc thành nút chết như hồi mới gặp ở kinh thành nữa.' },
   ]},
   { id: 'mtp_069', pair: ['hero', 'companion_08'], minCh: 18, maxCh: 23, minTier: 0, lines: [
     { who: 'B', text: 'Nghe tiếng trống Chi Lăng nổi lên, tự nhiên ta chẳng còn thấy sợ nữa.' },

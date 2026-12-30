@@ -163,7 +163,10 @@ export function resolveEpisodeSceneId(ep) {
     return 'inn';
   }
 
-  // 2b) Explicit river-dock epilogue / reunion scene (e.g. D23H11 bên bến thuyền sông Hồng)
+  // 2b) Explicit river-dock epilogue / reunion scene & Ngũ Viện memorial (D23H03)
+  if (ep.id === 'D23H03') {
+    return 'region2';
+  }
   if (ep.id === 'D23H11' || (/bến thuyền/.test(title) && ch >= 23)) {
     return 'region3_dock';
   }
@@ -228,6 +231,12 @@ export function resolveEpisodeSceneId(ep) {
     }
     if (/sông hồng|thủy trại|bến sông|bờ sông|thuyền chiến/i.test(titleObj)) {
       return 'region4';
+    }
+    if (/hải vân|đền cổ trận/i.test(loc)) {
+      return 'region4_haivan';
+    }
+    if (/bắc giang|cổ thành/i.test(loc)) {
+      return 'region4_bacgiang';
     }
     return ['region4', 'region4_haivan', 'region4_bacgiang'][beat3];
   };
@@ -837,8 +846,9 @@ export function buildAutoEpisodeStage(ep, scenesMap, prevStageCtx = _lastDirecte
       hint: ep.title,
     });
 
-    // Ch.1 D01H13-style shadowy spy vanish on stealth/espionage story episodes
-    if (isStealthOrMystery) {
+    // Ch.1 D01H13-style shadowy spy vanish on stealth/espionage story episodes (skip peaceful Ch.24–25 epilogue)
+    const isPeacefulEpilogue = epChapter >= 24 && epChapter <= 25;
+    if (isStealthOrMystery && !isPeacefulEpilogue) {
       const spyPos = findClearSpot(scene, mainPos.x + 120, mainPos.y - 75, 22);
       cast.push({
         id: 'shadow_peek',
@@ -860,17 +870,23 @@ export function buildAutoEpisodeStage(ep, scenesMap, prevStageCtx = _lastDirecte
       autoCutscene = 'auto_chapter_open';
     } else if (CLIMAX_STORY_EP_IDS.has(ep.id) || epNum === 20) {
       autoCutscene = 'auto_story_climax';
-    } else if (isStealthOrMystery) {
+    } else if (isStealthOrMystery && !isPeacefulEpilogue) {
       autoCutscene = 'auto_stealth_clue';
     }
   }
 
-  const isNight = sceneId === 'region7'
+  const openingText = `${ep.title || ''} ${ep.location || ''} ${(ep.lines || []).slice(0, 2).map((r) => (Array.isArray(r) ? r[1] : (r?.text || ''))).join(' ')}`;
+  const explicitDay = /\b(sáng sớm|bình minh|nắng sớm|giữa trưa|buổi trưa|buổi sáng|trời hửng sáng|nắng rực rỡ|sáng hôm sau)\b/i.test(openingText);
+  const explicitNight = /\b(nửa đêm|đêm khuya|đêm hôm đó|canh ba|canh tư|đêm tối|trăng khuya|dưới ánh trăng|ánh trăng mờ|ánh trăng thanh|bóng đêm|đêm mưa|giữa đêm|bữa cơm tối|đêm hội)\b/i.test(openingText);
+
+  let isNight = sceneId === 'region7'
     || ep.id === 'D10H19'
-    || ep.id === 'D23H14'
     || Boolean(ep.isNight)
     || /đêm|khuya|trăng|huyết nguyệt|mật khố|lén|nửa đêm/i.test(text);
-  const isDusk = !isNight && (
+  if (explicitDay && !explicitNight) isNight = false;
+  else if (explicitNight && !explicitDay) isNight = true;
+
+  const isDusk = !isNight && !explicitDay && (
     ep.id === 'D20H19'
     || sceneId === 'region6'
     || /hoàng hôn|chiều tà|chập tối|ráng chiều|khói lửa/i.test(text)

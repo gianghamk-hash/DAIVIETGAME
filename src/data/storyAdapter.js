@@ -19,18 +19,50 @@ function normalizeLineEntry(entry) {
   return ['Người kể', String(entry || '')];
 }
 
+function tokenizeForDedup(text) {
+  return new Set(
+    String(text || '')
+      .replace(/\([^)]*\)/g, ' ')
+      .toLowerCase()
+      .replace(/[^a-zà-ỹ0-9\s]/gi, ' ')
+      .split(/\s+/)
+      .filter((w) => w.length >= 2)
+  );
+}
+
+function isNearDuplicateLine(candidatePair, existingPairs) {
+  const [candSpk, candTxt] = candidatePair;
+  const candTokens = tokenizeForDedup(candTxt);
+  if (candTokens.size < 5) return false;
+  const isNarrator = candSpk === 'Người kể';
+  const threshold = isNarrator ? 0.56 : 0.45;
+  for (const [exSpk, exTxt] of existingPairs) {
+    if (exSpk !== candSpk) continue;
+    const exTokens = tokenizeForDedup(exTxt);
+    if (exTokens.size < 5) continue;
+    let overlap = 0;
+    for (const w of candTokens) {
+      if (exTokens.has(w)) overlap++;
+    }
+    const ratio = overlap / Math.min(candTokens.size, exTokens.size);
+    if (ratio >= threshold) return true;
+  }
+  return false;
+}
+
 function mergeUniqueLines(baseLines, extraLines) {
   const out = [];
   const seen = new Set();
-  const push = (entry) => {
+  const push = (entry, checkSemanticDup = false) => {
     const pair = normalizeLineEntry(entry);
     const key = pair[1].trim().toLowerCase().replace(/\s+/g, ' ');
     if (!key || seen.has(key)) return;
+    if (checkSemanticDup && isNearDuplicateLine(pair, out)) return;
     seen.add(key);
     out.push(pair);
   };
-  (baseLines || []).forEach(push);
-  (extraLines || []).forEach(push);
+  (baseLines || []).forEach((e) => push(e, false));
+  (extraLines || []).forEach((e) => push(e, true));
   return out;
 }
 
