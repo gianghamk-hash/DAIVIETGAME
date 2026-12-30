@@ -6,7 +6,7 @@
 import { SceneDirector, SCENES } from './SceneDirector.js';
 import { ALL_CHIBI_KEYS, heroCostumeForChapter, regionForChapter } from './EpisodeMapDirector.js';
 import { REGION_UNLOCK_CHAPTER } from '../data/sideActivities.js';
-import { isWalkablePoint, nearestWalkablePoint, findPath, getScenePortals } from './MapNavigation.js';
+import { isWalkablePoint, nearestWalkablePoint, findPath, getScenePortals, findNextPortalToward } from './MapNavigation.js';
 import { AMBIENT_NPCS_BY_SCENE, getAmbientBarks } from '../data/AmbientNpcData.js';
 import { getSceneCampfire } from './directors/CompanionSoulDirector.js';
 import { renderAtmosphereGround, renderAtmosphereSky } from './MapAtmosphere.js';
@@ -27,7 +27,7 @@ export const SCENE_FACILITIES = {
     { id: 'fac_portal', name: 'Cổng Ra Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 265, y: 865 },
   ],
   bamboo: [
-    { id: 'fac_portal', name: 'Cổng Ra Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 1750, y: 380 },
+    { id: 'fac_portal', name: 'Cổng Ra Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 1555, y: 165 },
   ],
   east_pass: [
     { id: 'fac_portal', name: 'Cổng Ra Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 1705, y: 695 },
@@ -36,14 +36,14 @@ export const SCENE_FACILITIES = {
   region2: [
     { id: 'npc_sect', sprite: 'son_quan', name: 'Sơn Quân · Ngũ Viện', badge: 'TÂM PHÁP', cta: 'Gặp Chưởng Môn · Ngũ Đại Tâm Pháp', action: 'view:sect_master', color: '#34d399', x: 255, y: 515 },
     { id: 'npc_arena', sprite: 'dao_tinh', name: 'Đạo Tĩnh · Lôi Đài Luận Võ', badge: 'LÔI ĐÀI', cta: 'Lên Lôi Đài Luận Võ & Leo Hạng', action: 'view:arena', color: '#f59e0b', x: 545, y: 685 },
-    { id: 'npc_codex', sprite: 'vu_binh', name: 'Vũ Bình · Sổ Án', badge: 'SỔ ÁN', cta: 'Gặp Sứ Giả Vũ Bình · Sổ Án & Đồ Giám', action: 'view:codex', color: '#38bdf8', x: 275, y: 835 },
+    { id: 'npc_codex', sprite: 'vu_binh', name: 'Vũ Bình · Sổ Án', badge: 'SỔ ÁN', cta: 'Gặp Sứ Giả Vũ Bình · Sổ Án & Đồ Giám', action: 'view:codex', color: '#38bdf8', x: 315, y: 845 },
     { id: 'fac_portal', name: 'Cổng Ra Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 455, y: 1120 },
   ],
   region2_hall: [
-    { id: 'fac_portal', name: 'Cổng Ra Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 580, y: 1110 },
+    { id: 'fac_portal', name: 'Cổng Ra Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 565, y: 765 },
   ],
   region2_mountain: [
-    { id: 'fac_portal', name: 'Cổng Ra Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 580, y: 1110 },
+    { id: 'fac_portal', name: 'Cổng Ra Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 135, y: 1065 },
   ],
   // VÙNG 3: Kinh Thành Thăng Long (Độc quyền: Chú Tễu Vòng Quay · Tiêu Sư Áp Tiêu)
   region3: [
@@ -52,25 +52,25 @@ export const SCENE_FACILITIES = {
     { id: 'fac_portal', name: 'Bến Thuyền Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 425, y: 920 },
   ],
   region3_vault: [
-    { id: 'fac_portal', name: 'Cổng Ra Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 425, y: 1085 },
+    { id: 'fac_portal', name: 'Cổng Ra Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 165, y: 1035 },
   ],
   region3_dock: [
-    { id: 'fac_portal', name: 'Bến Thuyền Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 580, y: 1110 },
+    { id: 'fac_portal', name: 'Bến Thuyền Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 155, y: 985 },
   ],
   region3_prison: [
-    { id: 'fac_portal', name: 'Cổng Ra Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 435, y: 1055 },
+    { id: 'fac_portal', name: 'Cổng Ra Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 205, y: 935 },
   ],
   // VÙNG 4: Sông Hồng & Đèo (Độc quyền: Lão Ngư Câu Cá · Vân Khách Mê Cung)
   region4: [
     { id: 'npc_fishing', sprite: 'bau_rach', name: 'Lão Ngư · Câu Cá', badge: 'CÂU CÁ', cta: 'Gặp Lão Ngư · Câu Cá Sông Hồng', action: 'view:fishing', color: '#38bdf8', x: 475, y: 525 },
     { id: 'npc_maze', sprite: 'van_khach', name: 'Vân Khách · Mê Cung', badge: 'MÊ CUNG', cta: 'Gặp Vân Khách · Mê Cung Mật Khố', action: 'view:maze', color: '#c084fc', x: 255, y: 475 },
-    { id: 'fac_portal', name: 'Bến Đá Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 545, y: 875 },
+    { id: 'fac_portal', name: 'Bến Đá Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 355, y: 705 },
   ],
   region4_haivan: [
-    { id: 'fac_portal', name: 'Cổng Ra Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 580, y: 1110 },
+    { id: 'fac_portal', name: 'Cổng Ra Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 235, y: 645 },
   ],
   region4_bacgiang: [
-    { id: 'fac_portal', name: 'Bến Thuyền Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 580, y: 1110 },
+    { id: 'fac_portal', name: 'Bến Thuyền Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 378, y: 1245 },
   ],
   // VÙNG 5: Biên Ải Chi Lăng (Độc quyền: Tướng Quân Boss Tuần)
   region5: [
@@ -78,18 +78,18 @@ export const SCENE_FACILITIES = {
     { id: 'fac_portal', name: 'Cổng Ra Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 525, y: 1055 },
   ],
   region5_refuge: [
-    { id: 'fac_portal', name: 'Cổng Ra Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 580, y: 1110 },
+    { id: 'fac_portal', name: 'Cổng Ra Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 378, y: 1235 },
   ],
   region5_supply: [
-    { id: 'fac_portal', name: 'Cổng Ra Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 580, y: 1110 },
+    { id: 'fac_portal', name: 'Cổng Ra Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 365, y: 1255 },
   ],
   // VÙNG 6: Hẻm Núi Đỏ (Độc quyền: Bạch Sơn Tháp 100 Tầng)
   region6: [
     { id: 'npc_tower', sprite: 'bach_son', name: 'Bạch Sơn · Tháp 100 Tầng', badge: 'THÁP 100', cta: 'Leo Tháp Thí Luyện 100 Tầng', action: 'view:tower', color: '#c084fc', x: 501, y: 581 },
-    { id: 'fac_portal', name: 'Cổng Ra Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 245, y: 1110 },
+    { id: 'fac_portal', name: 'Cổng Ra Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 485, y: 975 },
   ],
   region6_command: [
-    { id: 'fac_portal', name: 'Cổng Ra Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 580, y: 1110 },
+    { id: 'fac_portal', name: 'Cổng Ra Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 465, y: 985 },
   ],
   // VÙNG 7: Đỉnh Tây Bắc (Độc quyền: Nguyệt Linh Ngũ Hành Các)
   region7: [
@@ -97,7 +97,7 @@ export const SCENE_FACILITIES = {
     { id: 'fac_portal', name: 'Cổng Ra Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 495, y: 845 },
   ],
   region7_dawn: [
-    { id: 'fac_portal', name: 'Cổng Ra Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 580, y: 1110 },
+    { id: 'fac_portal', name: 'Cổng Ra Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 235, y: 1115 },
   ],
   world: [
     { id: 'gate_r1', name: 'Quán Rồng Lửa · Lò Rèn · Lửa Trại · Bầu Cua · Truy Nã', badge: 'VÙNG 1 · CH.1', cta: 'Vào Vùng 1 (Lò Rèn · Bầu Cua · Lửa Trại · Truy Nã)', action: 'enter:inn', regionId: 'inn', color: '#f59e0b', x: 238, y: 1632 },
@@ -294,7 +294,7 @@ export class OverworldEngine {
     return this.maps[key];
   }
 
-  isBlocked(x, y, footRadius = 14) {
+  isBlocked(x, y, footRadius = 12) {
     const sc = this.getActiveScene();
     const b = sc.bounds;
     if (x < b.minX || x > b.maxX || y < b.minY || y > b.maxY) return true;
@@ -457,18 +457,13 @@ export class OverworldEngine {
     }
 
     if (epSceneId && curSceneId && curSceneId !== epSceneId) {
-      // 1. Check if there is a direct portal on current map leading to epSceneId (or to its parent hub)
-      const portals = this.getActivePortals();
-      const curParent = SUB_TO_PARENT[curSceneId] || null;
-      const targetParent = SUB_TO_PARENT[epSceneId] || epSceneId;
-      const directPortal = portals.find((p) => p.toScene === epSceneId)
-        || (curParent && portals.find((p) => p.toScene === curParent))
-        || (targetParent !== curSceneId && portals.find((p) => p.toScene === targetParent));
-      if (directPortal) {
-        this.walkToPortal(directPortal);
+      // 1. Multi-hop BFS route across all connected local sub-maps & main regions
+      const nextPortal = findNextPortalToward(curSceneId, epSceneId, (r) => this.isRegionUnlocked(r));
+      if (nextPortal) {
+        this.walkToPortal(nextPortal);
         return;
       }
-      // 2. Otherwise walk to the region's World Map exit portal (fac_portal)
+      // 2. Fallback: walk to the current scene's World Map exit portal (fac_portal)
       const worldGate = this.getActiveFacilities().find((f) => f.action === 'portal');
       if (worldGate) {
         this.walkToFacility(worldGate);
@@ -904,16 +899,49 @@ export class OverworldEngine {
   teleportToScene(sceneId, opts = {}) {
     const sc = SCENES[sceneId];
     if (!sc) return false;
+    const DEFAULT_LIGHTING = {
+      region7: 'night',
+      region3_prison: 'night',
+      region6: 'dusk',
+      region6_command: 'dusk',
+      region3_vault: 'dusk',
+      region7_dawn: 'day',
+    };
+    const LANDMARK_SUBS = {
+      inn: 'Bếp lửa sân quán · Cầu gỗ & suối nhỏ Tây Bắc',
+      arena: 'Đài bát giác ba bậc thang · Cờ trống hội võ Tây Bắc',
+      forge: 'Lò rèn Thợ Bảy · Than hồng, bễ thổi & đe thép',
+      bamboo: 'Rừng trúc sau miếu · Lối mòn sương xanh gió núi',
+      east_pass: 'Lối núi phía Đông · Đường đèo sang Ngũ Đại Võ Viện',
+      region2: 'Sân Ngũ Đại Võ Viện · Đại điện, cầu đá & lôi đài',
+      region2_hall: 'Điện Nghị Sự Ngũ Viện · Sân đá & hồ sen hai bên',
+      region2_mountain: 'Đường Núi Tây Bắc · Dốc đá quanh co & bến đò xuôi sông',
+      region3: 'Kinh Thành Thăng Long · Phố chợ, giếng cổ & bến thuyền',
+      region3_vault: 'Mật Các Kho Đông · Giá sách mật tịch & bậc thềm đá',
+      region3_dock: 'Bến Sông Chương Dương · Cổng Tam Quan, cây đa & cầu tàu',
+      region3_prison: 'Đại Lao Kinh Thành · Hành lang ngục tối & đuốc canh',
+      region4: 'Ải Sông Hồng · Đường đá ven sông & bến thủy trại',
+      region4_haivan: 'Đỉnh Hải Vân · Đài Cổ Trận giữa mây mù & lư đồng cổ',
+      region4_bacgiang: 'Bến Đò Bắc Giang · Ngã tư cửa thành & bến thuyền đông',
+      region5: 'Biên Ải Chi Lăng · Doanh trại Thiết Giáp & lửa canh ải',
+      region5_refuge: 'Trại Tị Nạn Hậu Tuyến · Ba bếp lửa & lều dân sơ tán',
+      region5_supply: 'Rừng Đá Lạng Sơn · Tuyến tiếp tế hẻm núi quanh co',
+      region6: 'Hẻm Núi Đỏ · Trận địa Chi Lăng khói lửa hoàng hôn',
+      region6_command: 'Đại Doanh Chi Lăng · Lều chỉ huy sa bàn & bát đài lửa',
+      region7: 'Đàn Huyết Nguyệt · Đỉnh núi đêm trăng đỏ & huyết vụ',
+      region7_dawn: 'Đài Bình Minh Tây Bắc · Bốn vạc đồng & sân đá đón rạng đông',
+    };
     this.director.scene = sc;
     this.director.actors = [];
     this.director.props = [];
     this.director.triggerZone = null;
+    this.director.lighting = opts.lighting || DEFAULT_LIGHTING[sc.id] || 'day';
     this.director.sceneFade = opts.fromPortal ? 0.65 : 0.85;
     this.director.sceneBanner = {
       text: sc.label,
-      sub: opts.bannerSub || 'Tự do khám phá · Di chuyển qua cầu & cổng nối vùng',
+      sub: opts.bannerSub || LANDMARK_SUBS[sc.id] || 'Tự do khám phá · Di chuyển qua cầu & cổng nối vùng',
       t: 0,
-      dur: 1.9,
+      dur: 2.1,
     };
     const b = sc.bounds;
     const rawX = Number.isFinite(opts.spawnX) ? opts.spawnX : (b.minX + b.maxX) * 0.5;
@@ -937,7 +965,12 @@ export class OverworldEngine {
     const prevId = fromSceneId || this.getActiveScene()?.id || 'inn';
     const mapToGate = {
       filmset: 'inn', arena: 'inn', inn: 'inn', forge: 'inn', bamboo: 'inn', east_pass: 'inn', free_roam: 'inn',
-      region2: 'region2', region3: 'region3', region4: 'region4', region5: 'region5', region6: 'region6', region7: 'region7',
+      region2: 'region2', region2_hall: 'region2', region2_mountain: 'region2',
+      region3: 'region3', region3_vault: 'region3', region3_dock: 'region3', region3_prison: 'region3',
+      region4: 'region4', region4_haivan: 'region4', region4_bacgiang: 'region4',
+      region5: 'region5', region5_refuge: 'region5', region5_supply: 'region5',
+      region6: 'region6', region6_command: 'region6',
+      region7: 'region7', region7_dawn: 'region7',
     };
     const gateRegion = mapToGate[prevId] || 'inn';
     const gate = (SCENE_FACILITIES.world || []).find((f) => f.regionId === gateRegion) || SCENE_FACILITIES.world[0];
@@ -2262,7 +2295,7 @@ export class OverworldEngine {
     }
 
     this.renderSceneAmbient(ctx, sc, now);
-    renderAtmosphereGround(ctx, sc, now, this.sparks);
+    renderAtmosphereGround(ctx, sc, now, this.sparks, this.director.lighting);
 
     const ep = this.cb.getEpisode?.();
     const hasUnfiredTrigger = Boolean(this.director.triggerZone && !this.director.triggerZone.fired);
@@ -2389,7 +2422,7 @@ export class OverworldEngine {
     this._renderFootParticles(ctx);
     renderList.sort((a, b) => a.y - b.y);
     for (const r of renderList) r.draw();
-    renderAtmosphereSky(ctx, sc, now);
+    renderAtmosphereSky(ctx, sc, now, this.director.lighting);
 
     this.director.renderWorldVfx(ctx);
     this.director.renderLighting(ctx, sc.worldW, sc.worldH);

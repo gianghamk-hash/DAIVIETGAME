@@ -878,6 +878,7 @@ export function buildAutoEpisodeStage(ep, scenesMap, prevStageCtx = _lastDirecte
   const openingText = `${ep.title || ''} ${ep.location || ''} ${(ep.lines || []).slice(0, 2).map((r) => (Array.isArray(r) ? r[1] : (r?.text || ''))).join(' ')}`;
   const explicitDay = /\b(sáng sớm|bình minh|nắng sớm|giữa trưa|buổi trưa|buổi sáng|trời hửng sáng|nắng rực rỡ|sáng hôm sau)\b/i.test(openingText);
   const explicitNight = /\b(nửa đêm|đêm khuya|đêm hôm đó|canh ba|canh tư|đêm tối|trăng khuya|dưới ánh trăng|ánh trăng mờ|ánh trăng thanh|bóng đêm|đêm mưa|giữa đêm|bữa cơm tối|đêm hội)\b/i.test(openingText);
+  const explicitStorm = /\b(mưa bão|giông bão|mưa giông|bão tố|sấm sét|mưa xối xả|mưa như trút|trời nổi gió bão|bão tuyết)\b/i.test(openingText);
 
   let isNight = sceneId === 'region7'
     || ep.id === 'D10H19'
@@ -886,7 +887,8 @@ export function buildAutoEpisodeStage(ep, scenesMap, prevStageCtx = _lastDirecte
   if (explicitDay && !explicitNight) isNight = false;
   else if (explicitNight && !explicitDay) isNight = true;
 
-  const isDusk = !isNight && !explicitDay && (
+  const isStorm = !explicitDay && !isNight && explicitStorm;
+  const isDusk = !isNight && !isStorm && !explicitDay && (
     ep.id === 'D20H19'
     || sceneId === 'region6'
     || /hoàng hôn|chiều tà|chập tối|ráng chiều|khói lửa/i.test(text)
@@ -894,7 +896,7 @@ export function buildAutoEpisodeStage(ep, scenesMap, prevStageCtx = _lastDirecte
 
   const stage = {
     sceneId,
-    lighting: isNight ? 'night' : isDusk ? 'dusk' : 'day',
+    lighting: isNight ? 'night' : isStorm ? 'storm' : isDusk ? 'dusk' : 'day',
     trackerHint: sigCutscene
       ? `CAO TRÀO CH.${ep.chapter}: Tiến vào ${ep.title}`
       : isBoss

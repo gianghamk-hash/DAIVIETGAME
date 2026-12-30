@@ -1,6 +1,7 @@
 import { buildAutoEpisodeStage, findClearSpot, SIGNATURE_BOSS_CUTSCENES } from './EpisodeMapDirector.js';
 import { isWalkablePoint, nearestWalkablePoint } from './MapNavigation.js';
 import { runAssistantCutscene } from './directors/AmbushBattleDirector.js';
+import { getSceneAtmosphere } from './MapAtmosphere.js';
 /**
  * DAIVIETGAME v0.5.0 — SceneDirector
  * Compact per-episode scenes (6 portrait-friendly stages: Film Set, Sân Hội, Quán Rồng Lửa,
@@ -109,7 +110,7 @@ export const SCENES = {
     label: 'Điện Nghị Sự & Tàng Kinh Các Ngũ Viện',
     worldW: 756,
     worldH: 1344,
-    bounds: { minX: 110, maxX: 645, minY: 345, maxY: 1180 },
+    bounds: { minX: 70, maxX: 695, minY: 460, maxY: 1310 },
     camBounds: { minX: 0, maxX: 756, minY: 0, maxY: 1344 },
     obstacles: [],
     fx: 'lantern_petals',
@@ -120,7 +121,7 @@ export const SCENES = {
     label: 'Đường Núi Tây Bắc & Bến Đò Xuống Kinh',
     worldW: 756,
     worldH: 1344,
-    bounds: { minX: 115, maxX: 640, minY: 295, maxY: 1200 },
+    bounds: { minX: 35, maxX: 665, minY: 155, maxY: 1200 },
     camBounds: { minX: 0, maxX: 756, minY: 0, maxY: 1344 },
     obstacles: [],
     fx: 'bamboo_leaves',
@@ -147,7 +148,7 @@ export const SCENES = {
     label: 'Mật Các Kho Đông & Phủ Kiểm Sát Thăng Long',
     worldW: 756,
     worldH: 1344,
-    bounds: { minX: 110, maxX: 645, minY: 345, maxY: 1180 },
+    bounds: { minX: 70, maxX: 645, minY: 530, maxY: 1220 },
     camBounds: { minX: 0, maxX: 756, minY: 0, maxY: 1344 },
     obstacles: [],
     fx: 'lantern_petals',
@@ -158,7 +159,7 @@ export const SCENES = {
     label: 'Bến Sông Chương Dương & Phố Cổ',
     worldW: 756,
     worldH: 1344,
-    bounds: { minX: 105, maxX: 650, minY: 325, maxY: 1185 },
+    bounds: { minX: 40, maxX: 655, minY: 130, maxY: 1105 },
     camBounds: { minX: 0, maxX: 756, minY: 0, maxY: 1344 },
     obstacles: [],
     fx: 'river_mist',
@@ -169,7 +170,7 @@ export const SCENES = {
     label: 'Phòng Giam · Đại Lao Kinh Thành',
     worldW: 756,
     worldH: 1344,
-    bounds: { minX: 110, maxX: 590, minY: 485, maxY: 1110 },
+    bounds: { minX: 75, maxX: 620, minY: 455, maxY: 1140 },
     camBounds: { minX: 0, maxX: 756, minY: 0, maxY: 1344 },
     obstacles: [],
     fx: 'campfire_embers',
@@ -195,7 +196,7 @@ export const SCENES = {
     label: 'Đỉnh Hải Vân & Đền Cổ Trận',
     worldW: 756,
     worldH: 1344,
-    bounds: { minX: 110, maxX: 645, minY: 325, maxY: 1185 },
+    bounds: { minX: 115, maxX: 625, minY: 265, maxY: 1315 },
     camBounds: { minX: 0, maxX: 756, minY: 0, maxY: 1344 },
     obstacles: [],
     fx: 'river_mist',
@@ -206,7 +207,7 @@ export const SCENES = {
     label: 'Bến Đò Bắc Giang & Cổ Thành Ngoại Vi',
     worldW: 756,
     worldH: 1344,
-    bounds: { minX: 110, maxX: 640, minY: 295, maxY: 1190 },
+    bounds: { minX: 70, maxX: 675, minY: 85, maxY: 1315 },
     camBounds: { minX: 0, maxX: 756, minY: 0, maxY: 1344 },
     obstacles: [],
     fx: 'lantern_petals',
@@ -233,7 +234,7 @@ export const SCENES = {
     label: 'Cửa Ải Hậu Tuyến & Trại Tị Nạn',
     worldW: 756,
     worldH: 1344,
-    bounds: { minX: 110, maxX: 645, minY: 315, maxY: 1185 },
+    bounds: { minX: 120, maxX: 635, minY: 140, maxY: 1315 },
     camBounds: { minX: 0, maxX: 756, minY: 0, maxY: 1344 },
     obstacles: [],
     fx: 'campfire_embers',
@@ -244,7 +245,7 @@ export const SCENES = {
     label: 'Rừng Đá Lạng Sơn & Tuyến Tiếp Tế',
     worldW: 756,
     worldH: 1344,
-    bounds: { minX: 115, maxX: 640, minY: 285, maxY: 1190 },
+    bounds: { minX: 175, maxX: 575, minY: 60, maxY: 1315 },
     camBounds: { minX: 0, maxX: 756, minY: 0, maxY: 1344 },
     obstacles: [],
     fx: 'bamboo_leaves',
@@ -271,7 +272,7 @@ export const SCENES = {
     label: 'Đại Doanh Thiết Giáp & Lều Chỉ Huy Chi Lăng',
     worldW: 756,
     worldH: 1344,
-    bounds: { minX: 110, maxX: 645, minY: 325, maxY: 1185 },
+    bounds: { minX: 95, maxX: 660, minY: 380, maxY: 1315 },
     camBounds: { minX: 0, maxX: 756, minY: 0, maxY: 1344 },
     obstacles: [],
     fx: 'campfire_embers',
@@ -297,7 +298,7 @@ export const SCENES = {
     label: 'Bình Minh Non Sông · Đài Luận Võ Tây Bắc',
     worldW: 756,
     worldH: 1344,
-    bounds: { minX: 110, maxX: 645, minY: 315, maxY: 1185 },
+    bounds: { minX: 105, maxX: 650, minY: 300, maxY: 1315 },
     camBounds: { minX: 0, maxX: 756, minY: 0, maxY: 1344 },
     obstacles: [],
     fx: 'lantern_petals',
@@ -951,10 +952,24 @@ export class SceneDirector {
     }
 
     if (sceneChanged || opts.forceBanner) {
+      const timeTag = this.lighting === 'night'
+        ? 'Đêm khuya'
+        : this.lighting === 'dusk'
+          ? 'Hoàng hôn'
+          : this.lighting === 'storm'
+            ? 'Mưa bão'
+            : nextScene.id === 'region7_dawn'
+              ? 'Bình minh'
+              : 'Ban ngày';
+      const baseSub = ep.isBounty
+        ? `Lệnh Truy Nã · ${ep.title.replace(/^Truy Nã:\s*/i, '')}`
+        : ep.isVillagerQuest
+          ? `Ủy Thác Dân Làng · ${ep.title.replace(/^Ủy Thác:\s*/i, '')}`
+          : `Chương ${ep.chapter || 1} · Hồi ${ep.episode} — ${ep.title}`;
       this.sceneFade = 0.88;
       this.sceneBanner = {
         text: nextScene.label,
-        sub: ep.isBounty ? `Lệnh Truy Nã · ${ep.title.replace(/^Truy Nã:\s*/i, '')}` : ep.isVillagerQuest ? `Ủy Thác Dân Làng · ${ep.title.replace(/^Ủy Thác:\s*/i, '')}` : `Chương ${ep.chapter || 1} · Hồi ${ep.episode} — ${ep.title}`,
+        sub: `${baseSub} · ${timeTag}`,
         t: 0,
         dur: 2.35,
       };
@@ -2129,29 +2144,49 @@ export class SceneDirector {
   }
 
   renderLighting(ctx, worldW, worldH) {
+    const fires = getSceneAtmosphere(this.scene?.id)?.fires || [];
+    const cb = this.scene?.camBounds || { minX: 0, maxX: worldW, minY: 0, maxY: worldH };
+    const drawFireLights = (coreAlpha, radiusMul) => {
+      for (let i = 0; i < fires.length; i++) {
+        const f = fires[i];
+        if (f.x < cb.minX - 180 || f.x > cb.maxX + 180 || f.y < cb.minY - 180 || f.y > cb.maxY + 180) continue;
+        const r = Math.max(115, (f.scale || 1) * radiusMul);
+        const g = ctx.createRadialGradient(f.x, f.y - 6, 12, f.x, f.y - 6, r);
+        g.addColorStop(0, `rgba(255, 194, 102, ${coreAlpha})`);
+        g.addColorStop(0.52, `rgba(245, 130, 48, ${(coreAlpha * 0.42).toFixed(3)})`);
+        g.addColorStop(1, 'rgba(255, 190, 95, 0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(f.x, f.y - 6, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    };
+
     if (this.lighting === 'night') {
       ctx.save();
       ctx.fillStyle = 'rgba(10, 18, 42, 0.42)';
       ctx.fillRect(0, 0, worldW, worldH);
-      if (this.scene.mapKey === 'ch1' && this.scene.bounds.minX <= 370 && this.scene.bounds.maxX >= 370) {
-        const g = ctx.createRadialGradient(370, 534, 15, 370, 534, 210);
-        g.addColorStop(0, 'rgba(255, 190, 95, 0.24)');
-        g.addColorStop(1, 'rgba(255, 190, 95, 0)');
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.arc(370, 534, 210, 0, Math.PI * 2);
-        ctx.fill();
-      }
+      drawFireLights(0.28, 205);
       ctx.restore();
     } else if (this.lighting === 'storm') {
       ctx.save();
-      ctx.fillStyle = 'rgba(12, 18, 40, 0.24)';
+      ctx.fillStyle = 'rgba(12, 20, 44, 0.27)';
       ctx.fillRect(0, 0, worldW, worldH);
+      drawFireLights(0.20, 170);
       ctx.restore();
     } else if (this.lighting === 'dusk') {
       ctx.save();
-      ctx.fillStyle = 'rgba(54, 26, 18, 0.22)';
+      ctx.fillStyle = 'rgba(56, 26, 16, 0.22)';
       ctx.fillRect(0, 0, worldW, worldH);
+      drawFireLights(0.22, 180);
+      ctx.restore();
+    } else if (this.scene?.id === 'region7_dawn') {
+      ctx.save();
+      const dawnG = ctx.createLinearGradient(0, 0, 0, worldH * 0.55);
+      dawnG.addColorStop(0, 'rgba(254, 240, 138, 0.14)');
+      dawnG.addColorStop(1, 'rgba(254, 240, 138, 0)');
+      ctx.fillStyle = dawnG;
+      ctx.fillRect(0, 0, worldW, worldH * 0.55);
       ctx.restore();
     }
   }

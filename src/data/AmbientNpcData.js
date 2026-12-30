@@ -36,7 +36,7 @@ export const AMBIENT_NPCS_BY_SCENE = {
       sprite: 'nguoi_danh_xe',
       speed: 52,
       scale: 0.94,
-      waypoints: [{ x: 245, y: 745 }, { x: 410, y: 910 }, { x: 635, y: 915 }, { x: 315, y: 895 }],
+      waypoints: [{ x: 245, y: 745 }, { x: 410, y: 910 }, { x: 385, y: 880 }, { x: 315, y: 845 }],
       barks: [
         'Đường núi dốc thật, phải kiểm tra lại trục bánh xe thôi.',
         'Muối với vải đợt này bán chạy lắm đây.',
@@ -184,7 +184,7 @@ export const AMBIENT_NPCS_BY_SCENE = {
       sprite: 'thiet_giap_linh',
       speed: 58,
       scale: 0.94,
-      waypoints: [{ x: 1675, y: 595 }, { x: 1815, y: 595 }, { x: 1711, y: 452 }, { x: 1715, y: 635 }],
+      waypoints: [{ x: 1675, y: 595 }, { x: 1815, y: 595 }, { x: 1695, y: 452 }, { x: 1715, y: 635 }],
       barks: [
         'Đường đèo phía đông dẫn thẳng sang đất Ngũ Đại Võ Viện.',
         'Tuần tra cẩn thận, không để sơn tặc quấy nhiễu người đi đường!',
@@ -220,7 +220,7 @@ export const AMBIENT_NPCS_BY_SCENE = {
       sprite: 'nguoi_danh_xe',
       speed: 52,
       scale: 0.94,
-      waypoints: [{ x: 255, y: 895 }, { x: 755, y: 915 }, { x: 1295, y: 895 }, { x: 645, y: 915 }],
+      waypoints: [{ x: 835, y: 905 }, { x: 1095, y: 915 }, { x: 1325, y: 910 }, { x: 965, y: 910 }],
       barks: ['Xe hàng chạy bon bon trên đường cái!', 'Tránh đường cho xe muối qua nhé bà con!'],
       dialogues: [
         [

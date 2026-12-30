@@ -40,7 +40,7 @@ import {
   resolveHeroAppearance,
   ALL_CHIBI_KEYS,
 } from '../src/engine/EpisodeMapDirector.js';
-import { MAP_NAV_DATA, isWalkablePoint, findPath } from '../src/engine/MapNavigation.js';
+import { MAP_NAV_DATA, isWalkablePoint, findPath, findSceneRoute, findNextPortalToward } from '../src/engine/MapNavigation.js';
 import { SCENE_ATMOSPHERE, renderAtmosphereGround, renderAtmosphereSky } from '../src/engine/MapAtmosphere.js';
 import { CHAPTER_CUTSCENES } from '../src/data/ChapterCutscenesData.js';
 import { SCENE_FACILITIES } from '../src/engine/OverworldEngine.js';
@@ -1296,6 +1296,133 @@ const SUB_TO_PARENT = {
     stats.badCutsceneCaptions = badCutsceneCaptions;
     stats.storyPolishLeaks = storyPolishLeaks;
     stats.chapterCutscenesCount = (CHAPTER_CUTSCENES || []).length;
+
+    // v2.54.0 Regression Gate: Sub-Map Topology, Portal Symmetry/Safety, A* Reachability & Day/Night Atmosphere
+    let portalOverlapsV254 = 0;
+    let spawnInReturnPortalV254 = 0;
+    let asymmetricPortalsV254 = 0;
+    let unreachableNavPairsV254 = 0;
+    const PLAYABLE_LOCAL_SCENES = Object.keys(MAP_NAV_DATA).filter(
+      (id) => !['world', 'dynamic', 'free_roam', 'filmset'].includes(id)
+    );
+    for (const sid of PLAYABLE_LOCAL_SCENES) {
+      const sc = SCENES[sid];
+      const nav = MAP_NAV_DATA[sid];
+      const portals = nav.portals || [];
+      const facs = SCENE_FACILITIES[sid] || [];
+
+      for (let i = 0; i < portals.length; i++) {
+        for (let j = i + 1; j < portals.length; j++) {
+          if (Math.hypot(portals[i].x - portals[j].x, portals[i].y - portals[j].y) < 90) {
+            portalOverlapsV254++;
+            fail('STUDIO_GOVERNANCE', `Portal-portal overlap in ${sid}: ${portals[i].id} & ${portals[j].id}`);
+          }
+        }
+        for (const f of facs) {
+          if (Math.hypot(portals[i].x - f.x, portals[i].y - f.y) < 90) {
+            portalOverlapsV254++;
+            fail('STUDIO_GOVERNANCE', `Portal-facility overlap in ${sid}: ${portals[i].id} & ${f.id}`);
+          }
+        }
+      }
+
+      for (const pt of portals) {
+        const dstNav = MAP_NAV_DATA[pt.toScene];
+        const dstSc = SCENES[pt.toScene];
+        if (!dstNav || !dstSc) {
+          asymmetricPortalsV254++;
+          fail('STUDIO_GOVERNANCE', `Portal ${sid}:${pt.id} targets missing scene ${pt.toScene}`);
+          continue;
+        }
+        if (isWalkablePoint(sid, pt.x, pt.y, 12, sc.bounds) === false) {
+          fail('STUDIO_GOVERNANCE', `Portal ${sid}:${pt.id} at (${pt.x},${pt.y}) is unwalkable`);
+        }
+        if (isWalkablePoint(pt.toScene, pt.spawnX, pt.spawnY, 12, dstSc.bounds) === false) {
+          fail('STUDIO_GOVERNANCE', `Portal ${sid}:${pt.id} arrival spawn (${pt.spawnX},${pt.spawnY}) in ${pt.toScene} is unwalkable`);
+        }
+        const dstPortals = dstNav.portals || [];
+        if (!dstPortals.some((dp) => dp.toScene === sid)) {
+          asymmetricPortalsV254++;
+          fail('STUDIO_GOVERNANCE', `One-way asymmetric portal ${sid} -> ${pt.toScene} (${pt.id})`);
+        }
+        for (const dp of dstPortals) {
+          const minSafe = (dp.r || 44) + 20;
+          if (Math.hypot(pt.spawnX - dp.x, pt.spawnY - dp.y) < minSafe) {
+            spawnInReturnPortalV254++;
+            fail('STUDIO_GOVERNANCE', `Portal ${sid}:${pt.id} spawns inside ${pt.toScene}:${dp.id} trigger zone`);
+          }
+        }
+      }
+
+      const nodes = [
+        ...portals.map((p) => ({ label: p.id, x: p.x, y: p.y })),
+        ...facs.map((f) => ({ label: f.id, x: f.x, y: f.y })),
+      ];
+      for (let i = 0; i < nodes.length; i++) {
+        for (let j = i + 1; j < nodes.length; j++) {
+          const a = nodes[i], b = nodes[j];
+          const pathPts = findPath(sid, a.x, a.y, b.x, b.y, sc.bounds);
+          let prev = { x: a.x, y: a.y };
+          let segBlocked = false;
+          for (const wp of pathPts) {
+            const dist = Math.hypot(wp.x - prev.x, wp.y - prev.y);
+            const steps = Math.max(2, Math.ceil(dist / 12));
+            for (let s = 1; s < steps; s++) {
+              const px = prev.x + (wp.x - prev.x) * (s / steps);
+              const py = prev.y + (wp.y - prev.y) * (s / steps);
+              if (isWalkablePoint(sid, px, py, 6, sc.bounds) === false) {
+                segBlocked = true;
+                break;
+              }
+            }
+            if (segBlocked) break;
+            prev = wp;
+          }
+          if (segBlocked || Math.hypot(prev.x - b.x, prev.y - b.y) > 45) {
+            unreachableNavPairsV254++;
+            fail('STUDIO_GOVERNANCE', `Unreachable A* pair in ${sid}: ${a.label} -> ${b.label}`);
+          }
+        }
+      }
+    }
+
+    const bfsChecks = [
+      ['forge', 'region7_dawn'],
+      ['region2_hall', 'region3_prison'],
+      ['region2_mountain', 'region3_dock'],
+      ['region5_refuge', 'region4_haivan'],
+    ];
+    let bfsRoutesVerified = 0;
+    for (const [fromId, toId] of bfsChecks) {
+      const route = findSceneRoute(fromId, toId);
+      const firstPt = findNextPortalToward(fromId, toId);
+      if (!route || !route.length || !firstPt) {
+        fail('STUDIO_GOVERNANCE', `BFS inter-map route failed: ${fromId} -> ${toId}`);
+      } else {
+        bfsRoutesVerified++;
+      }
+    }
+
+    // Verify all 4 lighting modes execute cleanly in MapAtmosphere & SceneDirector.renderLighting
+    const mockLightCtx = {
+      ...mockAtmoCtx,
+      fillRect(){},
+    };
+    for (const mode of ['day', 'dusk', 'night', 'storm']) {
+      for (const sc of [SCENES.inn, SCENES.region4_haivan, SCENES.region6_command, SCENES.region7_dawn]) {
+        renderAtmosphereGround(mockLightCtx, sc, 24680, mockSparks, mode);
+        renderAtmosphereSky(mockLightCtx, sc, 24680, mode);
+        dirV253.scene = sc;
+        dirV253.lighting = mode;
+        dirV253.renderLighting(mockLightCtx, sc.worldW, sc.worldH);
+      }
+    }
+
+    stats.portalOverlapsV254 = portalOverlapsV254;
+    stats.spawnInReturnPortalV254 = spawnInReturnPortalV254;
+    stats.asymmetricPortalsV254 = asymmetricPortalsV254;
+    stats.unreachableNavPairsV254 = unreachableNavPairsV254;
+    stats.bfsRoutesVerified = bfsRoutesVerified;
   }
 
   stats.sceneDialogueMismatches = sceneDialogueMismatches;
