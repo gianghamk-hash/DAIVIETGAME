@@ -543,42 +543,56 @@ function buildAuthenticEnemy(e, index, chapter, epNum, isWeeklyBoss, isMazeBattl
     : Math.min(1, 4.2 / Math.max(1, enemyCount));
   const budget = unit.isBoss ? 1.0 : minionBudget;
   // Protect early 2-3 unit starting party (especially Ch.1 finale D01H19: Trần Phong Lv.1 + Kha Vân only),
-  // while keeping Ch.2+ bosses, full squads, Tower & Arena fully challenging!
+  // eliminate impossible Ch.2-15 double-multiplied walls, and keep Ch.5-28 bosses demanding real RPG progression!
   const isCh1Duo = chapter === 1 && homeCount <= 2;
   const isStoryDuel = Boolean(pack?.isDuel);
   const earlyPartyMul = isCh1Duo
     ? (unit.isBoss ? 0.44 : 0.46)
     : (isStoryDuel && homeCount === 1
-      ? 0.58
+      ? (chapter >= 25 ? 1.48 : chapter >= 20 ? 0.96 : chapter >= 10 ? 0.78 : 0.58)
       : (isStoryDuel && homeCount === 2
-        ? 0.74
-        : (homeCount <= 2 ? 0.68 : homeCount === 3 ? 0.86 : (chapter <= 2 && isBossPack && homeCount >= 5 ? 1.42 : 1.0))));
-  // v2.51.0 Story Balance Re-tuning: Ch.1 Lv.1 duo stays fair & winnable; Ch.2-28 story ramps up for real tactical depth!
+        ? (chapter >= 20 ? 0.96 : 0.76)
+        : (homeCount <= 2
+          ? (chapter <= 3 ? 0.52 : 0.64)
+          : homeCount === 3
+            ? (chapter <= 3 ? 0.66 : 0.78)
+            : (chapter <= 2 && isBossPack && homeCount >= 5 ? 1.18 : 1.0))));
+  // v2.55.0 Dual-Curve Balance Calibration (complementing EnemyDifficulty.js without double-stacking walls):
+  // Story-only hits real tactical walls from Ch.2-3+ (making Forge/Sect/Gear/Side activities essential),
+  // Standard wins normal battles & tense bosses, Active/Grind conquers all 28 chapters smoothly.
   const storyRamp = (isCh1Duo || explicitLv > 0 || isWeeklyBoss)
     ? 1.0
-    : (chapter <= 1 ? 1.0 : (1.16 + Math.min(0.32, (chapter - 2) * 0.015)));
+    : (chapter <= 1
+      ? 1.0
+      : chapter <= 3
+        ? 0.80 + (chapter - 2) * 0.04
+        : chapter <= 8
+          ? 0.86 + (chapter - 4) * 0.025
+          : chapter <= 15
+            ? 0.96 + (chapter - 9) * 0.015
+            : Math.min(1.12, 1.05 + (chapter - 15) * 0.006));
   const baseHpScale = unit.isBoss
-    ? (isWeeklyBoss ? 1.62 : (isCh1Duo ? 1.15 : (chapter <= 2 ? 1.56 : 1.62)))
-    : (isCh1Duo ? 0.62 : 0.94);
+    ? (isWeeklyBoss ? 1.50 : (isCh1Duo ? 1.15 : (chapter <= 3 ? 1.16 : chapter <= 12 ? 1.24 : 1.30)))
+    : (isCh1Duo ? 0.62 : (chapter <= 3 ? 0.78 : 0.86));
   const baseAtkScale = unit.isBoss
-    ? (isWeeklyBoss ? 1.02 : (isCh1Duo ? 0.74 : (chapter <= 2 ? 1.00 : 1.04)))
-    : (isCh1Duo ? 0.56 : 0.78);
-  const mazeMul = isMazeBattle ? 1.15 : 1.0;
+    ? (isWeeklyBoss ? 0.98 : (isCh1Duo ? 0.74 : (chapter <= 3 ? 0.80 : chapter <= 12 ? 0.86 : 0.92)))
+    : (isCh1Duo ? 0.56 : (chapter <= 3 ? 0.68 : 0.74));
+  const mazeMul = isMazeBattle ? 1.05 : 1.0;
   const modeScale = explicitLv > 0 ? Math.max(0.95, Math.min(3.2, Number(pack?.enemyScale || 1))) : 1.0;
 
   unit.stats.maxHp = Math.max(110, Math.round(unit.stats.maxHp * baseHpScale * budget * earlyPartyMul * storyRamp * mazeMul * modeScale));
   unit.stats.hp = unit.stats.maxHp;
-  unit.stats.physicalAtk = Math.max(12, Math.round(unit.stats.physicalAtk * baseAtkScale * budget * earlyPartyMul * Math.min(1.30, storyRamp) * mazeMul * modeScale));
-  unit.stats.magicalAtk = Math.max(12, Math.round(unit.stats.magicalAtk * baseAtkScale * budget * earlyPartyMul * Math.min(1.30, storyRamp) * mazeMul * modeScale));
+  unit.stats.physicalAtk = Math.max(12, Math.round(unit.stats.physicalAtk * baseAtkScale * budget * earlyPartyMul * Math.min(1.12, storyRamp) * mazeMul * modeScale));
+  unit.stats.magicalAtk = Math.max(12, Math.round(unit.stats.magicalAtk * baseAtkScale * budget * earlyPartyMul * Math.min(1.12, storyRamp) * mazeMul * modeScale));
   if (isCh1Duo) {
     unit.stats.physicalDef = Math.round((unit.stats.physicalDef || 15) * 0.78);
     unit.stats.magicalDef = Math.round((unit.stats.magicalDef || 15) * 0.78);
   } else if (unit.isBoss || explicitLv > 0) {
-    unit.stats.physicalDef = Math.round((unit.stats.physicalDef || 15) * 1.22);
-    unit.stats.magicalDef = Math.round((unit.stats.magicalDef || 15) * 1.22);
+    unit.stats.physicalDef = Math.round((unit.stats.physicalDef || 15) * 1.08);
+    unit.stats.magicalDef = Math.round((unit.stats.magicalDef || 15) * 1.08);
   } else {
-    unit.stats.physicalDef = Math.round((unit.stats.physicalDef || 15) * 1.10);
-    unit.stats.magicalDef = Math.round((unit.stats.magicalDef || 15) * 1.10);
+    unit.stats.physicalDef = Math.round((unit.stats.physicalDef || 15) * 1.00);
+    unit.stats.magicalDef = Math.round((unit.stats.magicalDef || 15) * 1.00);
   }
 
   // Assign mixed EnemyArchetypes (troop_spear/saber/archer/heavy/shadow) matching game gốc EncounterFactory
@@ -849,6 +863,7 @@ export class BattleEngine {
     const el = this.ui.buffsEl;
     if (!el) return;
     el.replaceChildren();
+    el.hidden = true;
 
     const active = Array.isArray(synergies?.active) ? synergies.active : [];
     const starred = homeUnits.filter((u) => (u.stars || 1) > 1);
@@ -870,8 +885,14 @@ export class BattleEngine {
     if (starred.length) {
       const chip = document.createElement('span');
       chip.className = 'buff-chip star';
-      chip.textContent = `Đột Phá Sao: ${starred.map((u) => `${shortUnitName(u)} ${u.stars}Tầng `).join(', ')}`;
+      chip.textContent = `Đột Phá Sao: ${starred.map((u) => `${shortUnitName(u)} ${u.stars} Sao`).join(', ')}`;
       el.appendChild(chip);
+    }
+
+    if (this.ui.buffsBtn) {
+      const count = active.length + (starred.length ? 1 : 0);
+      this.ui.buffsBtn.textContent = count > 0 ? `Buff (${count})` : 'Buff';
+      this.ui.buffsBtn.classList.remove('open');
     }
   }
 
@@ -1172,7 +1193,7 @@ export class BattleEngine {
       }
     }
 
-    // 3. Tactical Tips
+    // 3. Tactical Tips + Defeat Quick-Upgrade Shortcuts
     if (this.ui.resultTips) {
       this.ui.resultTips.replaceChildren();
       const tips = this._buildTacticalTips(won, reason, rows, mvp);
@@ -1180,6 +1201,25 @@ export class BattleEngine {
         const li = document.createElement('li');
         li.textContent = tip;
         this.ui.resultTips.appendChild(li);
+      }
+      if (!won && typeof this.ui.onDefeatShortcut === 'function') {
+        const coach = document.createElement('div');
+        coach.className = 'defeat-coach-bar';
+        const actions = [
+          ['bag', 'Lò Rèn & Cường Hóa'],
+          ['skills', 'Tâm Pháp & Tiềm Năng'],
+          ['camp', 'Lửa Trại & Trận Pháp'],
+          ['roster', 'Đội Hình & Đột Phá'],
+        ];
+        for (const [tabKey, label] of actions) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'defeat-coach-btn';
+          btn.textContent = label;
+          btn.addEventListener('click', () => this.ui.onDefeatShortcut(tabKey));
+          coach.appendChild(btn);
+        }
+        this.ui.resultTips.appendChild(coach);
       }
     }
   }
@@ -1325,10 +1365,10 @@ export class BattleEngine {
         }
         if (this.ui.bondSub) {
           this.ui.bondSub.textContent = !bothAlive
-            ? 'Đồng đội Hợp Kích đã gục'
+            ? 'Đã gục'
             : ready
-              ? 'KÍCH HOẠT HỢP KÍCH!'
-              : `Hợp Lực: ${curC}/${maxC}`;
+              ? 'KÍCH HOẠT!'
+              : `${curC}/${maxC}`;
         }
         if (this.ui.bondFill) this.ui.bondFill.style.width = `${pct.toFixed(1)}%`;
       }

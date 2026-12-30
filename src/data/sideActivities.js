@@ -276,18 +276,43 @@ export function spinGacha(save, count = 1) {
   return spinHeroGacha(save, count);
 }
 
+// === GIỚI HẠN KINH TẾ NGÀY / TUẦN (Giờ Việt Nam UTC+7 — chống spam tiền & EXP vô hạn) ===
+export const FISHING_DAILY_LIMIT = 10;
+export const FISHING_PREMIUM_COST = 20;
+export const MAZE_DAILY_RUNS = 3;
+export const ESCORT_DAILY_LIMIT = 5;
+export const ARENA_DAILY_REWARD_LIMIT = 5;
+export const BOUNTY_DAILY_LIMIT = 5;
+
+export function getVnDayKey(now = Date.now()) {
+  const vn = new Date(now + 7 * 3600 * 1000);
+  const y = vn.getUTCFullYear();
+  const m = String(vn.getUTCMonth() + 1).padStart(2, '0');
+  const d = String(vn.getUTCDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+export function getVnWeekKey(now = Date.now()) {
+  const vn = new Date(now + 7 * 3600 * 1000);
+  const day = (vn.getUTCDay() + 6) % 7; // Mon=0..Sun=6
+  const thursday = new Date(vn.getTime() + (3 - day) * 86400000);
+  const yearStart = new Date(Date.UTC(thursday.getUTCFullYear(), 0, 1));
+  const weekNo = Math.ceil((((thursday - yearStart) / 86400000) + 1) / 7);
+  return `${thursday.getUTCFullYear()}-W${String(weekNo).padStart(2, '0')}`;
+}
+
 export const FISH_TABLE = [
-  { id: 'ca_bong', name: 'Cá Bống Sông Hồng', rarity: 'Thường', weight: 28, silver: 18, xp: 15 },
-  { id: 'ca_chep', name: 'Cá Chép Vàng', rarity: 'Thường', weight: 24, silver: 26, xp: 22 },
-  { id: 'ca_ro', name: 'Cá Rô Đồng Tây Bắc', rarity: 'Thường', weight: 18, silver: 22, xp: 18 },
-  { id: 'ca_lang', name: 'Cá Lăng Đuôi Đỏ', rarity: 'Hiếm', weight: 13, silver: 45, xp: 40 },
-  { id: 'ca_anh_vu', name: 'Cá Anh Vũ Tiến Vua', rarity: 'Hiếm', weight: 8, silver: 68, xp: 55 },
-  { id: 'rua_vang', name: 'Rùa Vàng Cổ Sông Nhị', rarity: 'Cực Hiếm', weight: 5, silver: 110, xp: 90 },
-  { id: 'hop_co', name: 'Hộp Cổ Vật Đời Trần', rarity: 'Truyền Thuyết', weight: 4, silver: 155, xp: 120 },
+  { id: 'ca_bong', name: 'Cá Bống Sông Hồng', rarity: 'Thường', weight: 30, silver: 8, xp: 6 },
+  { id: 'ca_chep', name: 'Cá Chép Vàng', rarity: 'Thường', weight: 25, silver: 12, xp: 9 },
+  { id: 'ca_ro', name: 'Cá Rô Đồng Tây Bắc', rarity: 'Thường', weight: 20, silver: 10, xp: 8 },
+  { id: 'ca_lang', name: 'Cá Lăng Đuôi Đỏ', rarity: 'Hiếm', weight: 12, silver: 20, xp: 14 },
+  { id: 'ca_anh_vu', name: 'Cá Anh Vũ Tiến Vua', rarity: 'Hiếm', weight: 7, silver: 30, xp: 20 },
+  { id: 'rua_vang', name: 'Rùa Vàng Cổ Sông Nhị', rarity: 'Cực Hiếm', weight: 4, silver: 48, xp: 30 },
+  { id: 'hop_co', name: 'Hộp Cổ Vật Đời Trần', rarity: 'Truyền Thuyết', weight: 2, silver: 75, xp: 45 },
 ];
 
 export function castFishingLine(bait = 'normal') {
-  const bonusRare = bait === 'premium' ? 1.85 : 1.0;
+  const bonusRare = bait === 'premium' ? 2.0 : 1.0;
   const weighted = FISH_TABLE.map((f) => ({
     ...f,
     w: f.rarity === 'Thường' ? f.weight : f.weight * bonusRare,

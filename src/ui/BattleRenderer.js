@@ -392,10 +392,10 @@ export class BattleRenderer {
     const cH = parentRect.height || Math.round(cW * 1.15);
     if (this.afkPortrait) {
       this.width = 1080;
-      this.height = Math.round(this.width * Math.min(1.65, Math.max(0.92, cH / cW)));
+      this.height = Math.round(this.width * Math.min(1.72, Math.max(1.02, cH / cW)));
     } else {
       this.width = 1280;
-      this.height = Math.round(this.width * Math.min(0.82, Math.max(0.45, cH / cW)));
+      this.height = Math.round(this.width * Math.min(0.84, Math.max(0.48, cH / cW)));
     }
     const scale =
       (Math.min(globalThis.devicePixelRatio || 1, 3) * cssWidth) / this.width;
@@ -413,21 +413,21 @@ export class BattleRenderer {
   }
   project(position) {
     if (this.afkPortrait) {
-      // Calibrated precisely to the stone courtyard platform of arena_master_daiviet.webp (x: 14%..86%, y: 46%..74%)
-      const padX = Math.round(this.width * 0.14);
+      // Full-courtyard AFK Arena calibration on arena_master_daiviet.webp (wide horizontal & vertical spacing for larger fighters)
+      const padX = Math.round(this.width * 0.085);
       const colStep = (this.width - padX * 2) / BOARD_COLS;
-      const topY = Math.round(this.height * 0.44);
-      const rowStep = Math.round(this.height * 0.36) / 4;
+      const topY = Math.round(this.height * 0.36);
+      const rowStep = Math.round(this.height * 0.44) / 4;
       return {
         x: padX + (position.x + 0.5) * colStep,
         y: topY + (position.y + 0.5) * rowStep
       };
     }
-    // Landscape / desktop full-screen calibration inside the stone platform (x: 15%..85%, y: 42%..76%)
-    const padX = Math.round(this.width * 0.15);
+    // Landscape / desktop full-screen calibration inside the stone platform (x: 10%..90%, y: 36%..78%)
+    const padX = Math.round(this.width * 0.10);
     const colStep = (this.width - padX * 2) / BOARD_COLS;
-    const topY = Math.round(this.height * 0.42);
-    const rowStep = Math.round(this.height * 0.34) / 4;
+    const topY = Math.round(this.height * 0.36);
+    const rowStep = Math.round(this.height * 0.42) / 4;
     return {
       x: padX + (position.x + 0.5) * colStep,
       y: topY + (position.y + 0.5) * rowStep
@@ -451,28 +451,29 @@ export class BattleRenderer {
         this.width / this.environment.width,
         this.height / this.environment.height
       );
+      const drawW = this.environment.width * ratio;
+      const drawH = this.environment.height * ratio;
       ctx.drawImage(
         this.environment,
-        (this.width - this.environment.width * ratio) / 2,
-        (this.height - this.environment.height * ratio) / 2,
-        this.environment.width * ratio,
-        this.environment.height * ratio
+        (this.width - drawW) / 2,
+        (this.height - drawH) * 0.58,
+        drawW,
+        drawH
       );
       ctx.globalAlpha = 1;
       if (this.afkStyle) {
-        // AFK Style: borderless 8x4 arena with subtle top HUD vignette & soft ground shadow plane
-        const topVig = ctx.createLinearGradient(0, 0, 0, this.height * 0.22);
-        topVig.addColorStop(0, 'rgba(10, 14, 20, 0.48)');
-        topVig.addColorStop(1, 'rgba(10, 14, 20, 0)');
+        // AFK Style: borderless 8x4 arena with subtle top HUD vignette & soft bottom edge blend
+        const topVig = ctx.createLinearGradient(0, 0, 0, this.height * 0.18);
+        topVig.addColorStop(0, 'rgba(10, 12, 16, 0.56)');
+        topVig.addColorStop(1, 'rgba(10, 12, 16, 0)');
         ctx.fillStyle = topVig;
-        ctx.fillRect(0, 0, this.width, this.height * 0.22);
+        ctx.fillRect(0, 0, this.width, this.height * 0.18);
 
-        const groundGrad = ctx.createLinearGradient(0, this.height * 0.34, 0, this.height);
-        groundGrad.addColorStop(0, 'rgba(18, 16, 12, 0)');
-        groundGrad.addColorStop(0.45, 'rgba(22, 18, 14, 0.18)');
-        groundGrad.addColorStop(1, 'rgba(12, 10, 8, 0.44)');
+        const groundGrad = ctx.createLinearGradient(0, this.height * 0.72, 0, this.height);
+        groundGrad.addColorStop(0, 'rgba(12, 10, 8, 0)');
+        groundGrad.addColorStop(1, 'rgba(12, 10, 8, 0.52)');
         ctx.fillStyle = groundGrad;
-        ctx.fillRect(0, this.height * 0.34, this.width, this.height * 0.66);
+        ctx.fillRect(0, this.height * 0.72, this.width, this.height * 0.28);
 
         this.backdrop = canvas;
         return canvas;
@@ -709,53 +710,53 @@ export class BattleRenderer {
       const p = { x: loco.x + lungeX, y: loco.y + lungeY };
       const drawP = { x: p.x, y: p.y + liftY };
       this.positions.set(unit.id, p);
+      const bossMul = unit.isBoss ? 1.18 : 1.0;
       const art = SECT_ART[unit.sect] ?? SECT_ART.TuDo,
-        w = this.afkPortrait ? 158 : (this.portrait ? 128 : 124),
-        h = this.afkPortrait ? 170 : (this.portrait ? 136 : 132),
-        top = drawP.y - (this.afkPortrait ? 134 : (this.portrait ? 104 : 98));
+        w = Math.round((this.afkPortrait ? 214 : (this.portrait ? 188 : 182)) * bossMul),
+        h = Math.round((this.afkPortrait ? 222 : (this.portrait ? 196 : 188)) * bossMul),
+        top = drawP.y - Math.round((this.afkPortrait ? 182 : (this.portrait ? 156 : 148)) * bossMul);
       const shadowScale = Math.max(0.65, 1 + liftY / 90);
-      ctx.fillStyle = 'rgba(42, 33, 18, 0.24)';
+      ctx.fillStyle = 'rgba(26, 20, 12, 0.34)';
       ctx.beginPath();
-      ctx.ellipse(p.x, p.y + 25, w * 0.66 * shadowScale, 9 * shadowScale, 0, 0, Math.PI * 2);
+      ctx.ellipse(p.x, p.y + 28, w * 0.48 * shadowScale, 12 * shadowScale, 0, 0, Math.PI * 2);
       ctx.fill();
       if (unit.team === 'enemy' && unit.factionId && unit.alive && !unit.isObject) {
         const fac = unit.faction ?? getEnemyFaction(unit.factionId);
         ctx.save();
         ctx.strokeStyle = fac.primary;
         ctx.globalAlpha = unit.isBoss ? 0.85 : 0.62;
-        ctx.lineWidth = unit.isBoss ? 2.6 : 1.8;
+        ctx.lineWidth = unit.isBoss ? 3 : 2;
         ctx.beginPath();
-        ctx.ellipse(p.x, p.y + 25, w * 0.54 * shadowScale, 8.5 * shadowScale, 0, 0, Math.PI * 2);
+        ctx.ellipse(p.x, p.y + 28, w * 0.44 * shadowScale, 10.5 * shadowScale, 0, 0, Math.PI * 2);
         ctx.stroke();
         ctx.restore();
       }
       if (unit.shield > 0) {
-        ctx.strokeStyle = '#8fceffa6';
+        ctx.save();
+        ctx.strokeStyle = 'rgba(143, 206, 255, 0.48)';
         ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.ellipse(p.x, p.y - 6, w * 0.7, h * 0.65, 0, 0, Math.PI * 2);
+        ctx.ellipse(p.x, p.y + 26, w * 0.46, 13, 0, 0, Math.PI * 2);
         ctx.stroke();
+        ctx.restore();
       }
       ctx.save();
       const aura=equipmentAura(unit.equippedGear);
-      if(aura.rank>=2){ctx.save();ctx.strokeStyle=aura.color;ctx.globalAlpha=.5;ctx.shadowColor=aura.color;ctx.shadowBlur=aura.rank*4;ctx.lineWidth=aura.rank;ctx.beginPath();ctx.ellipse(p.x,p.y+22,w*.55,10+aura.rank,0,0,Math.PI*2);ctx.stroke();if(aura.rank>=3)for(let i=0;i<aura.rank*2;i++){const a=i*Math.PI/aura.rank+(motion?this.visualTime*.7:0);ctx.fillStyle=aura.color;ctx.beginPath();ctx.arc(p.x+Math.cos(a)*w*.58,p.y+5+Math.sin(a)*25,1.5,0,Math.PI*2);ctx.fill();}ctx.restore();}
+      if(aura.rank>=2){ctx.save();ctx.strokeStyle=aura.color;ctx.globalAlpha=.38;ctx.shadowColor=aura.color;ctx.shadowBlur=aura.rank*3;ctx.lineWidth=Math.min(3,aura.rank);ctx.beginPath();ctx.ellipse(p.x,p.y+27,w*.43,11,0,0,Math.PI*2);ctx.stroke();ctx.restore();}
       const levelAura=milestone(unit.level),rareAura=unit.tier>=4;
       if(!unit.isObject&&(levelAura||rareAura)){
         const ringImg = this.vfx910?.get('aura_ring');
         if (ringImg?.complete && ringImg.naturalWidth) {
           ctx.save();
           ctx.globalCompositeOperation = 'screen';
-          ctx.globalAlpha = unit.tier >= 5 ? 0.85 : 0.62;
-          const rw = w * 1.55, rh = 44;
-          ctx.drawImage(ringImg, p.x - rw / 2, p.y + 24 - rh / 2, rw, rh);
+          ctx.globalAlpha = unit.tier >= 5 ? 0.42 : 0.28;
+          const rw = w * 1.05, rh = 34;
+          ctx.drawImage(ringImg, p.x - rw / 2, p.y + 27 - rh / 2, rw, rh);
           ctx.restore();
         }
         ctx.save();const color=unit.tier===6?'#fff0aa':unit.tier===5?'#ffd465':unit.tier===4?'#c88aff':AURA_COLORS[levelAura];
-        ctx.strokeStyle=color;ctx.fillStyle=color;ctx.shadowColor=color;ctx.shadowBlur=unit.tier===6?24:12;ctx.lineWidth=unit.tier===6?4:2;
-        ctx.beginPath();ctx.ellipse(p.x,p.y+25,w*.65,12,0,0,Math.PI*2);ctx.stroke();
-        ctx.strokeStyle=AURA_COLORS[levelAura];ctx.globalAlpha=.55;
-        ctx.beginPath();ctx.ellipse(p.x,p.y-6,w*.65,45+levelAura/3,0,0,Math.PI*2);ctx.stroke();
-        for(let i=0;i<Math.max(4,levelAura/2);i++){const a=i*Math.PI*2/Math.max(4,levelAura/2)+(motion?this.visualTime*.7:0);ctx.beginPath();ctx.arc(p.x+Math.cos(a)*w*.65,p.y-6+Math.sin(a)*48,unit.tier===6?3:1.5,0,Math.PI*2);ctx.fill();}
+        ctx.strokeStyle=color;ctx.globalAlpha=0.45;ctx.shadowColor=color;ctx.shadowBlur=unit.tier===6?14:6;ctx.lineWidth=unit.tier===6?2.8:1.6;
+        ctx.beginPath();ctx.ellipse(p.x,p.y+28,w*.46,12,0,0,Math.PI*2);ctx.stroke();
         ctx.restore();
       }
       if (enabled && unit.eliteAffix && unit.alive) {
@@ -765,7 +766,7 @@ export class BattleRenderer {
         ctx.globalAlpha = 0.45 * pulse;
         ctx.lineWidth = 2.2;
         ctx.beginPath();
-        ctx.ellipse(p.x, p.y + 24, w * 0.62, 13, 0, 0, Math.PI * 2);
+        ctx.ellipse(p.x, p.y + 28, w * 0.48, 13, 0, 0, Math.PI * 2);
         ctx.stroke();
         ctx.restore();
       }
@@ -779,16 +780,16 @@ export class BattleRenderer {
           ctx.strokeStyle = '#ff4336';
           ctx.fillStyle = 'rgba(255, 67, 54, 0.14)';
           ctx.lineWidth = 2.6;
-          const rx = w * (0.78 + Math.sin((this.visualTime ?? 0) * 10) * 0.08);
+          const rx = w * (0.58 + Math.sin((this.visualTime ?? 0) * 10) * 0.06);
           ctx.beginPath();
-          ctx.ellipse(p.x, p.y + 22, rx, 17, 0, 0, Math.PI * 2);
+          ctx.ellipse(p.x, p.y + 26, rx, 17, 0, 0, Math.PI * 2);
           ctx.fill();
           ctx.stroke();
           // Progress warning arc around Boss feet
           ctx.strokeStyle = '#ffd166';
           ctx.lineWidth = 3.2;
           ctx.beginPath();
-          ctx.ellipse(p.x, p.y + 22, rx * 1.12, 20, 0, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * prog);
+          ctx.ellipse(p.x, p.y + 26, rx * 1.12, 20, 0, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * prog);
           ctx.stroke();
           ctx.restore();
         }
@@ -799,36 +800,29 @@ export class BattleRenderer {
           ctx.save();
           ctx.globalCompositeOperation = 'screen';
           const isSupreme = unit.supremeArtId === 'supreme_kim_cang_ult' || unit.duelBoss;
-          ctx.globalAlpha = isSupreme ? 0.92 : 0.65;
-          const sSize = Math.max(w * 1.45, h * 1.12) + Math.sin((this.visualTime ?? 0) * 5) * 3;
-          ctx.drawImage(shieldImg, p.x - sSize / 2, p.y - h * 0.32 - sSize / 2, sSize, sSize);
+          ctx.globalAlpha = isSupreme ? 0.52 : 0.24;
+          const sSize = Math.max(w * 0.96, h * 0.86) + Math.sin((this.visualTime ?? 0) * 5) * 2.5;
+          ctx.drawImage(shieldImg, p.x - sSize / 2, p.y - h * 0.28 - sSize / 2, sSize, sSize);
           ctx.restore();
         }
       }
       if (enabled && unit.alive && unit.shield > 0 && (unit.supremeArtId === 'supreme_kim_cang_ult' || unit.duelBoss)) {
         ctx.save();
         const tNow = this.visualTime ?? 0;
-        const rX = w * 0.82 + Math.sin(tNow * 6) * 2.5;
-        const rY = h * 0.68 + Math.cos(tNow * 6) * 2.5;
-        const cy = p.y - h * 0.25;
+        const rX = w * 0.62 + Math.sin(tNow * 6) * 2.5;
+        const rY = h * 0.56 + Math.cos(tNow * 6) * 2.5;
+        const cy = p.y - h * 0.28;
         const g = ctx.createRadialGradient(p.x, cy, 8, p.x, cy, rX);
-        g.addColorStop(0, 'rgba(255, 240, 170, 0.08)');
-        g.addColorStop(0.72, 'rgba(255, 200, 60, 0.24)');
-        g.addColorStop(1, 'rgba(255, 224, 110, 0.85)');
+        g.addColorStop(0, 'rgba(255, 240, 170, 0.04)');
+        g.addColorStop(0.75, 'rgba(255, 200, 60, 0.14)');
+        g.addColorStop(1, 'rgba(255, 224, 110, 0.62)');
         ctx.fillStyle = g;
         ctx.beginPath();
         ctx.ellipse(p.x, cy, rX, rY, 0, 0, Math.PI * 2);
         ctx.fill();
-        ctx.strokeStyle = '#ffe58f';
-        ctx.lineWidth = 3;
+        ctx.strokeStyle = 'rgba(255, 229, 143, 0.78)';
+        ctx.lineWidth = 2.4;
         ctx.stroke();
-        ctx.strokeStyle = 'rgba(255, 248, 210, 0.78)';
-        ctx.lineWidth = 1.6;
-        ctx.setLineDash([8, 6]);
-        ctx.beginPath();
-        ctx.ellipse(p.x, cy, rX * 1.12, rY * 1.08, 0, tNow * 2.2, tNow * 2.2 + Math.PI * 2);
-        ctx.stroke();
-        ctx.setLineDash([]);
         ctx.restore();
       }
       const fighter = this.fighterImage(unit);
@@ -854,10 +848,10 @@ export class BattleRenderer {
         const flashLife = this.hitFlashes?.get(unit.id) ?? 0;
         if (flashLife > 0) {
           ctx.save();
-          ctx.globalAlpha = Math.min(0.7, (flashLife / 0.08) * 0.65);
+          ctx.globalAlpha = Math.min(0.62, (flashLife / 0.08) * 0.58);
           ctx.fillStyle = '#ffffff';
           ctx.beginPath();
-          ctx.ellipse(drawP.x, drawP.y - h * 0.22, w * 0.42, h * 0.44, 0, 0, Math.PI * 2);
+          ctx.ellipse(drawP.x, drawP.y - h * 0.28, w * 0.34, h * 0.36, 0, 0, Math.PI * 2);
           ctx.fill();
           ctx.restore();
           const nextFlash = flashLife - Math.min(dt ?? 0.016, 0.05);
@@ -935,7 +929,7 @@ export class BattleRenderer {
         ctx.strokeStyle =
           this.battle.focusId === unit.id ? '#ffde8b' : '#ff9d8c';
         ctx.lineWidth = 3;
-        rounded(ctx, p.x - w * 0.7, top - 5, w * 1.4, h + 10, 8);
+        rounded(ctx, p.x - w * 0.52, top - 4, w * 1.04, h + 8, 8);
         ctx.stroke();
       }
       const enemyIntent=unit.team==='enemy'?battleIntent(this.battle,unit):null;
@@ -943,18 +937,18 @@ export class BattleRenderer {
       const indicator=damageIndicator(this.battle,unit,unit.team==='home'?this.previewOpponentId:this.previewHomeId);
       if(indicator){
         this.damageIndicators.set(unit.id,indicator);
-        const text=(indicator.percent>0?'▲ +':'▼ ')+indicator.percent+'%';
-        ctx.save();ctx.font='bold '+(this.portrait?20:16)+'px system-ui';ctx.textAlign='center';
-        const badgeWidth=ctx.measureText(text).width+14,badgeX=p.x-(importantIntent?24:0);
-        rounded(ctx,badgeX-badgeWidth/2,top-35,badgeWidth,26,7);ctx.fillStyle='#071d24ef';ctx.fill();
-        ctx.fillStyle=indicator.kind==='up'?'#70ffa3':'#ff7585';ctx.fillText(text,badgeX,top-16);ctx.restore();
+        const text=(indicator.percent>0?'▲+':'▼')+indicator.percent+'%';
+        ctx.save();ctx.font='800 '+(this.portrait?13:12)+'px system-ui';ctx.textAlign='center';
+        const badgeWidth=ctx.measureText(text).width+10,badgeX=p.x+(unit.team==='home'?-w*0.26:w*0.26);
+        rounded(ctx,badgeX-badgeWidth/2,top-4,badgeWidth,18,5);ctx.fillStyle='rgba(7, 22, 28, 0.86)';ctx.fill();
+        ctx.fillStyle=indicator.kind==='up'?'#70ffa3':'#ff7585';ctx.fillText(text,badgeX,top+9);ctx.restore();
       }
-      const labelY = p.y + (this.afkPortrait ? 40 : (this.portrait ? 36 : 45));
+      const labelY = p.y + (this.afkPortrait ? 44 : (this.portrait ? 40 : 45));
       if(unit.team==='enemy') {
         const intent=enemyIntent;
         if(['Chuẩn bị','Hồi máu','Hỗ trợ','Tuyệt kỹ','Giữ chân'].includes(intent.short)) {
-          ctx.font='600 11px system-ui';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#102c31';ctx.strokeText(intent.short,p.x+(indicator?50:0),top-(indicator?16:7),indicator?44:140);
-          ctx.fillStyle='#ffe4ae';ctx.fillText(intent.short,p.x+(indicator?50:0),top-(indicator?16:7),indicator?44:140);
+          ctx.font='700 11px system-ui';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#102c31';ctx.strokeText(intent.short,p.x,top-6,130);
+          ctx.fillStyle='#ffe4ae';ctx.fillText(intent.short,p.x,top-6,130);
         }
       }
       if (unit.team === 'enemy' && !unit.isObject) {
@@ -964,9 +958,9 @@ export class BattleRenderer {
         const lvPrefix = unit.isBoss ? `BOSS Lv.${lvNum}` : `Lv.${lvNum}`;
         const tag = roleTag ? `${lvPrefix} · ${fac.shortTag} · ${roleTag}` : `${lvPrefix} · ${fac.shortTag}`;
         ctx.save();
-        ctx.font = '700 9px system-ui, sans-serif';
+        ctx.font = '700 9.5px system-ui, sans-serif';
         const tw = ctx.measureText(tag).width;
-        const bw = tw + 20, bh = 14;
+        const bw = tw + 20, bh = 15;
         const bx = p.x - bw / 2, by = labelY - 26;
         rounded(ctx, bx, by, bw, bh, 4);
         ctx.fillStyle = fac.dark;
@@ -995,39 +989,49 @@ export class BattleRenderer {
         ctx.fillText(tag, bx + 14, ey + 0.5);
         ctx.restore();
       }
-      ctx.font = '600 12px system-ui, sans-serif';
+      ctx.font = '700 13px system-ui, sans-serif';
       ctx.textAlign = 'center';
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = '#102c31';
-      ctx.strokeText(unit.name, p.x, labelY, 150);
+      ctx.lineWidth = 3.5;
+      ctx.strokeStyle = '#102126';
+      ctx.strokeText(unit.name, p.x, labelY, 155);
       ctx.fillStyle = unit.team === 'home' ? '#d8ffe4' : '#fff2d6';
-      ctx.fillText(unit.name, p.x, labelY, 150);
-      // Home team HP & MP bars live on the bottom avatar dock in portrait mode; keep only enemy bars on the arena.
+      ctx.fillText(unit.name, p.x, labelY, 155);
+      // Clean AFK Arena micro-HP/MP bars: full enemy bars + subtle micro-HP line for home team (full HP/MP live in bottom cards)
       if (unit.team === 'enemy' || !this.portrait) {
-        const barWidth = this.portrait ? 96 : 98,
+        const barWidth = unit.isBoss ? 128 : (this.portrait ? 102 : 104),
+          barH = unit.isBoss ? 8 : 6,
           barX = p.x - barWidth / 2,
           barY = labelY + 6;
-        rounded(ctx, barX, barY, barWidth, 6, 3);
-        ctx.fillStyle = '#2d241b';
+        rounded(ctx, barX, barY, barWidth, barH, 3);
+        ctx.fillStyle = 'rgba(24, 18, 12, 0.88)';
         ctx.fill();
-        rounded(ctx, barX, barY, Math.max(2, barWidth * unit.hpRatio), 6, 3);
-        ctx.fillStyle = unit.team === 'home' ? '#2c9e5e' : '#d6453a';
+        rounded(ctx, barX, barY, Math.max(2, barWidth * unit.hpRatio), barH, 3);
+        ctx.fillStyle = unit.team === 'home' ? '#22c55e' : (unit.isBoss ? '#ef4444' : '#dc2626');
         ctx.fill();
-        rounded(ctx, barX, barY + 9, barWidth, 3, 2);
-        ctx.fillStyle = '#09252e';
+        rounded(ctx, barX, barY + barH + 3, barWidth, 3.5, 2);
+        ctx.fillStyle = 'rgba(9, 28, 36, 0.88)';
         ctx.fill();
         if (unit.stats.energy > 0) {
           rounded(
             ctx,
             barX,
-            barY + 9,
+            barY + barH + 3,
             (barWidth * unit.stats.energy) / unit.stats.maxEnergy,
-            3,
+            3.5,
             2
           );
-          ctx.fillStyle = '#e9cc7d';
+          ctx.fillStyle = '#facc15';
           ctx.fill();
         }
+      } else {
+        // Subtle 4.5px micro-HP bar beneath allies on portrait arena for instant focus-fire clarity
+        const barWidth = 82, barX = p.x - barWidth / 2, barY = labelY + 5;
+        rounded(ctx, barX, barY, barWidth, 4.5, 2);
+        ctx.fillStyle = 'rgba(15, 23, 18, 0.78)';
+        ctx.fill();
+        rounded(ctx, barX, barY, Math.max(2, barWidth * unit.hpRatio), 4.5, 2);
+        ctx.fillStyle = '#34d399';
+        ctx.fill();
       }
     }
     this.fallen = this.fallen
@@ -1269,10 +1273,11 @@ export class BattleRenderer {
     const is12 = grid.frames === 12;
     const cols = portrait ? 1 : grid.cols;
     const rows = portrait ? 1 : grid.rows;
+    const bossMul = unit.isBoss ? 1.18 : 1.0;
     const ctx = this.ctx,
       sw = image.naturalWidth / cols,
       sh = image.naturalHeight / rows,
-      w = this.afkPortrait ? 156 : (this.portrait ? 150 : 148),
+      w = Math.round((this.afkPortrait ? 216 : (this.portrait ? 194 : 186)) * bossMul),
       h = w;
     const facing = facingOverride ?? (unit.team === 'home' ? 1 : -1);
     const phase = String(unit.id).split('').reduce((sum, c) => sum + c.charCodeAt(0), 0) * 0.37;

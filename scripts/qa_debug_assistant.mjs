@@ -1,5 +1,13 @@
 #!/usr/bin/env node
-import { computeHeroProgression } from '../src/data/rpgSystems.js';
+import {
+  computeHeroProgression,
+  computeSquadSynergies,
+  resolveActiveBondCombo,
+  ALL_GEAR,
+  getGearEnhanceLevel,
+  enhanceGearItem,
+  sellGearItem,
+} from '../src/data/rpgSystems.js';
 /**
  * DAIVIETGAME — QA & Debug Assistant (Trợ Lý Kiểm Thử & Rà Lỗi Tự Động)
  * Runs 10 comprehensive audit suites across ALL 530 episodes, 21 maps, 87 speakers,
@@ -32,6 +40,13 @@ import {
   STORY_RECRUITS_10,
   HERO_GACHA_RARITIES,
   GEAR_GACHA_RARITIES,
+  FISH_TABLE,
+  FISHING_DAILY_LIMIT,
+  FISHING_PREMIUM_COST,
+  MAZE_DAILY_RUNS,
+  ESCORT_DAILY_LIMIT,
+  ARENA_DAILY_REWARD_LIMIT,
+  BOUNTY_DAILY_LIMIT,
 } from '../src/data/sideActivities.js';
 import { SCENES, SceneDirector } from '../src/engine/SceneDirector.js';
 import {
@@ -1423,6 +1438,143 @@ const SUB_TO_PARENT = {
     stats.asymmetricPortalsV254 = asymmetricPortalsV254;
     stats.unreachableNavPairsV254 = unreachableNavPairsV254;
     stats.bfsRoutesVerified = bfsRoutesVerified;
+
+    // v2.55.0 Regression Gate: Economy Anti-Exploit, Save Persistence, AFK Battle UI & Ch.2 Boss Balance
+    {
+      // 1) Economy daily quotas & zero infinite fishing silver loop
+      if (!(FISHING_DAILY_LIMIT > 0 && FISHING_DAILY_LIMIT <= 15 && MAZE_DAILY_RUNS > 0 && ESCORT_DAILY_LIMIT > 0 && ARENA_DAILY_REWARD_LIMIT > 0 && BOUNTY_DAILY_LIMIT > 0)) {
+        fail('STUDIO_GOVERNANCE', `Invalid daily economy caps: fish=${FISHING_DAILY_LIMIT}, maze=${MAZE_DAILY_RUNS}, escort=${ESCORT_DAILY_LIMIT}, arena=${ARENA_DAILY_REWARD_LIMIT}, bounty=${BOUNTY_DAILY_LIMIT}`);
+      }
+      const premiumWeights = FISH_TABLE.map((f) => f.weight * (f.rarity !== 'Thường' ? 2.0 : 1));
+      const totalPremiumW = premiumWeights.reduce((a, b) => a + b, 0);
+      const expectedPremiumSilver = FISH_TABLE.reduce((acc, f, idx) => acc + f.silver * (premiumWeights[idx] / totalPremiumW), 0);
+      if (!Number.isFinite(expectedPremiumSilver) || expectedPremiumSilver >= FISHING_PREMIUM_COST) {
+        fail('STUDIO_GOVERNANCE', `Fishing premium bait infinite silver exploit detected: E[silver]=${expectedPremiumSilver} >= cost ${FISHING_PREMIUM_COST}`);
+      }
+
+      // 2) Gear enhance ownership & sellGearItem ghost enhance cleanup
+      const sampleGear = ALL_GEAR.find((g) => g.slot === 'weapon' && g.id !== 'starter_blade') || ALL_GEAR[0];
+      const gearTestSave = { silver: 500, ownedGear: [], equipped: {}, gearEnhance: {} };
+      const unownedEnh = enhanceGearItem(gearTestSave, sampleGear.id);
+      if (unownedEnh.ok) {
+        fail('STUDIO_GOVERNANCE', `enhanceGearItem allowed enhancing unowned item ${sampleGear.id}!`);
+      }
+      gearTestSave.ownedGear.push(sampleGear.id);
+      const ownedEnh = enhanceGearItem(gearTestSave, sampleGear.id);
+      if (!ownedEnh.ok || getGearEnhanceLevel(gearTestSave, sampleGear.id) !== 1) {
+        fail('STUDIO_GOVERNANCE', `enhanceGearItem failed on owned item ${sampleGear.id}: ${ownedEnh.reason}`);
+      }
+      const sellRes = sellGearItem(gearTestSave, sampleGear.id);
+      if (!sellRes.ok || getGearEnhanceLevel(gearTestSave, sampleGear.id) !== 0) {
+        fail('STUDIO_GOVERNANCE', `sellGearItem leaked gearEnhance after selling last copy of ${sampleGear.id}!`);
+      }
+
+      // 3) Save persistence & anti-replay hooks in src/main.js
+      for (const token of [
+        'compStars',
+        'compShards',
+        'gearEnhance',
+        'signatureWeapons',
+        'ensureDailyEconomyQuotas',
+        'weeklyBossClaimed',
+        'estimateSquadCombatPower',
+        'onDefeatShortcut',
+      ]) {
+        if (!mainJsTxt.includes(token)) {
+          fail('STUDIO_GOVERNANCE', `src/main.js missing v2.55.0 economy/save/QoL hook: ${token}`);
+        }
+      }
+
+      // 4) AFK Arena Battle UI & Larger Sprites checks
+      const indexHtmlV255 = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+      const rendererTxtV255 = fs.readFileSync(path.join(ROOT, 'src/ui/BattleRenderer.js'), 'utf8');
+      if (!indexHtmlV255.includes('id="btn-battle-buffs"') || !indexHtmlV255.includes('battle-title-stack')) {
+        fail('STUDIO_GOVERNANCE', 'index.html missing v2.55.0 AFK Arena battle stage/buff popover markup');
+      }
+      if (!cssTxt.includes('.prep-power-box') || !cssTxt.includes('.defeat-coach-bar')) {
+        fail('STUDIO_GOVERNANCE', 'css/game.css missing v2.55.0 readiness meter or defeat coaching styles');
+      }
+      if (!/afkPortrait\s*\?\s*216/.test(rendererTxtV255)) {
+        fail('STUDIO_GOVERNANCE', 'src/ui/BattleRenderer.js missing enlarged AFK portrait fighter height (216px)');
+      }
+
+      // 5) Progression Balance Gate on Ch.2 Boss (D02H18):
+      // Story-Only Lv.2 must be blocked (side systems matter), while Active Lv.3 squad must win (no unwinnable wall).
+      const d02h18 = ALL_EPISODES.find((e) => e.id === 'D02H18');
+      if (!d02h18?.battlePack) {
+        fail('STUDIO_GOVERNANCE', 'D02H18 missing battlePack!');
+      } else {
+        const runD02Sim = (saveCfg, mealBuff) => {
+          const prog = computeHeroProgression(saveCfg);
+          const party = resolveStoryPartyForEpisode(d02h18, saveCfg, COMPANIONS);
+          const members = (party.effectiveCompanionIds || []).map((cid, idx) => {
+            const c = COMPANIONS.find((x) => x.id === cid);
+            return {
+              id: cid,
+              name: c?.name || cid,
+              sect: c?.sect || 'CaiBang',
+              role: c?.role || 'Sát Thương',
+              stars: saveCfg.compStars?.[cid] || 1,
+              cell: { x: idx === 0 ? 1 : 0, y: idx % 3 },
+            };
+          });
+          const sy = computeSquadSynergies(saveCfg.skills.sect, members.map((m) => m.id));
+          const bc = resolveActiveBondCombo(members.map((m) => m.id));
+          const mkCv = { width: 756, height: 1344, getContext: mkCtx3, style: {}, getBoundingClientRect: () => ({ left: 0, top: 0, width: 756, height: 1344, right: 756, bottom: 1344 }) };
+          const eng = new BattleEngine(mkCv, null, { playSfx(){}, playHit(){}, playSkill(){}, playVictory(){}, playDefeat(){} }, { onHudUpdate(){}, onBattleEnd(){}, onSkillBanner(){} });
+          eng.start(d02h18.battlePack, saveCfg.level, { hero: { x: 2, y: 1 } }, 'D02H18', () => {}, {
+            prog,
+            includeKv: party.includeKv,
+            members,
+            squadSynergy: sy,
+            bondCombo: bc,
+            mealBuff,
+            heroAppearance: resolveHeroAppearance({ chapter: 2, epId: 'D02H18', sect: 'CaiBang', hasChosenSect: false }),
+          });
+          let ticks = 0;
+          while (!eng.state?.over && ticks < 2400) { eng.update(0.15); ticks++; }
+          return Boolean(eng.state?.over && eng.state?.won);
+        };
+        const storyOnlyCh2Save = {
+          level: 2, forgeLv: 0,
+          ownedGear: ['starter_blade', 'starter_robe', 'starter_boots', 'relic_zippo'],
+          equipped: { weapon: 'starter_blade', armor: 'starter_robe', boots: 'starter_boots', relic: 'relic_zippo' },
+          gearEnhance: {}, attributes: { canCot: 0, khiHai: 0, kinhLuc: 0, ngoTinh: 0, thanPhap: 0, coDuyen: 0 },
+          allocatedSkills: [], skills: { sect: 'CaiBang', hasChosenSect: false, atkLv: 0, hpLv: 0, critLv: 0, ultLv: 0 },
+          recruited: ['kha_van', 'companion_01'], battleSquad: ['companion_01'], compStars: { companion_01: 1 },
+        };
+        const activeEq = {};
+        const activeOwned = ['starter_blade', 'starter_robe', 'starter_boots', 'relic_zippo'];
+        const activeEnh = {};
+        for (const slot of ['weapon', 'helmet', 'armor', 'boots', 'accessory', 'relic']) {
+          const cands = ALL_GEAR.filter((g) => g.slot === slot && (g.tier || 1) <= 1);
+          if (cands.length) {
+            const best = cands[cands.length - 1];
+            activeOwned.push(best.id);
+            activeEq[slot] = best.id;
+            activeEnh[best.id] = 2;
+          }
+        }
+        const activeCh2Save = {
+          level: 3, forgeLv: 2, ownedGear: activeOwned, equipped: activeEq, gearEnhance: activeEnh,
+          attributes: { canCot: 2, khiHai: 0, kinhLuc: 2, ngoTinh: 0, thanPhap: 0, coDuyen: 0 },
+          allocatedSkills: [], skills: { sect: 'CaiBang', hasChosenSect: false, atkLv: 1, hpLv: 1, critLv: 0, ultLv: 0 },
+          recruited: ['kha_van', 'companion_01'], battleSquad: ['companion_01'], compStars: { companion_01: 2 },
+        };
+        const storyOnlyWonCh2 = runD02Sim(storyOnlyCh2Save, null);
+        const activeWonCh2 = runD02Sim(activeCh2Save, { atkPct: 0.12, defPct: 0.12, hpPct: 0.10 });
+        if (storyOnlyWonCh2) {
+          fail('STUDIO_GOVERNANCE', 'Ch.2 Boss D02H18 was trivially beaten by Story-Only Lv.2 without upgrades!');
+        }
+        if (!activeWonCh2) {
+          fail('STUDIO_GOVERNANCE', 'Ch.2 Boss D02H18 is unwinnable for Active Lv.3 squad with basic Forge/Gear/Meal!');
+        }
+        stats.storyOnlyCh2BossBlocked = !storyOnlyWonCh2;
+        stats.activeCh2BossWin = activeWonCh2;
+      }
+      stats.fishingExpectedPremiumSilver = Number(expectedPremiumSilver.toFixed(2));
+      stats.economyExploitChecksPassed = true;
+    }
   }
 
   stats.sceneDialogueMismatches = sceneDialogueMismatches;

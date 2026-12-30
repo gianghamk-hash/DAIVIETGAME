@@ -13,7 +13,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="./assets/icons/favicon-32.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="./assets/icons/icon-192.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="./assets/icons/apple-touch-icon.png" />
-  <link rel="stylesheet" href="./css/game.css?v=2.54.0" />
+  <link rel="stylesheet" href="./css/game.css?v=2.55.0" />
 </head>
 <body>
   <div id="app">
@@ -140,48 +140,48 @@
       </div>
     </section>
 
-    <!-- Seamless In-Game 8x4 Auto-Battler Arena Overlay -->
+    <!-- Seamless In-Game 8x4 Auto-Battler Arena Overlay (AFK Arena Layout v2.55.0) -->
     <section class="battle-overlay" id="battle-overlay" hidden>
       <div class="battle-card">
         <div class="battle-stage">
           <div class="battle-header">
-            <span class="battle-title" id="battle-title">Võ Đài Đại Việt</span>
+            <div class="battle-title-stack">
+              <span class="battle-title" id="battle-title">Võ Đài Đại Việt</span>
+              <span class="battle-round" id="battle-round">0s · Ta 2 vs Địch 2</span>
+            </div>
             <div class="battle-head-btns">
+              <button type="button" class="icon-btn battle-buff-toggle" id="btn-battle-buffs">Buff</button>
               <button type="button" class="icon-btn" id="btn-battle-flee">Rút lui</button>
             </div>
           </div>
-          <canvas id="battle-canvas"></canvas>
-        </div>
-        <div class="battle-dock">
-          <div class="battle-controls-bar">
-            <div class="battle-timer-box">
-              <span class="battle-timer-label">Trận đấu</span>
-              <span class="battle-round" id="battle-round">0s · Ta 2 vs Địch 2</span>
-            </div>
-            <div class="battle-ctrl-btns">
-              <button type="button" class="ctrl-btn active" id="btn-battle-auto">Tự chiêu: Bật</button>
-              <button type="button" class="ctrl-btn" id="btn-battle-speed">1x</button>
-            </div>
-          </div>
-          <div class="battle-buffs" id="battle-buffs">
+          <div class="battle-buffs" id="battle-buffs" hidden>
             <span class="buff-chip muted">Buff đội hình: Chưa kích hoạt Kích Duyên</span>
           </div>
+          <canvas id="battle-canvas"></canvas>
           <div class="battle-ticker">
             <span id="battle-log">Khai trận! Chạm chân dung khi đầy Nộ để tung tuyệt kỹ.</span>
           </div>
-          <button type="button" class="bond-combo-btn" id="btn-bond-combo" disabled>
-            <div class="bond-combo-avatars">
-              <img id="bond-img-a" src="./assets/images/hero/traveler.webp" alt="Trần Phong" />
-              <img id="bond-img-b" src="./assets/images/portraits/kha_van.webp" alt="Đồng hành" />
-            </div>
-            <div class="bond-combo-body">
-              <div class="bond-combo-top">
-                <span class="bond-combo-title" id="bond-combo-title">Song Kiếm Rồng Lửa</span>
-                <span class="bond-combo-sub" id="bond-combo-sub">Hợp Lực: 0/90</span>
+        </div>
+        <div class="battle-dock">
+          <div class="battle-controls-bar">
+            <button type="button" class="bond-combo-btn" id="btn-bond-combo" disabled>
+              <div class="bond-combo-avatars">
+                <img id="bond-img-a" src="./assets/images/hero/traveler.webp" alt="Trần Phong" />
+                <img id="bond-img-b" src="./assets/images/portraits/kha_van.webp" alt="Đồng hành" />
               </div>
-              <div class="bond-combo-track"><div class="bond-combo-fill" id="bond-combo-fill" style="width:0%"></div></div>
+              <div class="bond-combo-body">
+                <div class="bond-combo-top">
+                  <span class="bond-combo-title" id="bond-combo-title">Song Kiếm Rồng Lửa</span>
+                  <span class="bond-combo-sub" id="bond-combo-sub">0/90</span>
+                </div>
+                <div class="bond-combo-track"><div class="bond-combo-fill" id="bond-combo-fill" style="width:0%"></div></div>
+              </div>
+            </button>
+            <div class="battle-ctrl-btns">
+              <button type="button" class="ctrl-btn active" id="btn-battle-auto">Tự chiêu</button>
+              <button type="button" class="ctrl-btn" id="btn-battle-speed">1x</button>
             </div>
-          </button>
+          </div>
           <div class="battle-skills" id="battle-skills">
           <button type="button" class="skill-card" id="skill-hero" disabled>
             <img id="skill-hero-img" src="./assets/images/skills7/hero_CaiBang_ult.webp" alt="Tuyệt Kỹ" />
@@ -237,6 +237,6 @@
     </section>
   </div>
 
-  <script type="module" src="./src/main.js?v=2.54.0"></script>
+  <script type="module" src="./src/main.js?v=2.55.0"></script>
 </body>
 </html>

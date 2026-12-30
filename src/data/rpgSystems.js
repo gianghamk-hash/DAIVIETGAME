@@ -612,11 +612,14 @@ export function getGearEnhanceCost(item, curLv = 0) {
 export function enhanceGearItem(save, itemId) {
   const item = GEAR_BY_ID[itemId];
   if (!item) return { ok: false, msg: 'Không tìm thấy trang bị.' };
+  if (!Array.isArray(save.ownedGear) || !save.ownedGear.includes(itemId)) {
+    return { ok: false, msg: 'Trang bị chưa có trong hành trang.' };
+  }
   const curLv = getGearEnhanceLevel(save, itemId);
   if (curLv >= GEAR_MAX_ENHANCE) return { ok: false, msg: `${item.name} đã đạt cường hóa tối đa (+${GEAR_MAX_ENHANCE}).` };
   const cost = getGearEnhanceCost(item, curLv);
   if ((save.silver || 0) < cost) return { ok: false, msg: `Cần ${cost} Bạc để cường hóa lên +${curLv + 1}.` };
-  save.silver -= cost;
+  save.silver = Math.max(0, Math.round((Number(save.silver) || 0) - cost));
   if (!save.gearEnhance) save.gearEnhance = {};
   save.gearEnhance[itemId] = curLv + 1;
   return { ok: true, level: curLv + 1, cost, msg: `Cường hóa thành công ${item.name} +${curLv + 1} (+${(curLv + 1) * 14}% chỉ số)!` };
@@ -641,7 +644,10 @@ export function sellGearItem(save, itemId) {
   const enhLv = copies <= 1 ? getGearEnhanceLevel(save, itemId) : 0;
   const gain = getGearSellValue(item, enhLv);
   inv.splice(idx, 1);
-  save.silver = (save.silver || 0) + gain;
+  if (copies <= 1 && save.gearEnhance && itemId in save.gearEnhance) {
+    delete save.gearEnhance[itemId];
+  }
+  save.silver = Math.max(0, Math.round((Number(save.silver) || 0) + gain));
   return { ok: true, gain, msg: `Đã bán ${item.name}, thu về +${gain} Bạc.` };
 }
 

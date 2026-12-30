@@ -42,6 +42,9 @@ import {
   GEAR_GACHA_RARITIES, GEAR_GACHA_CONFIG,
   spinHeroGacha, spinGearGacha, unlockStoryRecruitsUpTo,
   FISH_TABLE, castFishingLine,
+  FISHING_DAILY_LIMIT, FISHING_PREMIUM_COST,
+  MAZE_DAILY_RUNS, ESCORT_DAILY_LIMIT, ARENA_DAILY_REWARD_LIMIT, BOUNTY_DAILY_LIMIT,
+  getVnDayKey, getVnWeekKey,
   MAZE_MAX_FLOOR, resolveMazeStep,
   WEEKLY_BOSSES, buildWeeklyBossPack,
   ACHIEVEMENTS,
@@ -74,7 +77,7 @@ import {
   ELEMENTAL_TOWERS, isElementalTowerOpen, buildElemTowerBattlePack,
 } from './data/expandedActivities.js';
 
-const APP_VERSION = '2.54.0';
+const APP_VERSION = '2.55.0';
 const SAVE_KEY = 'daivietgame_save_v1';
 const CINEMATIC_EP_IDS = new Set(['D01H01', 'D01H04', 'D01H06', 'D01H10', 'D01H12', 'D01H14', 'D01H17', 'D01H19', 'D06H18', 'D10H19', 'D15H19', 'D20H19', 'D23H14', 'D28H08']);
 
@@ -318,10 +321,24 @@ function normalizeFormation(raw) {
 }
 
 function defaultSideStats() {
+  const dayKey = getVnDayKey();
+  const weekKey = getVnWeekKey();
   return {
     fishCaught: [],
     fishStock: 0,
     herbs: 2,
+    fishDay: dayKey,
+    fishCastsLeft: FISHING_DAILY_LIMIT,
+    mazeDay: dayKey,
+    mazeRunsLeft: MAZE_DAILY_RUNS,
+    escortDay: dayKey,
+    escortRunsLeft: ESCORT_DAILY_LIMIT,
+    arenaDay: dayKey,
+    arenaRewardLeft: ARENA_DAILY_REWARD_LIMIT,
+    bountyDay: dayKey,
+    bountyRunsLeft: BOUNTY_DAILY_LIMIT,
+    weeklyBossWeek: weekKey,
+    weeklyBossClaimed: [],
     bauCuaWins: 0,
     gachaSpins: 0,
     gachaSinceEpic: 0,
@@ -347,6 +364,26 @@ function defaultSideStats() {
   };
 }
 
+function ensureDailyEconomyQuotas(s) {
+  if (!s) return;
+  if (!s.sideStats) s.sideStats = defaultSideStats();
+  const ss = s.sideStats;
+  const dayKey = getVnDayKey();
+  const weekKey = getVnWeekKey();
+  if (ss.fishDay !== dayKey) { ss.fishDay = dayKey; ss.fishCastsLeft = FISHING_DAILY_LIMIT; }
+  if (ss.mazeDay !== dayKey) { ss.mazeDay = dayKey; ss.mazeRunsLeft = MAZE_DAILY_RUNS; }
+  if (ss.escortDay !== dayKey) { ss.escortDay = dayKey; ss.escortRunsLeft = ESCORT_DAILY_LIMIT; }
+  if (ss.arenaDay !== dayKey) { ss.arenaDay = dayKey; ss.arenaRewardLeft = ARENA_DAILY_REWARD_LIMIT; }
+  if (ss.bountyDay !== dayKey) { ss.bountyDay = dayKey; ss.bountyRunsLeft = BOUNTY_DAILY_LIMIT; }
+  if (ss.weeklyBossWeek !== weekKey) { ss.weeklyBossWeek = weekKey; ss.weeklyBossClaimed = []; }
+  ss.fishCastsLeft = Math.max(0, Math.min(FISHING_DAILY_LIMIT, Number(ss.fishCastsLeft ?? FISHING_DAILY_LIMIT)));
+  ss.mazeRunsLeft = Math.max(0, Math.min(MAZE_DAILY_RUNS, Number(ss.mazeRunsLeft ?? MAZE_DAILY_RUNS)));
+  ss.escortRunsLeft = Math.max(0, Math.min(ESCORT_DAILY_LIMIT, Number(ss.escortRunsLeft ?? ESCORT_DAILY_LIMIT)));
+  ss.arenaRewardLeft = Math.max(0, Math.min(ARENA_DAILY_REWARD_LIMIT, Number(ss.arenaRewardLeft ?? ARENA_DAILY_REWARD_LIMIT)));
+  ss.bountyRunsLeft = Math.max(0, Math.min(BOUNTY_DAILY_LIMIT, Number(ss.bountyRunsLeft ?? BOUNTY_DAILY_LIMIT)));
+  if (!Array.isArray(ss.weeklyBossClaimed)) ss.weeklyBossClaimed = [];
+}
+
 function defaultSave() {
   return {
     epIndex: 0,
@@ -362,6 +399,8 @@ function defaultSave() {
     battleSquad: [],
     compStars: {},
     compShards: {},
+    gearEnhance: {},
+    signatureWeapons: {},
     activeFollowers: ['kha_van'],
     pairAffinity: {},
     readCompStories: [],
@@ -386,19 +425,33 @@ function sanitizeSaveObject(p) {
   const def = defaultSave();
   const epIndex = Math.max(0, Math.min(ALL_EPISODES.length, Number(p?.epIndex) || 0));
   const maxEpIndex = Math.max(epIndex, Math.min(ALL_EPISODES.length, Number(p?.maxEpIndex) || 0));
-  return {
+  const cleanNumMap = (obj, minVal = 0, maxVal = 9999) => {
+    const out = {};
+    if (obj && typeof obj === 'object') {
+      for (const [k, v] of Object.entries(obj)) {
+        const n = Math.floor(Number(v));
+        if (Number.isFinite(n) && n >= minVal) out[k] = Math.min(maxVal, n);
+      }
+    }
+    return out;
+  };
+  const out = {
     ...def,
     epIndex,
     maxEpIndex,
     unlockAllRegions: Boolean(p?.unlockAllRegions),
-    level: Math.max(1, Number(p?.level) || 1),
-    xp: Math.max(0, Number(p?.xp) || 0),
-    silver: p?.silver != null ? Math.max(0, Number(p.silver) || 0) : 60,
-    forgeLv: Math.max(0, Number(p?.forgeLv) || 0),
+    level: Math.max(1, Math.min(30, Math.floor(Number(p?.level) || 1))),
+    xp: Math.max(0, Math.floor(Number(p?.xp) || 0)),
+    silver: p?.silver != null ? Math.max(0, Math.floor(Number(p.silver) || 0)) : 60,
+    forgeLv: Math.max(0, Math.floor(Number(p?.forgeLv) || 0)),
     karma: Number(p?.karma) || 0,
     decisions: p?.decisions && typeof p.decisions === 'object' ? p.decisions : {},
     recruited: Array.isArray(p?.recruited) && p.recruited.length ? p.recruited : ['kha_van'],
     battleSquad: Array.isArray(p?.battleSquad) ? p.battleSquad.slice(0, 4) : [],
+    compStars: cleanNumMap(p?.compStars, 1, 5),
+    compShards: cleanNumMap(p?.compShards, 0, 9999),
+    gearEnhance: cleanNumMap(p?.gearEnhance, 0, 10),
+    signatureWeapons: cleanNumMap(p?.signatureWeapons, 0, 10),
     activeFollowers: Array.isArray(p?.battleSquad) ? ['kha_van', ...p.battleSquad.slice(0, 4)].slice(0, 5) : ['kha_van'],
     pairAffinity: (p?.pairAffinity && typeof p.pairAffinity === 'object') ? { ...p.pairAffinity } : {},
     readCompStories: Array.isArray(p?.readCompStories) ? p.readCompStories.slice() : [],
@@ -435,10 +488,13 @@ function sanitizeSaveObject(p) {
         ...ps,
         formationLevels: { ...(ps.formationLevels || {}) },
         towerMilestonesClaimed: Array.isArray(ps.towerMilestonesClaimed) ? ps.towerMilestonesClaimed.slice() : [],
+        weeklyBossClaimed: Array.isArray(ps.weeklyBossClaimed) ? ps.weeklyBossClaimed.slice() : [],
         elemFloors: { ...ds.elemFloors, ...(ps.elemFloors || {}) },
       };
     })(),
   };
+  ensureDailyEconomyQuotas(out);
+  return out;
 }
 
 function loadSave() {
@@ -559,14 +615,15 @@ let partySubTab = 'board';
 let bagSlotFilter = 'weapon';
 
 let bauCuaFace = 'bau';
-let bauCuaStake = 15;
+let bauCuaStake = 10;
 let lastBauCuaResult = null;
 let lastGachaResults = [];
 let lastFishCatch = null;
-let mazeState = { floor: 1, lastLog: 'Chọn một lối đi trong Mật Khố để tiến sâu vào tầng 5.' };
+let mazeState = { floor: 1, inRun: false, pendingBattle: null, lastLog: 'Chọn một lối đi trong Mật Khố để tiến sâu vào tầng 5.' };
 let campSubTab = 'cook';
 let gachaSubTab = 'hero';
 let escortRunState = null;
+const escortPendingByTier = {};
 
 function currentEpisode() {
   return ALL_EPISODES[save.epIndex] || null;
@@ -726,46 +783,66 @@ function syncHud() {
 }
 
 function grantRewards(silver, xp, label) {
-  save.silver += silver;
-  save.xp += xp;
-  while (save.xp >= save.level * 120) {
-    save.xp -= save.level * 120;
-    save.level += 1;
-    showToast(`Lên Cấp ${save.level}! Nhận +1 Điểm Tâm Pháp.`);
+  const safeSilver = Math.max(0, Math.round(Number(silver) || 0));
+  const safeXp = Math.max(0, Math.round(Number(xp) || 0));
+  save.silver = Math.max(0, Math.round((Number(save.silver) || 0) + safeSilver));
+  if (save.level < 30) {
+    save.xp = Math.max(0, Math.round((Number(save.xp) || 0) + safeXp));
+    while (save.level < 30 && save.xp >= save.level * 120) {
+      save.xp -= save.level * 120;
+      save.level += 1;
+      showToast(`Lên Cấp ${save.level}! Nhận +2 Điểm Tiềm Năng & +1 Kỹ Năng.`);
+    }
+    if (save.level >= 30) save.xp = 0;
   }
   writeSave(save);
   syncHud();
-  if (label) showToast(`${label}: +${silver} Bạc, +${xp} Kinh nghiệm`);
+  if (label) {
+    const parts = [];
+    if (safeSilver > 0) parts.push(`+${safeSilver} Bạc`);
+    if (safeXp > 0) parts.push(`+${safeXp} Kinh nghiệm`);
+    showToast(parts.length ? `${label}: ${parts.join(', ')}` : label);
+  }
 }
 
 function completeEpisode(ep) {
+  ensureDailyEconomyQuotas(save);
   if (ep.isBounty) {
     save.sideStats.bountyKills = (save.sideStats.bountyKills || 0) + 1;
     if (!Array.isArray(save.sideStats.bountyCleared)) save.sideStats.bountyCleared = [];
     if (ep.bountyId && !save.sideStats.bountyCleared.includes(ep.bountyId)) {
       save.sideStats.bountyCleared.push(ep.bountyId);
     }
-    save.karma = (save.karma || 0) + (ep.karma || 3);
-    const drop = rollBonusGearDrop(save, ep.gearChance || 0.35);
-    let shardNote = '';
-    const recComps = save.recruited.filter((id) => id !== 'kha_van');
-    if (ep.shards > 0 && recComps.length) {
-      const pickId = recComps[Math.floor(Math.random() * recComps.length)];
-      save.compShards[pickId] = (save.compShards[pickId] || 0) + ep.shards;
-      const cname = COMPANIONS.find((c) => c.id === pickId)?.name || 'Đồng hành';
-      shardNote = ` & +${ep.shards} Mảnh ${cname}`;
+    if (save.sideStats.bountyRunsLeft > 0) {
+      save.sideStats.bountyRunsLeft = Math.max(0, save.sideStats.bountyRunsLeft - 1);
+      save.karma = (save.karma || 0) + (ep.karma || 3);
+      const drop = rollBonusGearDrop(save, ep.gearChance || 0.35);
+      let shardNote = '';
+      const recComps = save.recruited.filter((id) => id !== 'kha_van');
+      if (ep.shards > 0 && recComps.length) {
+        const pickId = recComps[Math.floor(Math.random() * recComps.length)];
+        save.compShards[pickId] = (save.compShards[pickId] || 0) + ep.shards;
+        const cname = COMPANIONS.find((c) => c.id === pickId)?.name || 'Đồng hành';
+        shardNote = ` & +${ep.shards} Mảnh ${cname}`;
+      }
+      grantRewards(
+        ep.silver,
+        ep.xp,
+        `Hoàn thành ${ep.title} (+${ep.karma || 3} Danh vọng)${drop ? ` · Rơi [${drop.name}]` : ''}${shardNote}`
+      );
+    } else {
+      grantRewards(0, 0, `Hoàn thành ${ep.title} (Hết lượt thưởng Truy Nã hôm nay)`);
     }
-    grantRewards(
-      ep.silver,
-      ep.xp,
-      `Hoàn thành ${ep.title} (+${ep.karma || 3} Danh vọng)${drop ? ` · Rơi [${drop.name}]` : ''}${shardNote}`
-    );
     return;
   }
   if (ep.isVillagerQuest) {
     if (!Array.isArray(save.sideStats.villagerQuestsDone)) save.sideStats.villagerQuestsDone = [];
     const firstTime = Boolean(ep.villagerQuestId && !save.sideStats.villagerQuestsDone.includes(ep.villagerQuestId));
-    if (firstTime) save.sideStats.villagerQuestsDone.push(ep.villagerQuestId);
+    if (!firstTime) {
+      grantRewards(0, 0, `Ôn lại ${ep.title} (Đã nhận thưởng ủy thác này)`);
+      return;
+    }
+    save.sideStats.villagerQuestsDone.push(ep.villagerQuestId);
     save.karma = (save.karma || 0) + (ep.karma || 8);
     const foughtSquad = buildActiveSquadDescriptors(ep);
     const activeIds = foughtSquad.map((u) => (u.isHero ? 'hero' : u.isKv ? 'kha_van' : u.compId)).filter(Boolean);
@@ -794,6 +871,12 @@ function completeEpisode(ep) {
     if (ep.bossId && !save.sideStats.bossKills.includes(ep.bossId)) {
       save.sideStats.bossKills.push(ep.bossId);
     }
+    const alreadyClaimedWeek = Boolean(ep.bossId && save.sideStats.weeklyBossClaimed.includes(ep.bossId));
+    if (alreadyClaimedWeek) {
+      grantRewards(0, 0, `Tái đấu thắng ${ep.title} (Đã nhận thưởng tuần này)`);
+      return;
+    }
+    if (ep.bossId) save.sideStats.weeklyBossClaimed.push(ep.bossId);
     const drop = rollBonusGearDrop(save, 0.65);
     let shardNote = '';
     const recComps = save.recruited.filter((id) => id !== 'kha_van');
@@ -813,12 +896,19 @@ function completeEpisode(ep) {
       drop = rollBonusGearDrop(save, 1.0);
       mazeState = {
         floor: 1,
+        inRun: false,
+        pendingBattle: null,
         lastLog: drop
           ? `Phá đảo 5 tầng Mê Cung! Rơi trang bị [${drop.name}] (${drop.slotLabel}).`
           : `Chúc mừng phá đảo trọn vẹn 5 tầng Mê Cung! (Tổng lần phá đảo: ${save.sideStats.mazeClears})`,
       };
     } else {
-      mazeState = { floor: ep.mazeFloor + 1, lastLog: `Đã dọn sạch phục kích tầng ${ep.mazeFloor}! Tiến lên tầng ${ep.mazeFloor + 1}.` };
+      mazeState = {
+        floor: ep.mazeFloor + 1,
+        inRun: true,
+        pendingBattle: null,
+        lastLog: `Đã dọn sạch phục kích tầng ${ep.mazeFloor}! Tiến lên tầng ${ep.mazeFloor + 1}.`,
+      };
     }
     grantRewards(ep.silver, ep.xp, drop ? `Phá đảo Mê Cung · Rơi [${drop.name}]` : `Thắng Mê Cung Tầng ${ep.mazeFloor}`);
     writeSave(save);
@@ -827,15 +917,23 @@ function completeEpisode(ep) {
   }
   if (ep.isEscort) {
     save.sideStats.escortClears = (save.sideStats.escortClears || 0) + 1;
-    const addH = Math.max(1, Number(ep.bonusHerb) || 1);
-    save.sideStats.herbs = (save.sideStats.herbs || 0) + addH;
-    const drop = rollBonusGearDrop(save, 0.35);
+    if (ep.escortTierId && escortPendingByTier[ep.escortTierId]) {
+      delete escortPendingByTier[ep.escortTierId];
+    }
     escortRunState = null;
-    grantRewards(
-      ep.silver,
-      ep.xp,
-      `Áp tiêu thành công! +${addH} Thảo Dược${drop ? ` · Rơi [${drop.name}]` : ''}`
-    );
+    if (save.sideStats.escortRunsLeft > 0) {
+      save.sideStats.escortRunsLeft = Math.max(0, save.sideStats.escortRunsLeft - 1);
+      const addH = Math.max(1, Number(ep.bonusHerb) || 1);
+      save.sideStats.herbs = (save.sideStats.herbs || 0) + addH;
+      const drop = rollBonusGearDrop(save, 0.35);
+      grantRewards(
+        ep.silver,
+        ep.xp,
+        `Áp tiêu thành công! +${addH} Thảo Dược${drop ? ` · Rơi [${drop.name}]` : ''}`
+      );
+    } else {
+      grantRewards(0, 0, 'Áp tiêu hoàn tất (Đã hết lượt thưởng hôm nay)');
+    }
     writeSave(save);
     openDrawer('escort');
     return;
@@ -847,7 +945,12 @@ function completeEpisode(ep) {
     save.sideStats.arenaWins = (save.sideStats.arenaWins || 0) + 1;
     const nextRank = arenaRankFor(save.sideStats.arenaPoints);
     const rankMsg = nextRank.id !== prevRank.id ? ` · Thăng hạng [${nextRank.name}]!` : '';
-    grantRewards(ep.silver, ep.xp, `Thắng Lôi Đài (+${gain} Điểm)${rankMsg}`);
+    if (save.sideStats.arenaRewardLeft > 0) {
+      save.sideStats.arenaRewardLeft = Math.max(0, save.sideStats.arenaRewardLeft - 1);
+      grantRewards(ep.silver, ep.xp, `Thắng Lôi Đài (+${gain} Điểm)${rankMsg}`);
+    } else {
+      grantRewards(0, 0, `Thắng Lôi Đài (+${gain} Điểm · Hết thưởng Bạc/KN hôm nay)${rankMsg}`);
+    }
     writeSave(save);
     openDrawer('arena');
     return;
@@ -879,6 +982,7 @@ function completeEpisode(ep) {
   }
 
   const prevMaxCh = getMaxChapterReached(save);
+  const isFirstClear = save.epIndex >= (save.maxEpIndex || 0);
   save.epIndex = Math.min(ALL_EPISODES.length, save.epIndex + 1);
   save.maxEpIndex = Math.max(save.maxEpIndex || 0, save.epIndex);
   const newStoryComps = unlockStoryRecruitsUpTo(save, save.maxEpIndex, ALL_EPISODES);
@@ -889,14 +993,23 @@ function completeEpisode(ep) {
   }
   const newMaxCh = getMaxChapterReached(save);
 
-  const bossDrop = ep.kind === 'boss' ? rollBonusGearDrop(save, 0.55) : null;
-  grantRewards(
-    ep.silver,
-    ep.xp,
-    bossDrop
-      ? `Thắng Boss Ch.${ep.chapter} · Rơi [${bossDrop.name}]`
-      : `Hoàn thành Ch.${ep.chapter} Hồi ${ep.episode}`
-  );
+  if (isFirstClear) {
+    if (save.sideStats.fishCastsLeft < FISHING_DAILY_LIMIT) {
+      save.sideStats.fishCastsLeft = Math.min(FISHING_DAILY_LIMIT, save.sideStats.fishCastsLeft + 1);
+    }
+    const bossDrop = ep.kind === 'boss' ? rollBonusGearDrop(save, 0.55) : null;
+    grantRewards(
+      ep.silver,
+      ep.xp,
+      bossDrop
+        ? `Thắng Boss Ch.${ep.chapter} · Rơi [${bossDrop.name}]`
+        : `Hoàn thành Ch.${ep.chapter} Hồi ${ep.episode}`
+    );
+  } else {
+    writeSave(save);
+    syncHud();
+    showToast(`Ôn lại Ch.${ep.chapter} Hồi ${ep.episode} (Đã nhận thưởng lần đầu)`);
+  }
 
   // Check if one or more World Map regions just cleared their Fog of War
   const newlyUnlockedRegions = [];
@@ -1369,6 +1482,7 @@ const battle = new BattleEngine(el('battle-canvas'), overworld.maps.ch1, audio, 
   roundEl: el('battle-round'),
   skillsEl: el('battle-skills'),
   buffsEl: el('battle-buffs'),
+  buffsBtn: el('btn-battle-buffs'),
   btnHero: el('skill-hero'),
   btnKv: el('skill-kv'),
   btnBond: el('btn-bond-combo'),
@@ -1388,6 +1502,10 @@ const battle = new BattleEngine(el('battle-canvas'), overworld.maps.ch1, audio, 
   resultTips: el('battle-result-tips'),
   btnContinue: el('btn-battle-continue'),
   btnRetry: el('btn-battle-retry'),
+  onDefeatShortcut: (tabKey) => {
+    closeBattle(false);
+    openDrawer(tabKey);
+  },
 });
 
 let activeBattleEp = null;
@@ -1404,6 +1522,44 @@ function exitSideMissionToStory(toastMsg = null) {
   syncFollowers();
   syncHud();
   if (toastMsg) showToast(toastMsg);
+}
+
+function estimateSquadCombatPower(ep = null) {
+  const prog = computeHeroProgression(save);
+  const fs = prog.fullStats || {};
+  const heroPow = Math.round(
+    (fs.maxHp || 1200) * 0.22 +
+    Math.max(fs.physicalAtk || 80, fs.magicalAtk || 80) * 4.5 +
+    ((fs.physicalDef || 40) + (fs.magicalDef || 40)) * 2.2 +
+    (fs.critRate || 0.1) * 1000 +
+    (fs.dodgeRate || 0.05) * 800
+  );
+  const squad = buildActiveSquadDescriptors(ep);
+  const lv = Math.max(1, Number(save.level) || 1);
+  let total = heroPow;
+  for (const u of squad) {
+    if (u.isHero) continue;
+    const stars = u.compId ? Math.max(1, Number(save.compStars?.[u.compId] || 1)) : 1;
+    const starMul = 1 + (stars - 1) * 0.16;
+    const tierMul = u.compId ? (1 + ((COMPANIONS.find((c) => c.id === u.compId)?.tier || 2) - 1) * 0.07) : 1.05;
+    total += Math.round((880 + lv * 145) * starMul * tierMul);
+  }
+  const activeForm = computeActiveFormationBuff(save.sideStats);
+  if (activeForm?.level) total = Math.round(total * (1 + activeForm.level * 0.035));
+  if (save.sideStats?.activeMeal) total = Math.round(total * 1.12);
+  const compUnits = squad.filter((u) => u.compId);
+  const syn = computeSquadSynergies(save, compUnits);
+  if (syn.active?.length) total = Math.round(total * (1 + Math.min(0.18, syn.active.length * 0.05)));
+  return total;
+}
+
+function estimateRecommendedPower(ch, isBossFight, isStoryDuel, ep) {
+  const explicitLv = Number(ep?.battlePack?.enemyLevel || 0);
+  const effCh = explicitLv > 0 ? Math.min(28, Math.max(1, Math.round(explicitLv * 0.6))) : Math.max(1, Math.min(28, ch));
+  if (effCh === 1) return isBossFight ? 2000 : 1500;
+  if (isStoryDuel) return Math.round((2400 + effCh * 490) * (effCh >= 25 ? 1.15 : 0.92));
+  const base = 2400 + (effCh - 1) * 1420;
+  return Math.round(base * (isBossFight ? 1.28 : 0.94));
 }
 
 function renderSynergyBox(container, ep = null) {
@@ -1456,14 +1612,29 @@ function openBattlePrep(ep) {
   const isWeekly = Boolean(ep.isWeeklyBoss);
   const enemies = Array.isArray(ep.battlePack?.enemies) ? ep.battlePack.enemies : [];
   const isBossFight = Boolean(isWeekly || ep.kind === 'boss' || enemies.some((e) => e.isBoss));
+  const isStoryDuel = Boolean(ep.battlePack?.isDuel);
   const baseLv = storyEnemyLevel(ch, epNum, isBossFight, isWeekly);
   const maxLv = isBossFight ? Math.min(30, baseLv + 1) : baseLv;
   prepTitle.textContent = `${ep.battlePack.title} · Địch Cấp ${baseLv === maxLv ? baseLv : `${baseLv}–${maxLv}`}`;
   renderFormationBoard(prepGrid, ep);
+
+  const myPow = estimateSquadCombatPower(ep);
+  const recPow = estimateRecommendedPower(ch, isBossFight, isStoryDuel, ep);
+  const ratio = myPow / Math.max(1, recPow);
+  const [badgeCls, badgeTxt] = ratio >= 1.15
+    ? ['easy', 'Áp Đảo']
+    : ratio >= 0.92
+      ? ['even', 'Cân Sức']
+      : ratio >= 0.72
+        ? ['hard', 'Thử Thách']
+        : ['danger', 'Nguy Hiểm'];
+  const powBox = document.createElement('div');
+  powBox.className = 'prep-power-box';
+  powBox.innerHTML = `<div class="prep-power-vals"><span>Lực Chiến Đội Ta: <strong>${myPow.toLocaleString('vi-VN')}</strong></span><span>Đề Xuất Trận Này: ${recPow.toLocaleString('vi-VN')}</span></div><span class="prep-power-badge ${badgeCls}">${badgeTxt}</span>`;
+  prepGrid.prepend(powBox);
+
   renderSynergyBox(prepGrid, ep);
   prepEnemies.replaceChildren();
-
-  const isStoryDuel = Boolean(ep.battlePack?.isDuel);
   if (isStoryDuel) {
     const intel = document.createElement('div');
     intel.className = 'enemy-pill';
@@ -1760,9 +1931,16 @@ el('btn-prep-start').addEventListener('click', () => {
 el('skill-hero').addEventListener('click', () => battle.castUltimate('hero'));
 el('skill-kv').addEventListener('click', () => battle.castUltimate('kv'));
 el('btn-bond-combo').addEventListener('click', () => battle.castBondCombo());
+el('btn-battle-buffs')?.addEventListener('click', (e) => {
+  const panel = el('battle-buffs');
+  if (!panel) return;
+  panel.hidden = !panel.hidden;
+  e.currentTarget.classList.toggle('open', !panel.hidden);
+});
 el('btn-battle-auto').addEventListener('click', (e) => {
   const on = battle.toggleAutoUltimate();
-  e.target.textContent = on ? 'Tự chiêu: Bật' : 'Tự chiêu: Tắt';
+  e.target.textContent = on ? 'Tự chiêu' : 'Thủ công';
+  e.target.classList.toggle('active', on);
   uiPrefs.autoUlt = on;
   saveUiPrefs(uiPrefs);
 });
@@ -1812,7 +1990,10 @@ function applyUiPrefs() {
   if (typeof uiPrefs.autoUlt === 'boolean') {
     battle.autoUlt = uiPrefs.autoUlt;
     const autoBtn = el('btn-battle-auto');
-    if (autoBtn) autoBtn.textContent = battle.autoUlt ? 'Tự chiêu: Bật' : 'Tự chiêu: Tắt';
+    if (autoBtn) {
+      autoBtn.textContent = battle.autoUlt ? 'Tự chiêu' : 'Thủ công';
+      autoBtn.classList.toggle('active', battle.autoUlt);
+    }
   }
   if (Number.isFinite(Number(uiPrefs.zoomLevel)) && overworld?.setZoomLevel) {
     overworld.setZoomLevel(Number(uiPrefs.zoomLevel));
@@ -3083,11 +3264,13 @@ function openDrawer(tab) {
       drawerBody.appendChild(stBox);
     }
   } else if (tab === 'fishing') {
-    drawerTitle.textContent = 'Câu Cá Sông Hồng';
+    ensureDailyEconomyQuotas(save);
+    const castsLeft = save.sideStats.fishCastsLeft;
+    drawerTitle.textContent = `Câu Cá Sông Hồng (${castsLeft}/${FISHING_DAILY_LIMIT})`;
     const caught = save.sideStats.fishCaught || [];
     const head = document.createElement('div');
     head.className = 'card-row';
-    head.innerHTML = `<div class="card-visual-lead"><img src="${UI_ICONS.fish}" class="card-thumb-ic" alt="" /><div><h3>Sổ Cá: ${caught.length}/${FISH_TABLE.length}</h3><div class="stat-chip-row">${statChip(UI_ICONS.coin, `${save.silver}B`)}${statChip(UI_ICONS.fish, `Kho cá: ${save.sideStats.fishStock || 0}`)}${statChip('./assets/images/v900/loot_herb.webp', `Thảo: ${save.sideStats.herbs || 0}`)}</div></div></div>`;
+    head.innerHTML = `<div class="card-visual-lead"><img src="${UI_ICONS.fish}" class="card-thumb-ic" alt="" /><div><h3>Sổ Cá: ${caught.length}/${FISH_TABLE.length} · Lượt câu: ${castsLeft}/${FISHING_DAILY_LIMIT}</h3><p style="font-size:11px;color:#cbd5e1;margin:2px 0 4px;">Làm mới 10 lượt mỗi ngày · Hoàn thành hồi truyện mới +1 lượt</p><div class="stat-chip-row">${statChip(UI_ICONS.coin, `${save.silver}B`)}${statChip(UI_ICONS.fish, `Kho cá: ${save.sideStats.fishStock || 0}`)}${statChip('./assets/images/v900/loot_herb.webp', `Thảo: ${save.sideStats.herbs || 0}`)}</div></div></div>`;
     const campGo = document.createElement('button');
     campGo.type = 'button';
     campGo.className = 'jump-btn cinematic';
@@ -3102,29 +3285,37 @@ function openDrawer(tab) {
     bNorm.type = 'button';
     bNorm.className = 'dlg-btn primary';
     bNorm.style.flex = '1';
-    bNorm.textContent = 'Mồi Thường (0B)';
+    bNorm.textContent = castsLeft > 0 ? 'Mồi Thường (0B · -1 lượt)' : 'Hết lượt hôm nay';
+    bNorm.disabled = castsLeft <= 0;
     bNorm.addEventListener('click', () => {
+      ensureDailyEconomyQuotas(save);
+      if (save.sideStats.fishCastsLeft <= 0) { showToast('Hết lượt câu hôm nay! Đánh thêm cốt truyện hoặc chờ qua ngày.'); return; }
+      save.sideStats.fishCastsLeft -= 1;
       const fish = castFishingLine('normal');
       if (!save.sideStats.fishCaught.includes(fish.id)) save.sideStats.fishCaught.push(fish.id);
       save.sideStats.fishStock = (save.sideStats.fishStock || 0) + 1;
       lastFishCatch = fish;
-      grantRewards(fish.silver, fish.xp, `Câu được ${fish.name}`);
+      grantRewards(fish.silver, fish.xp, `Câu được ${fish.name} (+1 Cá)`);
       openDrawer('fishing');
     });
     const bPrem = document.createElement('button');
     bPrem.type = 'button';
     bPrem.className = 'dlg-btn danger';
     bPrem.style.flex = '1';
-    bPrem.textContent = 'Mồi Thơm (15B)';
+    bPrem.textContent = castsLeft > 0 ? `Mồi Thơm (${FISHING_PREMIUM_COST}B · +2 Cá +1 Thảo)` : 'Hết lượt hôm nay';
+    bPrem.disabled = castsLeft <= 0 || save.silver < FISHING_PREMIUM_COST;
     bPrem.addEventListener('click', () => {
-      if (save.silver < 15) { showToast('Cần 15 Bạc.'); return; }
-      save.silver -= 15;
+      ensureDailyEconomyQuotas(save);
+      if (save.sideStats.fishCastsLeft <= 0) { showToast('Hết lượt câu hôm nay!'); return; }
+      if (save.silver < FISHING_PREMIUM_COST) { showToast(`Cần ${FISHING_PREMIUM_COST} Bạc.`); return; }
+      save.silver = Math.max(0, save.silver - FISHING_PREMIUM_COST);
+      save.sideStats.fishCastsLeft -= 1;
       const fish = castFishingLine('premium');
       if (!save.sideStats.fishCaught.includes(fish.id)) save.sideStats.fishCaught.push(fish.id);
       save.sideStats.fishStock = (save.sideStats.fishStock || 0) + 2;
       save.sideStats.herbs = (save.sideStats.herbs || 0) + 1;
       lastFishCatch = fish;
-      grantRewards(fish.silver, fish.xp, `Câu được ${fish.name}`);
+      grantRewards(fish.silver, fish.xp, `Câu được ${fish.name} (+2 Cá, +1 Thảo)`);
       openDrawer('fishing');
     });
     bar.append(bNorm, bPrem);
@@ -3147,67 +3338,95 @@ function openDrawer(tab) {
       drawerBody.appendChild(row);
     }
   } else if (tab === 'maze') {
+    ensureDailyEconomyQuotas(save);
+    const runsLeft = save.sideStats.mazeRunsLeft;
     drawerTitle.textContent = `Mật Khố · Tầng ${mazeState.floor}/${MAZE_MAX_FLOOR}`;
     const towerIc = UI_ICONS.tower[Math.min(4, Math.max(0, mazeState.floor - 1))];
     const info = document.createElement('div');
     info.className = 'card-row';
-    info.innerHTML = `<div class="card-visual-lead"><img src="${towerIc}" class="card-thumb-ic" alt="" /><div><h3>Tầng ${mazeState.floor}/${MAZE_MAX_FLOOR} · Phá đảo: ${save.sideStats.mazeClears || 0}</h3><p>${mazeState.lastLog}</p></div></div>`;
+    info.innerHTML = `<div class="card-visual-lead"><img src="${towerIc}" class="card-thumb-ic" alt="" /><div><h3>Tầng ${mazeState.floor}/${MAZE_MAX_FLOOR} · Lượt hôm nay: ${runsLeft}/${MAZE_DAILY_RUNS}</h3><p>${mazeState.lastLog}</p><div class="stat-chip-row">${statChip(UI_ICONS.trophy, `Phá đảo: ${save.sideStats.mazeClears || 0}`)}${mazeState.inRun ? statChip(UI_ICONS.flag, 'Đang thám hiểm') : ''}</div></div></div>`;
     drawerBody.appendChild(info);
 
-    const paths = document.createElement('div');
-    paths.className = 'subtab-bar';
-    const pathDefs = [
-      ['Lối Trái', UI_ICONS.ambush],
-      ['Lối Giữa', UI_ICONS.chest],
-      ['Lối Phải', UI_ICONS.spring],
-    ];
-    for (const [dir, pIc] of pathDefs) {
-      const pb = document.createElement('button');
-      pb.type = 'button';
-      pb.className = 'dlg-btn primary maze-path-btn';
-      pb.style.flex = '1';
-      pb.innerHTML = `<img src="${pIc}" alt="" /><span>${dir}</span>`;
-      pb.addEventListener('click', () => {
-        const curFloor = mazeState.floor;
-        const ev = resolveMazeStep(curFloor, save.level);
-        if (ev.kind === 'ambush' || ev.kind === 'boss') {
-          closeDrawer();
-          openBattlePrep({
-            id: `MAZE_F${curFloor}`,
-            title: ev.title,
-            isMazeBattle: true,
-            mazeFloor: curFloor,
-            silver: ev.silver,
-            xp: ev.xp,
-            battlePack: { title: ev.title, enemies: ev.enemies },
-          });
-        } else {
-          grantRewards(ev.silver, ev.xp, ev.title);
-          mazeState = { floor: Math.min(MAZE_MAX_FLOOR, curFloor + 1), lastLog: `${dir}: ${ev.desc}` };
-          openDrawer('maze');
-        }
+    const canStep = mazeState.inRun || runsLeft > 0;
+    if (mazeState.pendingBattle) {
+      const ambBtn = document.createElement('button');
+      ambBtn.type = 'button';
+      ambBtn.className = 'dlg-btn danger';
+      ambBtn.style.width = '100%';
+      ambBtn.textContent = `Tiếp Tục Chiến Đấu: ${mazeState.pendingBattle.title}`;
+      ambBtn.addEventListener('click', () => {
+        closeDrawer();
+        openBattlePrep(mazeState.pendingBattle);
       });
-      paths.appendChild(pb);
+      drawerBody.appendChild(ambBtn);
+    } else {
+      const paths = document.createElement('div');
+      paths.className = 'subtab-bar';
+      const pathDefs = [
+        ['Lối Trái', UI_ICONS.ambush],
+        ['Lối Giữa', UI_ICONS.chest],
+        ['Lối Phải', UI_ICONS.spring],
+      ];
+      for (const [dir, pIc] of pathDefs) {
+        const pb = document.createElement('button');
+        pb.type = 'button';
+        pb.className = 'dlg-btn primary maze-path-btn';
+        pb.style.flex = '1';
+        pb.disabled = !canStep;
+        pb.innerHTML = `<img src="${pIc}" alt="" /><span>${canStep ? dir : 'Hết lượt'}</span>`;
+        pb.addEventListener('click', () => {
+          ensureDailyEconomyQuotas(save);
+          if (!mazeState.inRun) {
+            if (save.sideStats.mazeRunsLeft <= 0) { showToast('Đã hết 3 lượt Mật Khố hôm nay!'); return; }
+            save.sideStats.mazeRunsLeft -= 1;
+            mazeState.inRun = true;
+            writeSave(save);
+          }
+          const curFloor = mazeState.floor;
+          const ev = resolveMazeStep(curFloor, save.level);
+          if (ev.kind === 'ambush' || ev.kind === 'boss') {
+            const battleObj = {
+              id: `MAZE_F${curFloor}`,
+              title: ev.title,
+              isMazeBattle: true,
+              mazeFloor: curFloor,
+              silver: ev.silver,
+              xp: ev.xp,
+              battlePack: { title: ev.title, enemies: ev.enemies },
+            };
+            mazeState = { floor: curFloor, inRun: true, pendingBattle: battleObj, lastLog: `${dir}: ${ev.desc}` };
+            closeDrawer();
+            openBattlePrep(battleObj);
+          } else {
+            grantRewards(ev.silver, ev.xp, ev.title);
+            mazeState = { floor: Math.min(MAZE_MAX_FLOOR, curFloor + 1), inRun: true, pendingBattle: null, lastLog: `${dir}: ${ev.desc}` };
+            openDrawer('maze');
+          }
+        });
+        paths.appendChild(pb);
+      }
+      drawerBody.appendChild(paths);
     }
-    drawerBody.appendChild(paths);
 
     const resetRow = document.createElement('button');
     resetRow.type = 'button';
     resetRow.className = 'dlg-btn subtle';
     resetRow.style.width = '100%';
-    resetRow.textContent = 'Về Tầng 1';
+    resetRow.textContent = mazeState.inRun ? 'Từ Bỏ Lượt Này (Về Tầng 1)' : 'Về Tầng 1';
     resetRow.addEventListener('click', () => {
-      mazeState = { floor: 1, lastLog: 'Cửa vào Mật Khố Tầng 1.' };
+      mazeState = { floor: 1, inRun: false, pendingBattle: null, lastLog: 'Cửa vào Mật Khố Tầng 1 (không hoàn lượt đã dùng).' };
       openDrawer('maze');
     });
     drawerBody.appendChild(resetRow);
   } else if (tab === 'weekly_boss') {
+    ensureDailyEconomyQuotas(save);
     drawerTitle.textContent = 'Đài Boss Tuần';
     const maxCh = getMaxChapterReached(save);
     const unlockedCount = WEEKLY_BOSSES.filter((b) => save.unlockAllRegions || maxCh >= (b.unlockChapter || 1)).length;
+    const claimedWeek = save.sideStats.weeklyBossClaimed || [];
     const head = document.createElement('div');
     head.className = 'card-row';
-    head.innerHTML = `<div class="card-visual-lead"><img src="${UI_ICONS.boss}" class="card-thumb-ic" alt="" /><div><h3>3 Phase · 65% Rơi Đồ Hiếm</h3><div class="stat-chip-row">${statChip(UI_ICONS.flag, `Mở: ${unlockedCount}/${WEEKLY_BOSSES.length}`)}${statChip(UI_ICONS.trophy, `Hạ: ${save.sideStats.bossKills.length}/${WEEKLY_BOSSES.length}`)}</div></div></div>`;
+    head.innerHTML = `<div class="card-visual-lead"><img src="${UI_ICONS.boss}" class="card-thumb-ic" alt="" /><div><h3>3 Phase · Thưởng 1 Lần/Tuần · 65% Rơi Đồ</h3><div class="stat-chip-row">${statChip(UI_ICONS.flag, `Mở: ${unlockedCount}/${WEEKLY_BOSSES.length}`)}${statChip(UI_ICONS.trophy, `Tuần này: ${claimedWeek.length}/${WEEKLY_BOSSES.length}`)}</div></div></div>`;
     drawerBody.appendChild(head);
 
     const bossThumbs = [
@@ -3218,7 +3437,7 @@ function openDrawer(tab) {
     WEEKLY_BOSSES.forEach((boss, idx) => {
       const reqCh = boss.unlockChapter || 1;
       const unlocked = Boolean(save.unlockAllRegions) || maxCh >= reqCh;
-      const slain = unlocked && save.sideStats.bossKills.includes(boss.id);
+      const weekDone = unlocked && claimedWeek.includes(boss.id);
       const row = document.createElement('div');
       row.className = 'card-row';
       if (!unlocked) {
@@ -3231,11 +3450,11 @@ function openDrawer(tab) {
         row.appendChild(btn);
       } else {
         const bossLv = storyEnemyLevel(reqCh, 15, true, true);
-        row.innerHTML = `<div class="card-visual-lead"><img src="${bossThumbs[idx] || UI_ICONS.boss}" class="card-thumb-portrait" alt="" /><div><h3>${boss.name} · Lv.${bossLv}${slain ? ' ✓' : ''}</h3><div class="stat-chip-row">${statChip(UI_ICONS.coin, `+${boss.silver}B`)}${statChip(UI_ICONS.xp, `+${boss.xp} KN`)}</div></div></div>`;
+        row.innerHTML = `<div class="card-visual-lead"><img src="${bossThumbs[idx] || UI_ICONS.boss}" class="card-thumb-portrait" alt="" /><div><h3>${boss.name} · Lv.${bossLv}${weekDone ? ' ✓' : ''}</h3><div class="stat-chip-row">${weekDone ? statChip(UI_ICONS.check, 'Đã nhận tuần này') : `${statChip(UI_ICONS.coin, `+${boss.silver}B`)}${statChip(UI_ICONS.xp, `+${boss.xp} KN`)}`}</div></div></div>`;
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = 'jump-btn cinematic';
-        btn.textContent = 'Đánh';
+        btn.className = weekDone ? 'jump-btn' : 'jump-btn cinematic';
+        btn.textContent = weekDone ? 'Tập (0B)' : 'Đánh';
         btn.addEventListener('click', () => {
           closeDrawer();
           openBattlePrep(buildWeeklyBossPack(boss, save.level));
@@ -3245,6 +3464,7 @@ function openDrawer(tab) {
       drawerBody.appendChild(row);
     });
   } else if (tab === 'bounties') {
+    ensureDailyEconomyQuotas(save);
     drawerTitle.textContent = 'Truy Nã & Ủy Thác';
     const maxCh = getMaxChapterReached(save);
     const doneVq = Array.isArray(save.sideStats.villagerQuestsDone) ? save.sideStats.villagerQuestsDone : [];
@@ -3252,7 +3472,7 @@ function openDrawer(tab) {
 
     const head = document.createElement('div');
     head.className = 'card-row';
-    head.innerHTML = `<div class="card-visual-lead"><img src="${UI_ICONS.ambush}" class="card-thumb-ic" alt="" /><div><h3>${karmaTitle(save.karma || 0)}</h3><div class="stat-chip-row">${statChip(UI_ICONS.scroll, `Ủy thác: ${doneVq.length}/${VILLAGER_QUESTS.length}`)}${statChip(UI_ICONS.sword, `Truy nã: ${save.sideStats.bountyKills || 0}`)}</div></div></div>`;
+    head.innerHTML = `<div class="card-visual-lead"><img src="${UI_ICONS.ambush}" class="card-thumb-ic" alt="" /><div><h3>${karmaTitle(save.karma || 0)}</h3><div class="stat-chip-row">${statChip(UI_ICONS.scroll, `Ủy thác: ${doneVq.length}/${VILLAGER_QUESTS.length}`)}${statChip(UI_ICONS.sword, `Lượt Truy Nã: ${save.sideStats.bountyRunsLeft}/${BOUNTY_DAILY_LIMIT}`)}</div></div></div>`;
     drawerBody.appendChild(head);
 
     if (activeSideMission) {
@@ -3392,11 +3612,13 @@ function openDrawer(tab) {
     gachaSubTab = 'hero';
     openDrawer('gacha');
   } else if (tab === 'escort') {
-    drawerTitle.textContent = 'Áp Tiêu Đường Dài';
+    ensureDailyEconomyQuotas(save);
+    const escLeft = save.sideStats.escortRunsLeft;
+    drawerTitle.textContent = `Áp Tiêu Đường Dài (${escLeft}/${ESCORT_DAILY_LIMIT})`;
     const maxCh = getMaxChapterReached(save);
     const head = document.createElement('div');
     head.className = 'card-row';
-    head.innerHTML = `<div class="card-visual-lead"><img src="${UI_ICONS.flag}" class="card-thumb-ic" alt="" /><div><h3>Tiêu Cục Đại Việt</h3><div class="stat-chip-row">${statChip(UI_ICONS.coin, `${save.silver} Bạc`)}${statChip(UI_ICONS.trophy, `Hoàn thành: ${save.sideStats.escortClears || 0}`)}${statChip('./assets/images/v900/loot_herb.webp', `Thảo: ${save.sideStats.herbs || 0}`)}</div></div></div>`;
+    head.innerHTML = `<div class="card-visual-lead"><img src="${UI_ICONS.flag}" class="card-thumb-ic" alt="" /><div><h3>Tiêu Cục Đại Việt · Lượt thưởng: ${escLeft}/${ESCORT_DAILY_LIMIT}</h3><div class="stat-chip-row">${statChip(UI_ICONS.coin, `${save.silver} Bạc`)}${statChip(UI_ICONS.trophy, `Hoàn thành: ${save.sideStats.escortClears || 0}`)}${statChip('./assets/images/v900/loot_herb.webp', `Thảo: ${save.sideStats.herbs || 0}`)}</div></div></div>`;
     drawerBody.appendChild(head);
 
     if (escortRunState) {
@@ -3417,7 +3639,7 @@ function openDrawer(tab) {
         cBtn.addEventListener('click', () => {
           const cost = Number(ch.silverCost) || 0;
           if (cost > 0 && save.silver < cost) { showToast(`Cần ${cost} Bạc.`); return; }
-          if (cost > 0) { save.silver -= cost; writeSave(save); syncHud(); }
+          if (cost > 0) { save.silver = Math.max(0, save.silver - cost); writeSave(save); syncHud(); }
           const pack = buildEscortBattlePack(tier, ch, save.level);
           closeDrawer();
           openBattlePrep(pack);
@@ -3435,16 +3657,19 @@ function openDrawer(tab) {
     } else {
       for (const t of ESCORT_TIERS) {
         const unlocked = Boolean(save.unlockAllRegions) || maxCh >= t.minChapter;
+        const canRun = unlocked && escLeft > 0;
         const row = document.createElement('div');
         row.className = 'card-row';
         row.innerHTML = `<div class="card-visual-lead"><img src="${unlocked ? UI_ICONS.flag : UI_ICONS.lock}" class="card-thumb-ic" alt="" /><div><h3>${t.name}</h3><p>${t.desc}</p><div class="stat-chip-row">${statChip(UI_ICONS.coin, `+${t.silver}B`)}${statChip(UI_ICONS.xp, `+${t.xp} KN`)}${statChip('./assets/images/v900/loot_herb.webp', '+Thảo')}</div></div></div>`;
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = `jump-btn${unlocked ? ' cinematic' : ''}`;
-        btn.textContent = unlocked ? 'Xuất Phát' : `Ch.${t.minChapter}`;
-        btn.disabled = !unlocked;
+        btn.className = `jump-btn${canRun ? ' cinematic' : ''}`;
+        btn.textContent = !unlocked ? `Ch.${t.minChapter}` : escLeft > 0 ? 'Xuất Phát' : 'Hết lượt';
+        btn.disabled = !canRun;
         btn.addEventListener('click', () => {
-          const ev = ESCORT_EVENTS[Math.floor(Math.random() * ESCORT_EVENTS.length)];
+          ensureDailyEconomyQuotas(save);
+          if (save.sideStats.escortRunsLeft <= 0) { showToast('Đã hết 5 lượt Áp Tiêu hôm nay!'); return; }
+          const ev = escortPendingByTier[t.id] || (escortPendingByTier[t.id] = ESCORT_EVENTS[Math.floor(Math.random() * ESCORT_EVENTS.length)]);
           escortRunState = { tier: t, event: ev };
           openDrawer('escort');
         });
@@ -3595,7 +3820,9 @@ function openDrawer(tab) {
       }
     }
   } else if (tab === 'arena') {
-    drawerTitle.textContent = 'Lôi Đài Luận Võ';
+    ensureDailyEconomyQuotas(save);
+    const arenaLeft = save.sideStats.arenaRewardLeft;
+    drawerTitle.textContent = `Lôi Đài Luận Võ (${arenaLeft}/${ARENA_DAILY_REWARD_LIMIT})`;
     const pts = save.sideStats.arenaPoints || 0;
     const rank = arenaRankFor(pts);
     const nextRank = ARENA_RANKS.find((r) => r.minPoints > pts) || null;
@@ -3604,7 +3831,7 @@ function openDrawer(tab) {
     const head = document.createElement('div');
     head.className = 'card-row';
     head.style.borderColor = '#f59e0b';
-    head.innerHTML = `<div class="card-visual-lead"><img src="${UI_ICONS.trophy}" class="card-thumb-ic" alt="" /><div><h3>Hạng: ${rank.name} · ${rank.title}</h3><div class="stat-chip-row">${statChip(UI_ICONS.star, `${pts} Điểm`)}${statChip(UI_ICONS.sword, `Thắng: ${save.sideStats.arenaWins || 0}`)}${nextRank ? statChip(UI_ICONS.flag, `Mốc kế: ${nextRank.minPoints}`) : statChip(UI_ICONS.trophy, 'Đỉnh Phong')}</div></div></div>`;
+    head.innerHTML = `<div class="card-visual-lead"><img src="${UI_ICONS.trophy}" class="card-thumb-ic" alt="" /><div><h3>Hạng: ${rank.name} · ${rank.title}</h3><div class="stat-chip-row">${statChip(UI_ICONS.star, `${pts} Điểm`)}${statChip(UI_ICONS.coin, `Thưởng: ${arenaLeft}/${ARENA_DAILY_REWARD_LIMIT}`)}${nextRank ? statChip(UI_ICONS.flag, `Mốc kế: ${nextRank.minPoints}`) : statChip(UI_ICONS.trophy, 'Đỉnh Phong')}</div></div></div>`;
     drawerBody.appendChild(head);
 
     const ruleCard = document.createElement('div');
@@ -3617,7 +3844,9 @@ function openDrawer(tab) {
     fightBtn.type = 'button';
     fightBtn.className = 'dlg-btn primary';
     fightBtn.style.marginBottom = '10px';
-    fightBtn.innerHTML = `<img src="${UI_ICONS.sword}" class="ui-ic-xs" alt="" /> Khiêu Chiến Lôi Đài (+${rank.silver}B &amp; Điểm Hạng)`;
+    fightBtn.innerHTML = arenaLeft > 0
+      ? `<img src="${UI_ICONS.sword}" class="ui-ic-xs" alt="" /> Khiêu Chiến Lôi Đài (+${rank.silver}B &amp; Điểm Hạng)`
+      : `<img src="${UI_ICONS.sword}" class="ui-ic-xs" alt="" /> Tỷ Thí Leo Hạng (Hết thưởng Bạc hôm nay)`;
     fightBtn.addEventListener('click', () => {
       closeDrawer();
       openBattlePrep(buildArenaBattlePack(pts, save.level));

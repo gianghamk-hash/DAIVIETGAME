@@ -2881,3 +2881,207 @@ body.clean-hud-mode .clean-hud-float-btn {
 .afk-act-btn.primary { background: linear-gradient(180deg, #b8322a 0%, #7d1e18 100%); border-color: #f5c96b; color: #fff6e6; }
 .afk-act-btn.in-squad { background: linear-gradient(180deg, #1d6b52 0%, #114534 100%); border-color: #6ee7b7; color: #ecfdf5; }
 .afk-act-btn.upgrade-ready { background: linear-gradient(180deg, #d89b32 0%, #9b6718 100%); border-color: #fde68a; color: #191108; }
+
+/* === v2.55.0 AFK ARENA BATTLE SCREEN OVERHAUL (78% FULL STAGE + SLEEK COMPACT HERO DOCK) === */
+#app:has(#battle-overlay:not([hidden])) #btn-clean-hud,
+#app:has(#prep-overlay:not([hidden])) #btn-clean-hud {
+  display: none !important;
+}
+
+.battle-stage {
+  flex: 1 1 auto !important;
+  min-height: 64dvh !important;
+  position: relative !important;
+  overflow: hidden !important;
+}
+
+.battle-title-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+.battle-title-stack .battle-round {
+  font-size: 11px !important;
+  font-weight: 700;
+  color: #fde68a;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.92);
+}
+
+.battle-buff-toggle {
+  border-color: rgba(250, 204, 21, 0.65) !important;
+  color: #fde68a !important;
+}
+.battle-buff-toggle.open {
+  background: rgba(212, 168, 83, 0.34) !important;
+  border-color: #fde047 !important;
+}
+
+.battle-stage .battle-buffs {
+  position: absolute !important;
+  top: calc(52px + env(safe-area-inset-top, 0px));
+  left: 10px;
+  right: 10px;
+  z-index: 9;
+  max-height: 120px;
+  padding: 8px;
+  border-radius: 10px;
+  background: rgba(16, 12, 8, 0.92);
+  border: 1px solid rgba(213, 162, 70, 0.58);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.72);
+  backdrop-filter: blur(6px);
+}
+.battle-stage .battle-buffs[hidden] {
+  display: none !important;
+}
+
+.battle-stage .battle-ticker {
+  position: absolute !important;
+  left: 10px !important;
+  right: 10px !important;
+  bottom: 6px !important;
+  z-index: 7;
+  padding: 4px 10px !important;
+  border-radius: 999px !important;
+  background: rgba(14, 10, 7, 0.68) !important;
+  border: 1px solid rgba(213, 162, 70, 0.28) !important;
+  font-size: 11px !important;
+  color: #f8ecd5 !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: center;
+  pointer-events: none;
+}
+
+.battle-dock {
+  flex: 0 0 auto !important;
+  gap: 5px !important;
+  padding: 6px 8px calc(8px + env(safe-area-inset-bottom, 0px)) !important;
+  background: linear-gradient(180deg, #1a120b 0%, #0d0906 100%) !important;
+  border-top: 1.5px solid rgba(213, 162, 70, 0.78) !important;
+}
+
+.battle-dock .battle-controls-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.battle-dock .bond-combo-btn {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 4px 8px !important;
+  gap: 6px !important;
+  border-radius: 10px !important;
+}
+.battle-dock .bond-combo-avatars img {
+  width: 24px !important;
+  height: 24px !important;
+}
+.battle-dock .bond-combo-title {
+  font-size: 11px !important;
+}
+.battle-dock .bond-combo-sub {
+  font-size: 10px !important;
+}
+.battle-dock .bond-combo-track {
+  height: 5px !important;
+  margin-top: 2px !important;
+}
+
+.battle-dock .battle-ctrl-btns {
+  flex: 0 0 auto;
+  gap: 5px;
+}
+.battle-dock .ctrl-btn {
+  padding: 7px 9px !important;
+  font-size: 11px !important;
+  border-radius: 9px !important;
+  white-space: nowrap;
+}
+
+.battle-dock .battle-skills {
+  gap: 5px !important;
+  padding: 3px 0 0 !important;
+}
+.battle-dock .afk-card {
+  max-width: 78px;
+  min-width: 48px;
+  padding: 3px;
+  gap: 2.5px;
+  border-radius: 9px;
+  border: 1.5px solid rgba(212, 168, 83, 0.58);
+}
+.battle-dock .battle-skills.compact-6 .afk-card {
+  max-width: 66px;
+  padding: 2.5px;
+}
+.battle-dock .afk-portrait-wrap {
+  aspect-ratio: 1 / 1.04;
+  border-radius: 6px;
+}
+.battle-dock .afk-bar {
+  height: 11px;
+  border-radius: 3.5px;
+}
+.battle-dock .afk-bar-txt {
+  font-size: 8.5px;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95);
+}
+
+/* Battle Prep Power Readiness Banner & Defeat Coaching Strip */
+.prep-power-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  margin: 0 0 8px;
+  border-radius: 10px;
+  background: rgba(24, 18, 12, 0.92);
+  border: 1px solid rgba(212, 168, 83, 0.42);
+}
+.prep-power-vals {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 11.5px;
+  color: #f3e6cc;
+}
+.prep-power-vals strong {
+  color: #fde68a;
+  font-size: 12.5px;
+}
+.prep-power-badge {
+  padding: 4px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.prep-power-badge.easy { background: rgba(34, 197, 94, 0.2); color: #86efac; border: 1px solid #22c55e; }
+.prep-power-badge.even { background: rgba(250, 204, 21, 0.2); color: #fde047; border: 1px solid #eab308; }
+.prep-power-badge.hard { background: rgba(249, 115, 22, 0.22); color: #fdba74; border: 1px solid #f97316; }
+.prep-power-badge.danger { background: rgba(239, 68, 68, 0.24); color: #fca5a5; border: 1px solid #ef4444; }
+
+.defeat-coach-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.defeat-coach-btn {
+  flex: 1 1 44%;
+  padding: 7px 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(212, 168, 83, 0.52);
+  background: rgba(36, 26, 17, 0.92);
+  color: #fde68a;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.defeat-coach-btn:active { transform: scale(0.97); }
+
