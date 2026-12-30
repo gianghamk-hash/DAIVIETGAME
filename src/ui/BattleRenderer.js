@@ -223,13 +223,17 @@ export class BattleRenderer {
     }
     if (event.type === 'boss:wave' && enabled && (event.phase ?? 1) >= 2) {
       this.shake = Math.max(this.shake, 0.28);
+      const wp = event.phase ?? 2;
       this.bossPhaseFlashes.push({
         actorId: null,
-        name: event.name ?? '',
-        phase: event.phase,
-        dialogue: '',
-        life: 1.35,
-        duration: 1.35
+        isWave: true,
+        name: wp >= 3 ? 'BOSS CUỐI XUẤT TRẬN' : `MINI BOSS ${wp}`,
+        phase: wp,
+        dialogue: wp >= 3
+          ? 'Đợt 3/3 · Thủ lĩnh tối hậu lộ diện — dốc toàn lực!'
+          : `Đợt ${wp}/3 · Mini Boss ${wp} dẫn viện binh áp sát!`,
+        life: 1.5,
+        duration: 1.5
       });
       if (this.bossPhaseFlashes.length > 2) this.bossPhaseFlashes.shift();
     }
@@ -266,11 +270,11 @@ export class BattleRenderer {
     }
     if (event.type === 'bond:combo' && enabled) {
       this.hitPause = 0.065;
-      this.shake = 0.36;
-      for (const uid of [event.actorId, event.partnerId]) {
-        if (uid) this.poses.set(uid, { frame: 3, kind: 'ult', life: 0.95, duration: 0.95 });
+      this.shake = 0.4;
+      for (const uid of [event.actorId, event.partnerId, event.thirdPartnerId]) {
+        if (uid) this.poses.set(uid, { frame: 3, kind: 'ult', life: 1.0, duration: 1.0 });
       }
-      this.bondCombos.push({ ...event, life: 2.2, duration: 2.2 });
+      this.bondCombos.push({ ...event, life: 2.35, duration: 2.35 });
       if (this.bondCombos.length > 3) this.bondCombos.shift();
     }
     if (event.type === 'skill:cast' && enabled) {
@@ -1593,176 +1597,489 @@ export class BattleRenderer {
   drawBondCombo(ctx, combo, t, reduced) {
     const a = this.positions.get(combo.actorId) ?? (combo.originA ? this.project(combo.originA) : null);
     const b = this.positions.get(combo.partnerId) ?? (combo.originB ? this.project(combo.originB) : null);
+    const c = combo.thirdPartnerId
+      ? (this.positions.get(combo.thirdPartnerId) ?? (combo.originC ? this.project(combo.originC) : null))
+      : null;
+    const partners = [a, b, c].filter(Boolean);
     const primary = combo.primary || '#d49a2a';
-    const secondary = combo.secondary || '#a82820';
+    const secondary = combo.secondary || '#fde68a';
+    const vfxStyle = combo.vfxStyle || 'sword_rain';
+
+    const targetPts = [];
+    for (const tgt of (combo.targets || []).slice(0, 8)) {
+      const tp = this.positions.get(tgt.id) ?? (tgt.position ? this.project(tgt.position) : null);
+      if (tp) targetPts.push(tp);
+    }
+    const focusX = targetPts.length
+      ? targetPts.reduce((s, p) => s + p.x, 0) / targetPts.length
+      : this.width * 0.68;
+    const focusY = targetPts.length
+      ? targetPts.reduce((s, p) => s + p.y, 0) / targetPts.length
+      : this.height * 0.56;
+
+    const STYLE_LABELS = {
+      lightning: 'Thiên Lôi Sét Đánh',
+      storm: 'Cuồng Phong Bão Kiếm',
+      vortex: 'Lốc Xoáy Phá Trận',
+      flame: 'Long Hỏa Phần Thiên',
+      water_lotus: 'Thanh Liên Tịnh Thủy',
+      poison_rain: 'Thiên La Độc Châm',
+      gold_bell: 'Kim Chung Chấn Địa',
+      sword_rain: 'Vạn Kiếm Quy Tông',
+    };
 
     ctx.save();
-    // 1. Dual luminous energy tether linking the two bonded partners (t in 0..0.55)
-    if (a && b && t < 0.58) {
-      const p = Math.min(1, t / 0.58);
+
+    // 0. Full-arena atmospheric tint matched to elemental vfxStyle
+    if (t < 0.78) {
+      const atm = Math.sin(Math.min(1, t / 0.78) * Math.PI) * (reduced ? 0.14 : 0.34);
+      const tintMap = {
+        lightning: `rgba(14, 34, 68, ${atm})`,
+        storm: `rgba(20, 26, 56, ${atm})`,
+        vortex: `rgba(14, 48, 42, ${atm})`,
+        flame: `rgba(68, 18, 10, ${atm})`,
+        water_lotus: `rgba(10, 48, 46, ${atm})`,
+        poison_rain: `rgba(34, 14, 52, ${atm})`,
+        gold_bell: `rgba(58, 40, 10, ${atm})`,
+        sword_rain: `rgba(16, 28, 52, ${atm})`,
+      };
+      ctx.fillStyle = tintMap[vfxStyle] || tintMap.sword_rain;
+      ctx.fillRect(0, 0, this.width, this.height);
+    }
+
+    // 1. 2-Hero or 3-Hero Convergence Resonance Lattice (t in 0..0.52)
+    if (partners.length >= 2 && t < 0.56) {
+      const p = Math.min(1, t / 0.56);
       const fade = p < 0.2 ? p / 0.2 : 1 - (p - 0.2) / 0.8;
-      const mx = (a.x + b.x) / 2;
-      const my = (a.y + b.y) / 2 - 48;
-      ctx.globalAlpha = fade * 0.9;
+      const mx = partners.reduce((s, pt) => s + pt.x, 0) / partners.length;
+      const my = partners.reduce((s, pt) => s + pt.y, 0) / partners.length - 48;
+
+      ctx.save();
       ctx.lineCap = 'round';
-      // Outer aura ribbon
-      ctx.strokeStyle = primary;
-      ctx.lineWidth = 10 * (1 - p * 0.4);
-      ctx.beginPath();
-      ctx.moveTo(a.x, a.y - 28);
-      ctx.quadraticCurveTo(mx, my - 18, b.x, b.y - 28);
-      ctx.stroke();
-      // Inner core ribbon
-      ctx.strokeStyle = secondary;
-      ctx.lineWidth = 4 * (1 - p * 0.3);
-      ctx.beginPath();
-      ctx.moveTo(a.x, a.y - 28);
-      ctx.quadraticCurveTo(mx, my + 10, b.x, b.y - 28);
-      ctx.stroke();
-      // Converging pulse rings around both partners
-      for (const pt of [a, b]) {
+      for (let i = 0; i < partners.length; i++) {
+        const p1 = partners[i];
+        const p2 = partners[(i + 1) % partners.length];
+        if (partners.length === 2 && i > 0) break;
+        ctx.globalAlpha = fade * 0.92;
         ctx.strokeStyle = primary;
-        ctx.lineWidth = 2.5;
+        ctx.lineWidth = 10 * (1 - p * 0.35);
         ctx.beginPath();
-        ctx.ellipse(pt.x, pt.y - 6, 20 + p * 34, 10 + p * 16, 0, 0, Math.PI * 2);
+        ctx.moveTo(p1.x, p1.y - 36);
+        ctx.quadraticCurveTo(mx, my - 18, p2.x, p2.y - 36);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 3 * (1 - p * 0.3);
+        ctx.beginPath();
+        ctx.moveTo(p1.x, p1.y - 36);
+        ctx.quadraticCurveTo(mx, my + 6, p2.x, p2.y - 36);
         ctx.stroke();
       }
-      // Energy arcs toward targets
-      if (!reduced) {
-        for (const tgt of (combo.targets || []).slice(0, 6)) {
-          const tp = this.positions.get(tgt.id) ?? (tgt.position ? this.project(tgt.position) : null);
-          if (!tp) continue;
-          ctx.globalAlpha = fade * 0.72;
+      for (const pt of partners) {
+        ctx.globalAlpha = fade * 0.88;
+        ctx.strokeStyle = secondary;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.ellipse(pt.x, pt.y + 8, 28 + p * 44, 12 + p * 18, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // 2. Dedicated Elemental Arena VFX (8 distinct styles, t in 0.10..0.88)
+    if (!reduced && t >= 0.08 && t <= 0.88) {
+      const ep = (t - 0.08) / 0.80;
+      const fade = ep < 0.15 ? ep / 0.15 : ep > 0.72 ? Math.max(0, (1 - ep) / 0.28) : 1;
+      const pts = targetPts.length ? targetPts : [{ x: focusX, y: focusY }];
+      ctx.save();
+
+      if (vfxStyle === 'lightning') {
+        // Branching sky-to-ground thunderbolts + electric shock arcs
+        if (ep < 0.28) {
+          ctx.fillStyle = `rgba(210, 240, 255, ${(1 - ep / 0.28) * 0.38})`;
+          ctx.fillRect(0, 0, this.width, this.height);
+        }
+        for (let idx = 0; idx < pts.length; idx++) {
+          const tp = pts[idx];
+          const topX = tp.x + Math.sin(idx * 2.1 + ep * 8) * 48;
+          const segs = 7;
+          ctx.globalAlpha = fade;
+          for (const [col, lw] of [[primary, 13], [secondary, 6], ['#ffffff', 2.6]]) {
+            ctx.strokeStyle = col;
+            ctx.lineWidth = lw * (1 - ep * 0.35);
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.beginPath();
+            ctx.moveTo(topX, 0);
+            for (let s = 1; s <= segs; s++) {
+              const frac = s / segs;
+              const jx = s === segs ? 0 : Math.sin(idx * 13 + s * 7.3 + Math.floor(ep * 14)) * 34;
+              ctx.lineTo(topX + (tp.x - topX) * frac + jx, (tp.y - 10) * frac);
+            }
+            ctx.stroke();
+          }
+          // Ground electric shatter ring
+          ctx.strokeStyle = '#e0f2fe';
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.ellipse(tp.x, tp.y + 8, 22 + ep * 88, 10 + ep * 36, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      } else if (vfxStyle === 'storm') {
+        // Sweeping gale slashes + diagonal tempest rain ribbons across the battlefield
+        ctx.globalAlpha = fade * 0.82;
+        for (let i = 0; i < 24; i++) {
+          const prog = (ep * 2.2 + i * 0.09) % 1;
+          const sx = this.width * (1.15 - prog * 1.35) + (i % 5) * 44;
+          const sy = ((i * 73) % this.height) * 0.85 + 60;
+          ctx.strokeStyle = i % 3 === 0 ? '#ffffff' : (i % 2 === 0 ? secondary : primary);
+          ctx.lineWidth = i % 3 === 0 ? 3.2 : 2;
+          ctx.beginPath();
+          ctx.moveTo(sx, sy);
+          ctx.lineTo(sx - 125, sy + 56);
+          ctx.stroke();
+        }
+        for (const tp of pts) {
+          ctx.globalAlpha = fade * 0.92;
+          const r = 34 + ep * 74;
+          ctx.strokeStyle = primary;
+          ctx.lineWidth = 4.5 * (1 - ep * 0.4);
+          ctx.beginPath();
+          ctx.moveTo(tp.x - r, tp.y - r * 0.55);
+          ctx.lineTo(tp.x + r, tp.y + r * 0.4);
+          ctx.moveTo(tp.x + r * 0.85, tp.y - r * 0.65);
+          ctx.lineTo(tp.x - r * 0.85, tp.y + r * 0.45);
+          ctx.stroke();
+        }
+      } else if (vfxStyle === 'vortex') {
+        // Multi-ring spinning cyclone funnel centered on the target cluster
+        const cx = focusX;
+        const baseY = focusY + 28;
+        ctx.globalAlpha = fade * 0.92;
+        for (let k = 0; k < 12; k++) {
+          const hFrac = k / 11;
+          const ry = baseY - hFrac * 290;
+          const rx = (28 + hFrac * 155) * (0.75 + 0.35 * Math.sin(ep * 6 + k * 0.6));
+          const spin = ep * 14 + k * 0.7;
+          ctx.strokeStyle = k % 2 === 0 ? primary : secondary;
+          ctx.lineWidth = (5.5 - hFrac * 2.5) * (1 - ep * 0.25);
+          ctx.beginPath();
+          ctx.ellipse(cx + Math.sin(spin) * 14, ry, rx, rx * 0.26, 0, spin, spin + Math.PI * 1.45);
+          ctx.stroke();
+        }
+        // Swirling wind debris blades
+        for (let i = 0; i < 14; i++) {
+          const ang = ep * 11 + i * (Math.PI * 2 / 14);
+          const rad = 45 + (i % 5) * 32 + ep * 40;
+          const dx = cx + Math.cos(ang) * rad;
+          const dy = focusY - 40 - (i % 6) * 36 + Math.sin(ang) * 26;
+          ctx.fillStyle = i % 2 === 0 ? '#ffffff' : secondary;
+          ctx.beginPath();
+          ctx.ellipse(dx, dy, 9, 3, ang, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (vfxStyle === 'flame') {
+        // Rising dragon-fire pillars + radial heat bloom + soaring embers
+        for (const tp of pts) {
+          const colH = 260 * Math.sin(Math.min(1, ep * 1.25) * Math.PI * 0.65);
+          const colW = 48 + ep * 46;
+          const fg = ctx.createLinearGradient(tp.x, tp.y + 24, tp.x, tp.y - colH);
+          fg.addColorStop(0, 'rgba(255, 248, 196, 0.95)');
+          fg.addColorStop(0.35, 'rgba(249, 115, 22, 0.85)');
+          fg.addColorStop(0.75, 'rgba(220, 38, 38, 0.55)');
+          fg.addColorStop(1, 'rgba(127, 29, 29, 0)');
+          ctx.globalAlpha = fade * 0.9;
+          ctx.fillStyle = fg;
+          ctx.beginPath();
+          ctx.ellipse(tp.x, tp.y - colH * 0.42, colW * 0.62, Math.max(24, colH * 0.58), 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#fde68a';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.ellipse(tp.x, tp.y + 12, 24 + ep * 82, 10 + ep * 32, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        for (let i = 0; i < 20; i++) {
+          const ex = focusX + Math.sin(i * 4.2 + ep * 5) * 180;
+          const ey = focusY + 40 - ((ep * 320 + i * 31) % 300);
+          ctx.globalAlpha = fade * 0.9;
+          ctx.fillStyle = i % 2 === 0 ? '#fef08a' : '#fb923c';
+          ctx.beginPath();
+          ctx.arc(ex, ey, 3.2 + (i % 3), 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (vfxStyle === 'water_lotus') {
+        // Blooming jade lotus mandala + concentric healing/purifying ripples
+        const cx = focusX;
+        const cy = focusY - 12;
+        ctx.globalAlpha = fade * 0.88;
+        for (let r = 0; r < 3; r++) {
+          const rp = (ep + r * 0.22) % 1;
+          ctx.strokeStyle = r % 2 === 0 ? secondary : primary;
+          ctx.lineWidth = 3 * (1 - rp * 0.6);
+          ctx.beginPath();
+          ctx.ellipse(cx, cy + 20, 36 + rp * 190, 14 + rp * 74, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        const petals = 8;
+        for (let i = 0; i < petals; i++) {
+          const ang = ep * 2.2 + (i * Math.PI * 2) / petals;
+          ctx.save();
+          ctx.translate(cx, cy + 16);
+          ctx.rotate(ang);
+          ctx.fillStyle = i % 2 === 0 ? 'rgba(52, 211, 153, 0.42)' : 'rgba(167, 243, 208, 0.48)';
+          ctx.strokeStyle = '#d1fae5';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.ellipse(54 + ep * 38, 0, 38, 15, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        }
+      } else if (vfxStyle === 'poison_rain') {
+        // Angled emerald-violet needle barrage + toxic cloud blooms
+        for (let i = 0; i < 22; i++) {
+          const tp = pts[i % pts.length];
+          const fall = Math.min(1, ep * 1.65 - (i % 5) * 0.08);
+          if (fall <= 0) continue;
+          const sx = tp.x - 120 + (i % 7) * 38;
+          const sy = tp.y - 260 + fall * 260;
+          ctx.globalAlpha = fade * 0.92;
+          ctx.strokeStyle = i % 2 === 0 ? '#4ade80' : '#c084fc';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(sx - 12, sy - 34);
+          ctx.lineTo(sx, sy);
+          ctx.stroke();
+        }
+        for (const tp of pts) {
+          const mg = ctx.createRadialGradient(tp.x, tp.y - 6, 8, tp.x, tp.y - 6, 46 + ep * 64);
+          mg.addColorStop(0, 'rgba(168, 85, 247, 0.56)');
+          mg.addColorStop(0.55, 'rgba(34, 197, 94, 0.34)');
+          mg.addColorStop(1, 'rgba(34, 197, 94, 0)');
+          ctx.globalAlpha = fade;
+          ctx.fillStyle = mg;
+          ctx.beginPath();
+          ctx.arc(tp.x, tp.y - 6, 46 + ep * 64, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (vfxStyle === 'gold_bell') {
+        // Monumental translucent golden temple bell descending + sonic shockwaves
+        const drop = Math.min(1, ep / 0.32);
+        const bellX = focusX;
+        const bellY = focusY - 16 - (1 - drop) * 210;
+        ctx.globalAlpha = fade * 0.86;
+        const bgBell = ctx.createLinearGradient(bellX, bellY - 140, bellX, bellY + 40);
+        bgBell.addColorStop(0, 'rgba(254, 243, 199, 0.82)');
+        bgBell.addColorStop(0.5, 'rgba(217, 155, 38, 0.52)');
+        bgBell.addColorStop(1, 'rgba(180, 110, 18, 0.18)');
+        ctx.fillStyle = bgBell;
+        ctx.strokeStyle = '#fef08a';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.moveTo(bellX - 96, bellY + 34);
+        ctx.quadraticCurveTo(bellX - 78, bellY - 115, bellX, bellY - 134);
+        ctx.quadraticCurveTo(bellX + 78, bellY - 115, bellX + 96, bellY + 34);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        // Sonic shockwave rings after impact
+        if (ep >= 0.28) {
+          const sp = (ep - 0.28) / 0.72;
+          for (let r = 0; r < 3; r++) {
+            const rp = Math.max(0, sp - r * 0.14);
+            if (rp <= 0) continue;
+            ctx.globalAlpha = (1 - rp) * 0.9;
+            ctx.strokeStyle = r === 0 ? '#fffbeb' : '#fbbf24';
+            ctx.lineWidth = 5 * (1 - rp * 0.5);
+            ctx.beginPath();
+            ctx.ellipse(bellX, focusY + 24, 54 + rp * 220, 20 + rp * 82, 0, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+        }
+      } else {
+        // 'sword_rain' (Vạn Kiếm Quy Tông): plunging spectral swords + cross-slashes
+        for (let i = 0; i < 16; i++) {
+          const tp = pts[i % pts.length];
+          const sp = Math.min(1, ep * 1.55 - (i % 4) * 0.08);
+          if (sp <= 0) continue;
+          const sx = tp.x + ((i % 5) - 2) * 34;
+          const sy = tp.y - 250 + sp * 255;
+          ctx.save();
+          ctx.globalAlpha = fade * 0.94;
+          ctx.translate(sx, sy);
+          ctx.rotate(0.18 * ((i % 3) - 1));
+          ctx.strokeStyle = primary;
+          ctx.lineWidth = 7;
+          ctx.beginPath();
+          ctx.moveTo(0, -64);
+          ctx.lineTo(0, 12);
+          ctx.stroke();
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.moveTo(0, -66);
+          ctx.lineTo(0, 14);
+          ctx.stroke();
           ctx.strokeStyle = secondary;
           ctx.lineWidth = 3;
           ctx.beginPath();
-          ctx.moveTo(mx, my);
-          ctx.quadraticCurveTo((mx + tp.x) / 2, Math.min(my, tp.y) - 34, tp.x, tp.y - 22);
+          ctx.moveTo(-12, -46);
+          ctx.lineTo(12, -46);
+          ctx.stroke();
+          ctx.restore();
+        }
+        for (const tp of pts) {
+          ctx.globalAlpha = fade * 0.85;
+          ctx.strokeStyle = secondary;
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.ellipse(tp.x, tp.y + 8, 22 + ep * 76, 10 + ep * 32, 0, 0, Math.PI * 2);
           ctx.stroke();
         }
       }
+      ctx.restore();
     }
 
-    // 2. Expanding shockwave rings on targets (t in 0.14..0.72)
-    if (t >= 0.14 && t <= 0.72) {
-      const p = (t - 0.14) / 0.58;
-      for (const tgt of (combo.targets || []).slice(0, 8)) {
-        const tp = this.positions.get(tgt.id) ?? (tgt.position ? this.project(tgt.position) : null);
-        if (!tp) continue;
-        ctx.globalAlpha = (1 - p) * 0.85;
-        ctx.strokeStyle = primary;
-        ctx.lineWidth = 3.5 * (1 - p * 0.5);
-        ctx.beginPath();
-        ctx.ellipse(tp.x, tp.y - 12, 18 + p * 68, 12 + p * 38, 0, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.strokeStyle = '#fff5d6';
-        ctx.lineWidth = 1.6;
-        ctx.beginPath();
-        ctx.ellipse(tp.x, tp.y - 12, 10 + p * 46, 7 + p * 26, 0, 0, Math.PI * 2);
-        ctx.stroke();
-      }
-    }
-
-    // 3. Dual-Portrait Wuxia Cut-in Strip (v9.2.0)
+    // 3. Dedicated 2-Hero / 3-Hero Diagonal-Sliced Wuxia Portrait Cut-In Artwork
     const enter = Math.min(1, t / 0.14);
-    const exit = t > 0.8 ? Math.max(0, 1 - (t - 0.8) / 0.2) : 1;
+    const exit = t > 0.78 ? Math.max(0, 1 - (t - 0.78) / 0.22) : 1;
     const ease = 1 - Math.pow(1 - enter, 3);
     const alpha = enter * exit;
-    const stripH = 88;
-    const stripY = 16;
-    const stripW = Math.min(this.width - 28, 560);
-    const stripX = (this.width - stripW) / 2;
+    const bandH = this.afkPortrait ? 156 : 136;
+    const bandY = Math.round(this.height * 0.115);
 
-    ctx.globalAlpha = alpha * 0.96;
-    const bg = ctx.createLinearGradient(stripX, stripY, stripX + stripW, stripY + stripH);
-    bg.addColorStop(0, 'rgba(20, 14, 18, 0.92)');
-    bg.addColorStop(0.5, 'rgba(46, 22, 18, 0.94)');
-    bg.addColorStop(1, 'rgba(20, 14, 18, 0.92)');
-    rounded(ctx, stripX, stripY, stripW, stripH, 14);
+    ctx.save();
+    ctx.globalAlpha = alpha * 0.98;
+
+    // Cinematic full-width backdrop bar with elemental glow
+    const bg = ctx.createLinearGradient(0, bandY, this.width, bandY + bandH);
+    bg.addColorStop(0, 'rgba(10, 10, 16, 0.92)');
+    bg.addColorStop(0.5, 'rgba(32, 18, 16, 0.95)');
+    bg.addColorStop(1, 'rgba(10, 10, 16, 0.92)');
     ctx.fillStyle = bg;
-    ctx.fill();
-    ctx.strokeStyle = primary;
-    ctx.lineWidth = 2.5;
-    ctx.stroke();
+    ctx.fillRect(0, bandY, this.width, bandH);
 
-    // Diagonal golden ink speedlines
+    const glowGrad = ctx.createLinearGradient(0, bandY, this.width, bandY);
+    glowGrad.addColorStop(0, 'rgba(0,0,0,0)');
+    glowGrad.addColorStop(0.25, `${primary}44`);
+    glowGrad.addColorStop(0.5, `${secondary}55`);
+    glowGrad.addColorStop(0.75, `${primary}44`);
+    glowGrad.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = glowGrad;
+    ctx.fillRect(0, bandY, this.width, bandH);
+
+    // Animated diagonal speedlines across the cut-in band
     if (!reduced) {
       ctx.save();
-      rounded(ctx, stripX + 2, stripY + 2, stripW - 4, stripH - 4, 12);
+      ctx.beginPath();
+      ctx.rect(0, bandY, this.width, bandH);
       ctx.clip();
-      ctx.strokeStyle = 'rgba(255, 222, 138, 0.22)';
-      ctx.lineWidth = 1.6;
-      for (let i = 0; i < 8; i++) {
-        const lx = stripX + ((i * 84 + t * 240) % (stripW + 120)) - 60;
+      ctx.strokeStyle = 'rgba(255, 240, 195, 0.24)';
+      ctx.lineWidth = 2;
+      for (let i = 0; i < 12; i++) {
+        const lx = ((i * 110 + t * 520) % (this.width + 180)) - 90;
         ctx.beginPath();
-        ctx.moveTo(lx, stripY + stripH);
-        ctx.lineTo(lx + 42, stripY);
+        ctx.moveTo(lx, bandY + bandH);
+        ctx.lineTo(lx + 72, bandY);
         ctx.stroke();
       }
       ctx.restore();
     }
 
-    // Dual circular gold-framed portraits sliding in from left & right
-    const slideOff = reduced ? 0 : (1 - ease) * 56;
-    const pRadius = 31;
-    const pY = stripY + stripH / 2;
-    const leftX = stripX + 46 - slideOff;
-    const rightX = stripX + stripW - 46 + slideOff;
-    const drawCutinPortrait = (cx, unitId, fallbackName, ringColor) => {
-      const img = this.unitPortraitImage(unitId);
+    // 2 or 3 large diagonal-sliced hero portrait panels
+    const heroEntries = [
+      { id: combo.actorId, name: combo.actorName || '', color: primary },
+      { id: combo.partnerId, name: combo.partnerName || '', color: secondary },
+    ];
+    if (combo.thirdPartnerId) {
+      heroEntries.push({ id: combo.thirdPartnerId, name: combo.thirdPartnerName || '', color: '#fde68a' });
+    }
+    const count = heroEntries.length;
+    const panelW = count === 3 ? Math.round(this.width * 0.23) : Math.round(this.width * 0.29);
+    const skew = 26;
+    const totalW = panelW * count + (count - 1) * 14;
+    const startX = (this.width - totalW) / 2;
+    const slideBase = reduced ? 0 : (1 - ease) * 84;
+
+    heroEntries.forEach((h, idx) => {
+      const dir = idx === 0 ? -1 : idx === count - 1 ? 1 : 0;
+      const px = startX + idx * (panelW + 14) + dir * slideBase;
+      const py = bandY + 8;
+      const ph = bandH - 46;
+      const img = this.unitPortraitImage(h.id);
+
       ctx.save();
       ctx.beginPath();
-      ctx.arc(cx, pY, pRadius, 0, Math.PI * 2);
-      ctx.fillStyle = '#241a18';
+      ctx.moveTo(px + skew, py);
+      ctx.lineTo(px + panelW, py);
+      ctx.lineTo(px + panelW - skew, py + ph);
+      ctx.lineTo(px, py + ph);
+      ctx.closePath();
+      ctx.fillStyle = '#1b1312';
       ctx.fill();
+      ctx.save();
       ctx.clip();
       if (img?.complete && img.naturalWidth) {
-        const side = Math.min(img.naturalWidth, img.naturalHeight);
-        ctx.drawImage(img, (img.naturalWidth - side) / 2, 0, side, side, cx - pRadius, pY - pRadius, pRadius * 2, pRadius * 2);
+        const aspect = img.naturalWidth / img.naturalHeight;
+        let dw = panelW + 12;
+        let dh = dw / aspect;
+        if (dh < ph + 12) {
+          dh = ph + 12;
+          dw = dh * aspect;
+        }
+        ctx.drawImage(img, px + (panelW - dw) / 2, py - 4, dw, dh);
       } else {
         ctx.fillStyle = '#f5d27a';
-        ctx.font = '700 20px "Be Vietnam Pro", serif';
+        ctx.font = '800 32px "Be Vietnam Pro", serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(String(fallbackName || 'V')[0].toUpperCase(), cx, pY);
+        ctx.fillText(String(h.name || 'H')[0].toUpperCase(), px + panelW / 2, py + ph / 2);
       }
+      // Subtle lower dark vignette inside portrait panel
+      const pv = ctx.createLinearGradient(0, py + ph * 0.55, 0, py + ph);
+      pv.addColorStop(0, 'rgba(0,0,0,0)');
+      pv.addColorStop(1, 'rgba(10,6,6,0.72)');
+      ctx.fillStyle = pv;
+      ctx.fillRect(px, py, panelW, ph);
       ctx.restore();
-      ctx.save();
-      ctx.strokeStyle = ringColor;
+
+      ctx.strokeStyle = h.color;
       ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.arc(cx, pY, pRadius, 0, Math.PI * 2);
       ctx.stroke();
       ctx.restore();
-    };
-    drawCutinPortrait(leftX, combo.actorId, combo.actorName, primary);
-    drawCutinPortrait(rightX, combo.partnerId, combo.partnerName, secondary);
+    });
 
-    // Central luminous clash spark
-    if (!reduced && t < 0.55) {
-      const sp = 1 - t / 0.55;
-      ctx.save();
-      ctx.globalAlpha = sp * 0.7;
-      const g = ctx.createRadialGradient(this.width / 2, pY, 2, this.width / 2, pY, 44);
-      g.addColorStop(0, '#fff7cc');
-      g.addColorStop(0.5, primary);
-      g.addColorStop(1, 'rgba(212, 154, 42, 0)');
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.arc(this.width / 2, pY, 44, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-    }
+    // Gold ink top & bottom rules
+    ctx.strokeStyle = primary;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(0, bandY); ctx.lineTo(this.width, bandY);
+    ctx.moveTo(0, bandY + bandH); ctx.lineTo(this.width, bandY + bandH);
+    ctx.stroke();
+    ctx.strokeStyle = secondary;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(0, bandY + 4); ctx.lineTo(this.width, bandY + 4);
+    ctx.moveTo(0, bandY + bandH - 4); ctx.lineTo(this.width, bandY + bandH - 4);
+    ctx.stroke();
 
-    // Calligraphic title & partner names (no decorative star emoji)
+    // Calligraphic Title Crest & Hero Names + Elemental Style Tag
+    const namesStr = heroEntries.map((h) => String(h.name || '').replace(' (hỗ trợ)', '')).filter(Boolean).join(' × ');
+    const styleLabel = STYLE_LABELS[vfxStyle] || 'Hợp Kích';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillStyle = '#ffe18a';
-    ctx.font = '800 16px "Be Vietnam Pro", serif';
-    ctx.fillText(`HỢP KÍCH · ${combo.name}`, stripX + stripW / 2, stripY + 32);
-    ctx.fillStyle = '#f7ede0';
-    ctx.font = '600 12px "Be Vietnam Pro", sans-serif';
-    ctx.fillText(`${combo.actorName || ''}  ×  ${combo.partnerName || ''}`, stripX + stripW / 2, stripY + 58);
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.9)';
+    ctx.shadowBlur = 10;
+    ctx.fillStyle = '#fff3c4';
+    ctx.font = `900 ${this.afkPortrait ? 24 : 21}px "Noto Serif", "Be Vietnam Pro", serif`;
+    ctx.fillText(`HỢP KÍCH · ${combo.name}`, this.width / 2, bandY + bandH - 24);
+    ctx.shadowBlur = 4;
+    ctx.fillStyle = secondary;
+    ctx.font = `700 ${this.afkPortrait ? 13.5 : 12.5}px "Be Vietnam Pro", sans-serif`;
+    ctx.fillText(`${namesStr}  ·  ${styleLabel}`, this.width / 2, bandY + bandH - 8);
+    ctx.restore();
+
     ctx.restore();
   }
 
@@ -1824,8 +2141,8 @@ export class BattleRenderer {
     const enter = Math.min(1, t / 0.15);
     const exit = t > 0.78 ? Math.max(0, 1 - (t - 0.78) / 0.22) : 1;
     const alpha = enter * exit;
-    const bw = Math.min(this.width - 36, 440);
-    const bh = flash.dialogue ? 66 : 52;
+    const bw = Math.min(this.width - 36, 460);
+    const bh = flash.dialogue ? 68 : 54;
     const bx = (this.width - bw) / 2;
     const by = (reduced ? 108 : 108 - (1 - enter) * 16);
 
@@ -1845,15 +2162,17 @@ export class BattleRenderer {
     ctx.textBaseline = 'middle';
     ctx.fillStyle = '#ffe18a';
     ctx.font = '800 15px "Be Vietnam Pro", serif';
-    const heading = flash.name
-      ? `GIAI ĐOẠN ${flash.phase} · ${flash.name}`
-      : `CHUYỂN GIAI ĐOẠN ${flash.phase}`;
+    const heading = flash.isWave
+      ? `ĐỢT ${flash.phase}/3 · ${flash.name || (flash.phase >= 3 ? 'BOSS CUỐI' : `MINI BOSS ${flash.phase}`)}`
+      : (flash.name
+        ? `GIAI ĐOẠN ${flash.phase} · ${flash.name}`
+        : `CHUYỂN GIAI ĐOẠN ${flash.phase}`);
     ctx.fillText(heading, bx + bw / 2, by + (flash.dialogue ? 22 : bh / 2));
     if (flash.dialogue) {
       ctx.fillStyle = '#fff3dc';
       ctx.font = '600 12px "Be Vietnam Pro", sans-serif';
-      const line = flash.dialogue.length > 56 ? `${flash.dialogue.slice(0, 55)}…` : flash.dialogue;
-      ctx.fillText(line, bx + bw / 2, by + 46);
+      const line = flash.dialogue.length > 58 ? `${flash.dialogue.slice(0, 57)}…` : flash.dialogue;
+      ctx.fillText(line, bx + bw / 2, by + 47);
     }
     ctx.restore();
   }

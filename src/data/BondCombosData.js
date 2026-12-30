@@ -10,8 +10,9 @@ export const BOND_COMBOS = deepFreeze([
     id: 'hanh_duong_dong_tam',
     name: 'Hành Đường Đồng Tâm',
     pair: ['companion_01', 'companion_08'],
-    primary: '#d97724',
-    secondary: '#e04f5f',
+    vfxStyle: 'lightning',
+    primary: '#38bdf8',
+    secondary: '#fde047',
     cooldown: 10,
     partnerEnergyCost: 30,
     targetType: 'front_enemy',
@@ -21,7 +22,7 @@ export const BOND_COMBOS = deepFreeze([
     allyEffects: [{ type: 'haste', ratio: 0.2, duration: 4 }],
     enemyEffects: [{ type: 'knockback', destination: 'enemy_back_row' }],
     description:
-      'Bổng ảnh hợp kích hàng trước (135% sát thương), đẩy lùi địch và tăng 20% tốc độ toàn đội trong 4 giây.'
+      'Lôi Minh Trường Kiếm hợp kích cùng ám khí (135% sát thương), giáng sét đẩy lùi địch và tăng 20% tốc độ toàn đội trong 4 giây.'
   },
   {
     id: 'thai_cuc_y_tam',
@@ -560,26 +561,159 @@ export const BOND_COMBOS = deepFreeze([
     ],
     description:
       'Song tuyệt Đường Môn khai mở lưới cơ quan bắn mưa ám khí (150% ngoại công), cộng 3 tầng Độc, phá 25% giáp địch và tăng 18% bạo kích toàn đội.'
+  },
+  {
+    id: 'song_kiem_rong_lua',
+    name: 'Song Kiếm Rồng Lửa',
+    pair: ['hero', 'kha_van'],
+    members: ['hero', 'kha_van'],
+    minAffinity: 15,
+    vfxStyle: 'flame',
+    primary: '#ea580c',
+    secondary: '#fde047',
+    cooldown: 10,
+    partnerEnergyCost: 30,
+    targetType: 'front_enemy',
+    areaRadius: 1,
+    dmgType: 'physical',
+    dmgMultiplier: 1.65,
+    allyEffects: [{ type: 'haste', ratio: 0.18, duration: 4 }],
+    enemyEffects: [{ type: 'burn', stacks: 2, duration: 4 }],
+    description:
+      'Trần Phong & Kha Vân song hợp kích hỏa long quét tuyến đầu (165% sát thương), thiêu đốt 4 giây và tăng 18% tốc độ toàn đội.'
+  },
+  {
+    id: 'tam_anh_dai_viet',
+    name: 'Tam Anh Lôi Đình Trảm',
+    pair: ['hero', 'kha_van'],
+    members: ['hero', 'kha_van', 'companion_01'],
+    minAffinity: 20,
+    vfxStyle: 'lightning',
+    primary: '#38bdf8',
+    secondary: '#fef08a',
+    cooldown: 10,
+    partnerEnergyCost: 30,
+    targetType: 'all_enemies',
+    areaRadius: 2,
+    dmgType: 'physical',
+    dmgMultiplier: 1.95,
+    allyEffects: [{ type: 'crit_up', ratio: 0.22, duration: 5 }],
+    enemyEffects: [{ type: 'stun', duration: 1.5 }],
+    description:
+      'Bộ ba Trần Phong · Kha Vân · Lôi Nam hợp lực dẫn Thiên Lôi giáng toàn sân (195% sát thương), làm Choáng 1,5 giây và tăng 22% bạo kích.'
+  },
+  {
+    id: 'tam_hiep_thang_long',
+    name: 'Tam Hiệp Cuồng Phong Trận',
+    pair: ['hero', 'companion_01'],
+    members: ['hero', 'companion_01', 'companion_08'],
+    minAffinity: 20,
+    vfxStyle: 'vortex',
+    primary: '#f97316',
+    secondary: '#38bdf8',
+    cooldown: 10,
+    partnerEnergyCost: 30,
+    targetType: 'all_enemies',
+    areaRadius: 2,
+    dmgType: 'physical',
+    dmgMultiplier: 1.9,
+    allyEffects: [{ type: 'haste', ratio: 0.24, duration: 5 }],
+    enemyEffects: [{ type: 'physical_defense_down', ratio: 0.25, duration: 4.5 }],
+    description:
+      'Trần Phong · Lôi Nam · Mai Tước dựng lốc xoáy kiếm ảnh quét toàn sân (190% sát thương), phá 25% giáp và tăng 24% tốc độ toàn đội.'
+  },
+  {
+    id: 'ngu_vien_tinh_hoa',
+    name: 'Thanh Liên Cửu Chuyển',
+    pair: ['hero', 'kha_van'],
+    members: ['hero', 'kha_van', 'companion_03'],
+    minAffinity: 20,
+    vfxStyle: 'water_lotus',
+    primary: '#10b981',
+    secondary: '#a7f3d0',
+    cooldown: 11,
+    partnerEnergyCost: 30,
+    targetType: 'all_allies',
+    dmgType: 'magical',
+    dmgMultiplier: 0,
+    allyEffects: [
+      { type: 'heal', scalingStat: 'magicalAtk', multiplier: 1.45 },
+      { type: 'shield', maxHpRatio: 0.2, duration: 5 },
+      { type: 'cleanse' }
+    ],
+    enemyEffects: [],
+    description:
+      'Trần Phong · Kha Vân · Thanh Lan khai hoa sen tịnh thủy hồi 145% nội công, ban khiên 20% máu và giải mọi hiệu ứng xấu cho toàn đội.'
+  },
+  {
+    id: 'thien_co_tam_tuyet',
+    name: 'Phong Bạo Thiên Cơ Trận',
+    pair: ['hero', 'companion_07'],
+    members: ['hero', 'companion_07', 'companion_08'],
+    minAffinity: 25,
+    vfxStyle: 'storm',
+    primary: '#6366f1',
+    secondary: '#93c5fd',
+    cooldown: 10,
+    partnerEnergyCost: 30,
+    targetType: 'all_enemies',
+    areaRadius: 2,
+    dmgType: 'magical',
+    dmgMultiplier: 2.0,
+    allyEffects: [{ type: 'energy_restore', amount: 22 }],
+    enemyEffects: [
+      { type: 'silence', duration: 1.8 },
+      { type: 'magical_defense_down', ratio: 0.25, duration: 4.5 }
+    ],
+    description:
+      'Trần Phong · Ngô Sách · Mai Tước triệu bão kiếm quét toàn sân (200% sát thương), Câm Lặng 1,8 giây và hồi 22 Nộ cho toàn đội.'
   }
 ]);
 
+export const BOND_MIN_AFFINITY = 20;
+
+export function getComboMembers(combo) {
+  if (!combo) return [];
+  if (Array.isArray(combo.members) && combo.members.length >= 2) return combo.members;
+  if (Array.isArray(combo.pair) && combo.pair.length >= 2) return combo.pair;
+  return [];
+}
+
+export function resolveBondComboVfxStyle(combo) {
+  if (combo?.vfxStyle) return combo.vfxStyle;
+  const txt = `${combo?.id || ''} ${combo?.name || ''} ${combo?.description || ''}`.toLowerCase();
+  if (/lôi|sét|thiên lôi|chấn thiên/.test(txt)) return 'lightning';
+  if (/lốc|cuồng phong|túy côn|truy phong|cạm bẫy/.test(txt)) return 'vortex';
+  if (/bão|mưa khói|phong trần|thiên cơ/.test(txt)) return 'storm';
+  if (/hỏa|lửa|rồng lửa|long phụng/.test(txt)) return 'flame';
+  if (/độc|ám khí|châm|thiên la|vạn độc|mê hương/.test(txt)) return 'poison_rain';
+  if (/kim cang|kim chung|phạm âm|mõ|thiết đầu|thiết chưởng/.test(txt)) return 'gold_bell';
+  if (/sen|tịnh thủy|thái cực|y tâm|trà|đan|băng|nguyệt|hạc/.test(txt)) return 'water_lotus';
+  return 'sword_rain';
+}
+
 export function getActiveBondCombos(templateIds = []) {
   const set = new Set(templateIds);
-  return BOND_COMBOS.filter((c) => set.has(c.pair[0]) && set.has(c.pair[1]));
+  return BOND_COMBOS.filter((c) => {
+    const members = getComboMembers(c);
+    return members.length >= 2 && members.every((id) => set.has(id));
+  });
 }
 
 export function getPotentialBondCombos(activeIds = [], unlockedIds = []) {
   const active = new Set(activeIds);
   const unlocked = new Set(unlockedIds);
   return BOND_COMBOS.filter((c) => {
-    const hasA = active.has(c.pair[0]);
-    const hasB = active.has(c.pair[1]);
-    if (hasA === hasB) return false;
-    const missing = hasA ? c.pair[1] : c.pair[0];
-    return unlocked.size === 0 || unlocked.has(missing);
+    const members = getComboMembers(c);
+    const present = members.filter((id) => active.has(id));
+    const missing = members.filter((id) => !active.has(id));
+    if (!present.length || missing.length !== 1) return false;
+    return unlocked.size === 0 || unlocked.has(missing[0]);
   }).map((c) => {
-    const presentId = active.has(c.pair[0]) ? c.pair[0] : c.pair[1];
-    const missingId = presentId === c.pair[0] ? c.pair[1] : c.pair[0];
+    const members = getComboMembers(c);
+    const presentId = members.find((id) => active.has(id));
+    const missingId = members.find((id) => !active.has(id));
     return { combo: c, presentId, missingId };
   });
 }
+

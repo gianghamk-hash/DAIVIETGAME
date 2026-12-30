@@ -13,7 +13,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="./assets/icons/favicon-32.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="./assets/icons/icon-192.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="./assets/icons/apple-touch-icon.png" />
-  <link rel="stylesheet" href="./css/game.css?v=2.58.0" />
+  <link rel="stylesheet" href="./css/game.css?v=2.59.0" />
 </head>
 <body>
   <div id="app">
@@ -98,8 +98,15 @@
           </div>
           <div class="dlg-content">
             <div class="dlg-header-row">
-              <span class="dlg-speaker" id="dlg-speaker">Người kể</span>
-              <span class="dlg-counter" id="dlg-counter">1 / 4</span>
+              <div class="dlg-speaker-meta">
+                <span class="dlg-speaker" id="dlg-speaker">Người kể</span>
+                <span class="dlg-counter" id="dlg-counter">1 / 4</span>
+              </div>
+              <div class="dlg-mini-tools">
+                <button type="button" class="dlg-mini-btn" id="dlg-auto" title="Tự động chuyển thoại">Tự</button>
+                <button type="button" class="dlg-mini-btn" id="dlg-log" title="Xem lại câu thoại trước">Nhật ký</button>
+                <button type="button" class="dlg-mini-btn" id="dlg-skip" title="Bỏ qua hội thoại">Bỏ qua</button>
+              </div>
             </div>
             <div class="dlg-role" id="dlg-role" hidden></div>
             <p class="dlg-text" id="dlg-text"></p>
@@ -109,21 +116,13 @@
         <div class="dlg-history-panel" id="dlg-history-panel" hidden>
           <div class="dlg-history-head">
             <strong>Lịch Sử Hội Thoại</strong>
-            <button type="button" class="dlg-btn subtle" id="dlg-history-close">Đóng</button>
+            <button type="button" class="dlg-mini-btn" id="dlg-history-close">Đóng</button>
           </div>
           <div class="dlg-history-list" id="dlg-history-list"></div>
         </div>
         <div class="dlg-footer">
-          <div class="dlg-footer-left">
-            <button type="button" class="dlg-btn subtle" id="dlg-skip">Bỏ qua</button>
-            <button type="button" class="dlg-btn subtle" id="dlg-auto" title="Tự động chuyển thoại">Tự đọc</button>
-            <button type="button" class="dlg-btn subtle" id="dlg-log" title="Xem lại các câu thoại trước">Lịch sử</button>
-            <button type="button" class="dlg-btn subtle dlg-font-btn" id="dlg-font" title="Đổi cỡ chữ">A+</button>
-          </div>
-          <div class="dlg-footer-right">
-            <button type="button" class="dlg-btn subtle" id="dlg-prev">Trước</button>
-            <button type="button" class="dlg-btn primary" id="dlg-next">Tiếp theo</button>
-          </div>
+          <button type="button" class="dlg-btn subtle" id="dlg-prev">Trước</button>
+          <button type="button" class="dlg-btn primary" id="dlg-next">Tiếp theo</button>
         </div>
       </div>
     </section>
@@ -149,7 +148,7 @@
       </div>
     </section>
 
-    <!-- Seamless In-Game 8x4 Auto-Battler Arena Overlay (AFK Arena Layout v2.58.0) -->
+    <!-- Seamless In-Game 8x4 Auto-Battler Arena Overlay (AFK Arena Layout v2.59.0) -->
     <section class="battle-overlay" id="battle-overlay" hidden>
       <div class="battle-card">
         <div class="battle-stage">
@@ -178,6 +177,7 @@
               <div class="bond-combo-avatars">
                 <img id="bond-img-a" src="./assets/images/hero/traveler.webp" alt="Trần Phong" />
                 <img id="bond-img-b" src="./assets/images/portraits/kha_van.webp" alt="Đồng hành" />
+                <img id="bond-img-c" src="./assets/images/companions/companion_01.webp" alt="Đồng hành 3" hidden />
               </div>
               <div class="bond-combo-body">
                 <div class="bond-combo-top">
@@ -248,6 +248,6 @@
     </section>
   </div>
 
-  <script type="module" src="./src/main.js?v=2.58.0"></script>
+  <script type="module" src="./src/main.js?v=2.59.0"></script>
 </body>
 </html>

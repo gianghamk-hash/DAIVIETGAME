@@ -90,6 +90,7 @@ const EPISODES = [
     title: 'Buổi diễn tập hữu nghị trên sân Hoa Lư',
     location: 'Sân lớn viện Hoa Lư · Đài tỉ thí hữu nghị',
     battle: true,
+    boss: true,
     enemyId: 'tay_sai',
     lines: [
       ['Người kể', 'Giữa sân gạch viện Hoa Lư, hơn trăm tân đệ tử năm viện đứng vòng quanh đài gỗ. Đại Lực Kim Cang, Sơn Lâm Hộ Viện, Thiết Đầu Công và Quy Tức Lão Nhân bước lên mời Trần Phong mở màn buổi thực chiến đầu khóa — cũng là cách dập tắt lời bàn tán của vài người mới còn nghi ngờ thực lực của vị chỉ huy trẻ.'],
@@ -179,8 +180,8 @@ export const CHAPTER_25_QUESTS = deepFreeze(
       level: 25,
       xp: e.ending ? 0 : e.battle ? 320 : 180,
       silver: e.ending ? 0 : e.battle ? 90 : 50,
-      kind: e.ending ? 'ending' : e.battle ? 'battle' : 'story',
-      boss: false,
+      kind: e.ending ? 'ending' : e.boss ? 'boss' : e.battle ? 'battle' : 'story',
+      boss: Boolean(e.boss),
       ending: Boolean(e.ending),
       objectiveText: e.objective,
       previous: idx === 0

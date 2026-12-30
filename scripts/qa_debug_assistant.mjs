@@ -1826,6 +1826,115 @@ const SUB_TO_PARENT = {
       stats.ngPlus1Ch1BossLv = ngBossLv;
       stats.packCV258Verified = true;
     }
+
+    // v2.59.0 Regression Gate: Compact Dialogue (no A+), Strict 2-3 Hero Affinity Bond Combos, 8 Elemental Canvas VFX & Full 3-Round Chapter Bosses
+    {
+      // 1) Compact Dialogue Controls & Removal of Font-Size Toggle (A+) + Removal of garish CSS bondPulse
+      const idxHtmlV259 = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+      const cssV259 = fs.readFileSync(path.join(ROOT, 'css/game.css'), 'utf8');
+      if (idxHtmlV259.includes('id="dlg-font"') || mainJsTxt.includes('dlgFontBtn') || mainJsTxt.includes('applyDlgFont')) {
+        fail('STUDIO_GOVERNANCE', 'v2.59.0 failed to completely remove dialogue font-size toggle (dlg-font / applyDlgFont)!');
+      }
+      if (!idxHtmlV259.includes('class="dlg-mini-tools"') || !idxHtmlV259.includes('id="bond-img-c"')) {
+        fail('STUDIO_GOVERNANCE', 'index.html missing compact .dlg-mini-tools or 3rd hero portrait #bond-img-c!');
+      }
+      if (/\.bond-combo-btn\.ready\s*\{[^}]*bondPulse/s.test(cssV259)) {
+        fail('STUDIO_GOVERNANCE', 'css/game.css still applies garish CSS bondPulse animation to .bond-combo-btn.ready!');
+      }
+
+      // 2) Strict 2-3 Hero Bond Combo Rules (Canonical Group + Sufficient Affinity, zero random fallback)
+      const nonGroupBond = resolveActiveBondCombo(
+        { pairAffinity: { companion_05__hero: 90 } },
+        [{ id: 'companion_05', name: 'Đạt Ma', sect: 'ThieuLam' }],
+        './assets/images/hero/traveler.webp',
+        false
+      );
+      if (nonGroupBond !== null) {
+        fail('STUDIO_GOVERNANCE', `resolveActiveBondCombo leaked non-group fallback: ${nonGroupBond?.id}`);
+      }
+      const lockedPairBond = resolveActiveBondCombo(
+        { pairAffinity: { companion_01__companion_08: 10 } },
+        [
+          { id: 'companion_01', name: 'Lôi Nam', sect: 'CaiBang' },
+          { id: 'companion_08', name: 'Mai Tước', sect: 'DuongMon' },
+        ],
+        './assets/images/hero/traveler.webp',
+        false
+      );
+      if (!lockedPairBond || lockedPairBond.unlocked !== false || lockedPairBond.currentAffinity !== 10 || lockedPairBond.requiredAffinity < 20) {
+        fail('STUDIO_GOVERNANCE', `2-hero bond did not stay locked below required affinity: ${JSON.stringify(lockedPairBond)}`);
+      }
+      const unlockedPairBond = resolveActiveBondCombo(
+        { pairAffinity: { companion_01__companion_08: 28 } },
+        [
+          { id: 'companion_01', name: 'Lôi Nam', sect: 'CaiBang' },
+          { id: 'companion_08', name: 'Mai Tước', sect: 'DuongMon' },
+        ],
+        './assets/images/hero/traveler.webp',
+        false
+      );
+      if (!unlockedPairBond || unlockedPairBond.unlocked !== true || unlockedPairBond.vfxStyle !== 'lightning') {
+        fail('STUDIO_GOVERNANCE', `2-hero bond failed to unlock with sufficient affinity: ${JSON.stringify(unlockedPairBond)}`);
+      }
+      const unlockedTrioBond = resolveActiveBondCombo(
+        { pairAffinity: { hero__kha_van: 30, companion_01__hero: 30, companion_01__kha_van: 25 } },
+        [{ id: 'companion_01', name: 'Lôi Nam', sect: 'CaiBang' }],
+        './assets/images/hero/traveler.webp',
+        true
+      );
+      if (!unlockedTrioBond || unlockedTrioBond.unlocked !== true || unlockedTrioBond.memberCount !== 3 || unlockedTrioBond.portraits?.length !== 3 || unlockedTrioBond.vfxStyle !== 'lightning') {
+        fail('STUDIO_GOVERNANCE', `3-hero bond tam_anh_dai_viet failed to unlock cleanly: ${JSON.stringify(unlockedTrioBond)}`);
+      }
+
+      // 3) Dedicated Canvas Elemental VFX (all 8 styles in BattleRenderer.drawBondCombo)
+      const rendererTxtV259 = fs.readFileSync(path.join(ROOT, 'src/ui/BattleRenderer.js'), 'utf8');
+      for (const st of ['lightning', 'storm', 'vortex', 'flame', 'water_lotus', 'poison_rain', 'gold_bell', 'sword_rain']) {
+        if (!rendererTxtV259.includes(`'${st}'`) && !rendererTxtV259.includes(`${st}:`)) {
+          fail('STUDIO_GOVERNANCE', `BattleRenderer.js missing Canvas elemental bond VFX style: ${st}`);
+        }
+      }
+
+      // 4) Full 3-Round Chapter Boss Audit across all 28 Chapters (Round 1 Mini Boss -> Round 2 Mini Boss -> Round 3 Final Boss)
+      const mkCvBoss = { width: 756, height: 1344, getContext: mkCtx3, style: {}, getBoundingClientRect: () => ({ left: 0, top: 0, width: 756, height: 1344, right: 756, bottom: 1344 }) };
+      let threeRoundBossChapters = 0;
+      let storyDuelChapters = 0;
+      for (let ch = 1; ch <= 28; ch++) {
+        const chEps = ALL_EPISODES.filter((e) => e.chapter === ch && e.battlePack);
+        const bossEp =
+          [...chEps].reverse().find((e) => !e.battlePack?.isDuel && (e.kind === 'boss' || e.boss || e.battlePack?.boss || e.battlePack?.enemies?.some((x) => x.isBoss)))
+          || [...chEps].reverse().find((e) => e.kind === 'boss' || e.boss || e.battlePack?.boss || e.battlePack?.enemies?.some((x) => x.isBoss))
+          || chEps[chEps.length - 1];
+        if (!bossEp) {
+          fail('STUDIO_GOVERNANCE', `Chapter ${ch} has no finale battle episode!`);
+          continue;
+        }
+        if (bossEp.battlePack?.isDuel) {
+          storyDuelChapters++;
+          continue;
+        }
+        const engB = new BattleEngine(mkCvBoss, null, { playSfx(){}, playHit(){}, playSkill(){}, playVictory(){}, playDefeat(){} }, { onHudUpdate(){}, onBattleEnd(){}, onSkillBanner(){} });
+        engB.start(bossEp.battlePack, Math.min(30, ch + 1), null, bossEp.id, () => {}, { includeKv: true, members: [] });
+        const has3Rounds = Boolean(engB.combat?.nextBossWave && engB.combat?.bossPhase === 1);
+        const w1Boss = engB.combat?.units?.find((u) => u.team === 'enemy' && u.isBoss);
+        const w2 = has3Rounds ? engB.combat.nextBossWave(2) : [];
+        const w3 = has3Rounds ? engB.combat.nextBossWave(3) : [];
+        engB.stop();
+        const w1Ok = /^Mini boss 1/i.test(w1Boss?.name || '');
+        const w2Ok = /^Mini boss 2/i.test(w2?.[0]?.name || '');
+        const w3Ok = /^Boss cuối/i.test(w3?.[0]?.name || '');
+        if (!has3Rounds || !w1Ok || !w2Ok || !w3Ok) {
+          fail('STUDIO_GOVERNANCE', `Chapter ${ch} (${bossEp.id}) failed 3-round Boss structure (has3Rounds=${has3Rounds}, w1=${w1Boss?.name}, w2=${w2?.[0]?.name}, w3=${w3?.[0]?.name})`);
+        } else {
+          threeRoundBossChapters++;
+        }
+      }
+      if (threeRoundBossChapters !== 26 || storyDuelChapters !== 2) {
+        fail('STUDIO_GOVERNANCE', `Unexpected chapter boss distribution: 3-round=${threeRoundBossChapters} (expected 26), 1v1 story duels=${storyDuelChapters} (expected 2: Ch.24 & Ch.28)`);
+      }
+      stats.threeRoundBossChapters = threeRoundBossChapters;
+      stats.storyDuelFinaleChapters = storyDuelChapters;
+      stats.bondSystemV259Verified = true;
+    }
   }
 
   stats.sceneDialogueMismatches = sceneDialogueMismatches;

@@ -4,7 +4,7 @@ import { DAI_VIET_CAST, DAI_VIET_CAST_BY_ID, DAI_VIET_CAST_BY_NAME } from './dat
 import { findNPC } from './data/NPCData.js';
 import {
   EQUIP_SLOTS, ALL_GEAR, GEAR_BY_ID, gearPrice,
-  SECT_SCHOOLS, SKILL_BRANCHES, computeHeroProgression, getHeroSkillBar, resolveActiveBondCombo,
+  SECT_SCHOOLS, SKILL_BRANCHES, computeHeroProgression, getHeroSkillBar, resolveActiveBondCombo, getUnlockedBondComboIds,
   getChoicesForEpisode, getReactionForChoice, karmaTitle,
   computeSquadSynergies, getCompanionStars, getCompanionShards, upgradeCompanionStar,
   STAR_SHARD_COST, STAR_SILVER_COST, MAX_COMPANION_STARS, companionStarMultiplier,
@@ -86,7 +86,7 @@ import {
   ELEMENTAL_TOWERS, isElementalTowerOpen, buildElemTowerBattlePack,
 } from './data/expandedActivities.js';
 
-const APP_VERSION = '2.58.0';
+const APP_VERSION = '2.59.0';
 const SAVE_KEY = 'daivietgame_save_v1';
 const SAVE_BACKUP_KEY = 'daivietgame_save_backup_v1';
 const CINEMATIC_EP_IDS = new Set(['D01H01', 'D01H04', 'D01H06', 'D01H10', 'D01H12', 'D01H14', 'D01H17', 'D01H19', 'D06H18', 'D10H19', 'D15H19', 'D20H19', 'D23H14', 'D28H08']);
@@ -641,7 +641,6 @@ const dlgSpeaker = el('dlg-speaker');
 const dlgRole = el('dlg-role');
 const dlgCounter = el('dlg-counter');
 const dlgText = el('dlg-text');
-const dlgFontBtn = el('dlg-font');
 const dlgChoices = el('dlg-choices');
 const dlgPrev = el('dlg-prev');
 const dlgNext = el('dlg-next');
@@ -1697,6 +1696,7 @@ const battle = new BattleEngine(el('battle-canvas'), overworld.maps.ch1, audio, 
   btnBond: el('btn-bond-combo'),
   bondImgA: el('bond-img-a'),
   bondImgB: el('bond-img-b'),
+  bondImgC: el('bond-img-c'),
   bondTitle: el('bond-combo-title'),
   bondSub: el('bond-combo-sub'),
   bondFill: el('bond-combo-fill'),
@@ -1773,6 +1773,7 @@ function estimateRecommendedPower(ch, isBossFight, isStoryDuel, ep) {
 
 function renderSynergyBox(container, ep = null) {
   const squad = buildActiveSquadDescriptors(ep);
+  const includeKv = squad._partyMeta ? squad._partyMeta.includeKv : true;
   const compUnits = squad.filter((u) => u.compId);
   const syn = computeSquadSynergies(save, compUnits);
   const box = document.createElement('div');
@@ -1787,13 +1788,29 @@ function renderSynergyBox(container, ep = null) {
     save,
     compUnits.map((u) => ({ id: u.compId, name: u.name, sect: u.sect })),
     currentHeroAppearance().portraitUrl,
+    includeKv,
   );
   if (activeBond) {
     const bRow = document.createElement('div');
-    bRow.className = 'prep-bond-row';
-    const bonusTxt = activeBond.bonusPct > 0 ? ` · ${activeBond.tier.label} (+${activeBond.bonusPct}%)` : ` · ${activeBond.tier.label}`;
-    bRow.innerHTML = `<div class="bond-combo-avatars"><img src="${activeBond.portraitA}" alt="" /><img src="${activeBond.portraitB}" alt="" /></div><div style="flex:1;min-width:0;"><div style="font-size:11.5px;font-weight:800;color:#fde68a;">Hợp Kích: ${activeBond.name}${bonusTxt}</div><p>${activeBond.description}</p></div>`;
+    bRow.className = 'prep-bond-row' + (activeBond.unlocked ? '' : ' locked');
+    const avatarsHtml = (activeBond.portraits || [activeBond.portraitA, activeBond.portraitB])
+      .filter(Boolean)
+      .map((src) => `<img src="${src}" alt="" />`)
+      .join('');
+    if (activeBond.unlocked) {
+      const bonusTxt = activeBond.bonusPct > 0
+        ? ` · ${activeBond.tier.label} (+${activeBond.bonusPct}%)`
+        : ` · ${activeBond.tier.label}`;
+      bRow.innerHTML = `<div class="bond-combo-avatars">${avatarsHtml}</div><div style="flex:1;min-width:0;"><div style="font-size:11.5px;font-weight:800;color:#fde68a;">Hợp Kích (${activeBond.memberCount} tướng): ${activeBond.name}${bonusTxt} · ${activeBond.vfxLabel}</div><p>${activeBond.description}</p></div>`;
+    } else {
+      bRow.innerHTML = `<div class="bond-combo-avatars" style="opacity:0.65;">${avatarsHtml}</div><div style="flex:1;min-width:0;"><div style="font-size:11.5px;font-weight:800;color:#cbd5e1;">Hợp Kích Chưa Mở (${activeBond.memberCount} tướng): ${activeBond.name}</div><p style="color:#fcd34d;">Cần đạt tối thiểu ${activeBond.requiredAffinity} điểm Duyên Phận giữa các tướng trong nhóm (hiện có ${activeBond.currentAffinity}/${activeBond.requiredAffinity}). Hãy chiến đấu chung, ăn tại Lửa Trại hoặc tặng quà để mở khóa.</p></div>`;
+    }
     box.appendChild(bRow);
+  } else {
+    const hint = document.createElement('div');
+    hint.className = 'synergy-pill muted';
+    hint.textContent = 'Hợp Kích: Xếp đủ 2–3 tướng thuộc cùng nhóm Hợp Kích và đạt đủ điểm Duyên Phận để kích hoạt tuyệt chiêu liên thủ.';
+    box.appendChild(hint);
   }
   const activeForm = computeActiveFormationBuff(save.sideStats);
   if (activeForm) {
@@ -1865,7 +1882,7 @@ function openBattlePrep(ep) {
     intel.style.background = 'rgba(212, 162, 76, 0.12)';
     intel.innerHTML = `
       <div>
-        <h4 style="color:#f5c86b">Cảnh Báo Boss 3 Phase (2 Mini Boss + Boss Trùm Cuối)</h4>
+        <h4 style="color:#f5c86b">Cảnh Báo Boss 3 Đợt (Đợt 1 Mini Boss · Đợt 2 Mini Boss · Đợt 3 Boss Cuối)</h4>
         <p style="color:#efe3c6">${guide ? guide.text : 'Boss gồm 3 đợt liên tiếp và tung tuyệt kỹ ở mốc 65–70% HP cùng pha Cuồng Nộ 35% HP. Nên mang tướng Choáng và Nga Mi hồi phục.'}</p>
       </div>
     `;
@@ -1881,7 +1898,7 @@ function openBattlePrep(ep) {
       <img src="${portraitForEnemySprite(e.sprite)}" alt="${e.name}" />
       <div>
         <h4>${e.name} <span style="color:#f5c86b">· Cấp ${eLv}</span>${isThisBoss ? ' <span style="color:#ff8b7b">[BOSS]</span>' : ''}</h4>
-        <p>${isThisBoss ? 'Thủ lĩnh 3 Phase · Kích hoạt kỹ năng theo % HP' : `Đội hình phe địch Chương ${ch} · Cấp ${eLv}`}</p>
+        <p>${isThisBoss ? 'Thủ lĩnh 3 Đợt · Kích hoạt kỹ năng theo % HP' : `Đội hình phe địch Chương ${ch} · Cấp ${eLv}`}</p>
       </div>
     `;
     prepEnemies.appendChild(row);
@@ -1917,13 +1934,16 @@ function openBattle(ep) {
   }));
   const prog = computeHeroProgression(save);
   const synergies = computeSquadSynergies(save, members);
-  const activeBond = resolveActiveBondCombo(save, members, currentHeroAppearance().portraitUrl);
+  const resolvedBond = resolveActiveBondCombo(save, members, currentHeroAppearance().portraitUrl, includeKv);
+  const activeBond = resolvedBond && resolvedBond.unlocked ? resolvedBond : null;
+  const allowedBondComboIds = getUnlockedBondComboIds(save, members, includeKv);
   battle.start(ep.battlePack, save.level, save.formation, ep.id, () => {}, {
     includeKv,
     members,
     prog,
     synergies,
     activeBond,
+    allowedBondComboIds,
     regionId: ep.regionId || overworld.currentMapId || null,
     storyChapter: currentEpisode()?.chapter || ep.chapter || 1,
     storyEpId: currentEpisode()?.id || ep.id,
@@ -2016,7 +2036,7 @@ function clearDlgAutoTimer() {
 function syncDlgAutoBtn() {
   if (!dlgAutoBtn) return;
   dlgAutoBtn.classList.toggle('active', dlgAutoEnabled);
-  dlgAutoBtn.textContent = dlgAutoEnabled ? 'Đang tự đọc' : 'Tự đọc';
+  dlgAutoBtn.textContent = dlgAutoEnabled ? 'Đang tự' : 'Tự';
 }
 syncDlgAutoBtn();
 
@@ -2195,31 +2215,10 @@ dlgHistoryClose?.addEventListener('click', () => {
   }
 });
 
-const DLG_FONT_MODES = [
-  { cls: '', label: 'A+' },
-  { cls: 'font-md', label: 'A++' },
-  { cls: 'font-lg', label: 'A-' },
-];
-let dlgFontIdx = Number(localStorage.getItem('dvg_dlg_font') || 0) % DLG_FONT_MODES.length;
-function applyDlgFont() {
-  if (!dlgText) return;
-  dlgText.classList.remove('font-md', 'font-lg');
-  const m = DLG_FONT_MODES[dlgFontIdx] || DLG_FONT_MODES[0];
-  if (m.cls) dlgText.classList.add(m.cls);
-  if (dlgFontBtn) dlgFontBtn.textContent = m.label;
-}
-applyDlgFont();
-if (dlgFontBtn) {
-  dlgFontBtn.addEventListener('click', (e) => {
-    e.stopPropagation();
-    dlgFontIdx = (dlgFontIdx + 1) % DLG_FONT_MODES.length;
-    try { localStorage.setItem('dvg_dlg_font', String(dlgFontIdx)); } catch {}
-    applyDlgFont();
-  });
-}
 const dlgTopEl = document.querySelector('#dialogue-overlay .dlg-top');
 if (dlgTopEl) {
-  dlgTopEl.addEventListener('click', () => {
+  dlgTopEl.addEventListener('click', (e) => {
+    if (e.target?.closest?.('.dlg-mini-tools')) return;
     if (!activeDialogue || !dlgChoices.hidden) return;
     if (activeDialogue.idx < activeDialogue.lines.length - 1) {
       activeDialogue.idx++;

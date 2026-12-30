@@ -2237,15 +2237,10 @@ html, body, #app {
 .bond-combo-btn.ready {
   border-color: #fbbf24;
   background: linear-gradient(90deg, rgba(132, 34, 22, 0.96), rgba(164, 92, 18, 0.94));
-  box-shadow: 0 0 14px rgba(251, 191, 36, 0.55), inset 0 0 10px rgba(254, 240, 138, 0.24);
-  animation: bondPulse 1.15s ease-in-out infinite;
+  box-shadow: 0 2px 10px rgba(217, 155, 38, 0.35), inset 0 0 0 1px rgba(254, 240, 138, 0.28);
 }
 .bond-combo-btn.ready:active {
   transform: scale(0.985);
-}
-@keyframes bondPulse {
-  0%, 100% { box-shadow: 0 0 10px rgba(251, 191, 36, 0.45); }
-  50% { box-shadow: 0 0 20px rgba(251, 191, 36, 0.85); }
 }
 .bond-combo-avatars {
   display: flex;
@@ -3354,5 +3349,86 @@ body.clean-hud-mode .clean-hud-float-btn {
 .ng-plus-card {
   border-color: rgba(248, 113, 113, 0.58) !important;
   background: linear-gradient(135deg, rgba(48, 16, 16, 0.92), rgba(22, 15, 11, 0.94)) !important;
+}
+
+/* === v2.59.0: Ultra-Compact Dialogue Controls, Clean Hero Red-Dot & Sleek Bond Button === */
+#btn-open-hero.has-red-dot::after {
+  top: 3px;
+  left: 33px;
+  right: auto;
+}
+.dlg-box {
+  padding: 10px 12px 9px !important;
+  gap: 7px !important;
+}
+.dlg-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: nowrap;
+}
+.dlg-speaker-meta {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+}
+.dlg-speaker {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dlg-counter {
+  font-size: 10.5px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.dlg-mini-tools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.dlg-mini-btn {
+  padding: 2px 7px;
+  border-radius: 6px;
+  border: 1px solid rgba(158, 120, 60, 0.55);
+  background: rgba(255, 249, 236, 0.85);
+  color: #4b3519;
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1.35;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.dlg-mini-btn:active {
+  transform: scale(0.96);
+}
+#dlg-auto.active {
+  background: linear-gradient(135deg, #276e5d, #1b4f43);
+  border-color: #153c33;
+  color: #fff8eb;
+}
+#dialogue-overlay .dlg-footer {
+  justify-content: flex-end;
+  gap: 6px;
+  padding-top: 6px;
+}
+#dialogue-overlay .dlg-footer .dlg-btn {
+  padding: 6px 13px;
+  font-size: 12px;
+  border-radius: 8px;
+  white-space: nowrap;
+}
+.bond-combo-btn.ready {
+  animation: none !important;
+  border-color: #f5c85b;
+  background: linear-gradient(90deg, rgba(84, 34, 18, 0.96), rgba(46, 26, 14, 0.96));
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+}
+.bond-combo-avatars img[hidden] {
+  display: none !important;
 }
 

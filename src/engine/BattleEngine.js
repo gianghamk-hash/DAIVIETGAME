@@ -548,7 +548,9 @@ function buildAuthenticEnemy(e, index, chapter, epNum, isWeeklyBoss, isMazeBattl
   const isCh1Duo = chapter === 1 && homeCount <= 2;
   const isStoryDuel = Boolean(pack?.isDuel);
   const earlyPartyMul = isCh1Duo
-    ? (unit.isBoss ? 0.44 : 0.46)
+    ? (isBossPack
+      ? (unit.isBoss ? 0.28 : 0.28)
+      : (unit.isBoss ? 0.44 : 0.46))
     : (isStoryDuel && homeCount === 1
       ? (chapter >= 25 ? 1.48 : chapter >= 20 ? 0.96 : chapter >= 10 ? 0.78 : 0.58)
       : (isStoryDuel && homeCount === 2
@@ -573,11 +575,11 @@ function buildAuthenticEnemy(e, index, chapter, epNum, isWeeklyBoss, isMazeBattl
             ? 0.96 + (chapter - 9) * 0.015
             : Math.min(1.12, 1.05 + (chapter - 15) * 0.006));
   const baseHpScale = unit.isBoss
-    ? (isWeeklyBoss ? 1.50 : (isCh1Duo ? 1.15 : (chapter <= 3 ? 1.16 : chapter <= 12 ? 1.24 : 1.30)))
-    : (isCh1Duo ? 0.62 : (chapter <= 3 ? 0.78 : 0.86));
+    ? (isWeeklyBoss ? 1.50 : (isCh1Duo ? (isBossPack ? 0.72 : 1.15) : (chapter <= 3 ? 1.16 : chapter <= 12 ? 1.24 : 1.30)))
+    : (isCh1Duo ? (isBossPack ? 0.45 : 0.62) : (chapter <= 3 ? 0.78 : 0.86));
   const baseAtkScale = unit.isBoss
-    ? (isWeeklyBoss ? 0.98 : (isCh1Duo ? 0.74 : (chapter <= 3 ? 0.80 : chapter <= 12 ? 0.86 : 0.92)))
-    : (isCh1Duo ? 0.56 : (chapter <= 3 ? 0.68 : 0.74));
+    ? (isWeeklyBoss ? 0.98 : (isCh1Duo ? (isBossPack ? 0.52 : 0.74) : (chapter <= 3 ? 0.80 : chapter <= 12 ? 0.86 : 0.92)))
+    : (isCh1Duo ? (isBossPack ? 0.42 : 0.56) : (chapter <= 3 ? 0.68 : 0.74));
   const mazeMul = isMazeBattle ? 1.05 : 1.0;
   const modeScale = explicitLv > 0 ? Math.max(0.95, Math.min(3.2, Number(pack?.enemyScale || 1))) : 1.0;
 
@@ -667,7 +669,8 @@ export class BattleEngine {
     this._acc = 0;
     this._lastDt = 0;
     this._uiTimer = 0;
-    this.activeBond = squadExtra?.activeBond || null;
+    const rawBond = squadExtra?.activeBond || null;
+    this.activeBond = rawBond && rawBond.unlocked !== false ? rawBond : null;
     this.bondCharge = this.activeBond ? (this.activeBond.startCharge || 0) : 0;
     this.bondCooldown = 0;
     this.bondCasts = 0;
@@ -746,11 +749,14 @@ export class BattleEngine {
       : baseEnemies;
     const isExactEnemies = Boolean(pack?.exactEnemies);
     const isStoryDuel = Boolean(pack?.isDuel);
-    const waveCounts = (isBossPack && !isStoryDuel) ? storyWaveCounts(epId, battleSeed, chapter) : null;
+    const isCh1DuoBoss = (epId === 'D01H19' || chapter === 1) && homeUnits.length <= 2;
+    const waveCounts = (isBossPack && !isStoryDuel)
+      ? (isCh1DuoBoss ? [2, 2, 2] : storyWaveCounts(epId, battleSeed, chapter))
+      : null;
     const targetCount = isExactEnemies
       ? orderedBase.length
       : (isBossPack
-        ? Math.max(baseEnemies.length, waveCounts[0])
+        ? (isCh1DuoBoss ? 2 : Math.max(baseEnemies.length, waveCounts[0]))
         : Math.max(baseEnemies.length, storyEnemyCount(epId, battleSeed, 1, chapter)));
 
     const expandedEnemies = [];
@@ -820,10 +826,9 @@ export class BattleEngine {
       bossSeqOpts.skin = 'ha_lap';
       bossSeqOpts.title = 'Đầu Lĩnh Hà Lập · Vạn Lợi';
     }
-    // v2.48.2: Chapter 1 finale (D01H19) with the starting duo (Trần Phong Lv.1 + Kha Vân only)
-    // is a single decisive showdown — NEVER a 3-wave swarm + reinforcements (~7,500 HP)!
-    const isCh1DuoBoss = (epId === 'D01H19' || chapter === 1) && homeUnits.length <= 2;
-    const nextBossWave = (isBossFight && !isCh1DuoBoss && !isStoryDuel)
+    // v2.59.0: Full 3-round Chapter Boss architecture across all non-duel chapter bosses
+    // (Round 1 Mini Boss 1 -> Round 2 Mini Boss 2 -> Round 3 Boss Cuối), including Ch.1 D01H19!
+    const nextBossWave = (isBossFight && !isStoryDuel)
       ? bossSequence(enemyUnits, chapter, bossSeqOpts)
       : null;
 
@@ -833,6 +838,9 @@ export class BattleEngine {
         ? 'chapterBoss'
         : 'main';
     const enemyStatMultiplier = modeEnemyMultiplier(diffMode, chapter);
+    const allowedBondComboIds = Array.isArray(squadExtra?.allowedBondComboIds)
+      ? squadExtra.allowedBondComboIds
+      : (this.activeBond ? [this.activeBond.id] : []);
 
     const combat = new CombatEngine({
       units,
@@ -841,6 +849,7 @@ export class BattleEngine {
       maxDuration: isBossFight ? 360 : 150,
       enemyLimit: 8,
       nextBossWave,
+      allowedBondComboIds,
       enemyStatMultiplier,
       onEvent: (ev) => this._handleCombatEvent(ev),
     });
@@ -1054,17 +1063,16 @@ export class BattleEngine {
       const skillName = ev.skillName || ev.skill?.name || actor?.skills?.ultimate?.name || 'Tuyệt Kỹ';
       if (actor) this._setLog(`${actor.name} tung [${skillName}]!`);
     } else if (ev.type === 'bond:combo') {
-      this._setLog(`Hợp Kích: ${ev.name || 'Liên Thủ'}!`);
+      const names = Array.isArray(ev.memberNames) && ev.memberNames.length
+        ? ev.memberNames.map((n) => String(n).replace(' (hỗ trợ)', '')).join(' · ')
+        : `${ev.actorName || 'Đồng đội'} · ${ev.partnerName || ''}`;
+      this._setLog(`Hợp Kích: ${ev.name || 'Liên Thủ'} (${names})!`);
       const b = this.activeBond;
-      this._cutIn = {
-        title: ev.name || b?.name || 'Hợp Kích Liên Thủ',
-        sub: b ? `${b.tier?.label || 'Tri Kỷ'} · Hợp Lực Phá Trận` : 'Song Hiệp Liên Thủ',
-        portraitA: b?.portraitA || '',
-        portraitB: b?.portraitB || '',
+      this._callout = {
+        text: pickCombatCallout('bond_combo', b?.nameA || ev.actorName || 'Đồng đội', b?.nameB || ev.partnerName || ''),
         t: 0,
-        dur: 1.05,
+        dur: 2.2,
       };
-      this._callout = { text: pickCombatCallout('bond_combo', b?.nameA || 'Đồng đội', b?.nameB || ''), t: 0, dur: 2.2 };
     } else if (ev.type === 'affinity:proc') {
       const actor = this.combat?.units?.find((u) => u.id === ev.actorId);
       const label = ev.name || 'Sinh Tử Bất Phụ';
@@ -1073,15 +1081,8 @@ export class BattleEngine {
     } else if (ev.type === 'synergy') {
       if (ev.name) this._setLog(`Kích Duyên: ${ev.name}`);
     } else if (ev.type === 'boss:wave') {
-      const waveNum = ev.wave || ev.phase || 2;
-      this._phaseBanner = {
-        title: `ĐỢT ${waveNum} · ${ev.title || 'BOSS TĂNG CƯỜNG'}`,
-        sub: 'Địch thủ dốc toàn lực phản công — chú ý giữ máu đội hình!',
-        t: 0,
-        dur: 1.75,
-      };
       const p = ev.phase || 2;
-      this._setLog(p >= 3 ? 'Phase 3/3 — BOSS TRÙM CUỐI XUẤT TRẬN!' : `Phase ${p}/3 — Mini Boss ${p} cùng viện binh áp sát!`);
+      this._setLog(p >= 3 ? 'Đợt 3/3 — BOSS TRÙM CUỐI XUẤT TRẬN!' : `Đợt ${p}/3 — Mini Boss ${p} cùng viện binh áp sát!`);
     } else if (ev.type === 'boss:tell') {
       this._setLog(`[Cảnh báo Boss] ${ev.name || 'Trùm'} vận [${ev.skill || 'Tuyệt kỹ'}]! ${ev.counter || ''}`);
     } else if (ev.type === 'boss:phase') {
@@ -1412,34 +1413,39 @@ export class BattleEngine {
   }
 
   _findBondPartners() {
-    if (!this.activeBond || !this.combat?.units) return [null, null];
+    if (!this.activeBond || !this.combat?.units) return [];
     const findU = (uid) =>
       this.combat.units.find((u) => u.team === 'home' && (u.id === uid || u.templateId === uid));
-    return [findU(this.activeBond.unitIdA), findU(this.activeBond.unitIdB)];
+    const ids = Array.isArray(this.activeBond.unitIds) && this.activeBond.unitIds.length >= 2
+      ? this.activeBond.unitIds
+      : [this.activeBond.unitIdA, this.activeBond.unitIdB, this.activeBond.unitIdC].filter(Boolean);
+    return ids.map(findU);
   }
 
   _addBondChargeForActor(actorId, amount) {
     if (!this.activeBond || this.bondCooldown > 0) return;
-    const [uA, uB] = this._findBondPartners();
-    if (!uA?.alive || !uB?.alive) return;
-    if (actorId === uA.id || actorId === uB.id) {
+    const partners = this._findBondPartners();
+    if (partners.length < 2 || !partners.every((u) => u?.alive)) return;
+    if (partners.some((u) => u.id === actorId)) {
       this.bondCharge = Math.min(this.activeBond.maxCharge || 100, this.bondCharge + amount);
     }
   }
 
   castBondCombo() {
     if (!this.combat || this.combat.finished || !this.activeBond || this.bondCooldown > 0) return false;
-    const [uA, uB] = this._findBondPartners();
-    if (!uA?.alive || !uB?.alive) return false;
+    const partners = this._findBondPartners();
+    if (partners.length < 2 || !partners.every((u) => u?.alive)) return false;
     const maxC = this.activeBond.maxCharge || 100;
     if (this.bondCharge < maxC) return false;
-    const ok = this.combat.executeCustomBondCombo(uA, uB, this.activeBond.combo);
+    const [uA, uB, uC] = partners;
+    const ok = this.combat.executeCustomBondCombo(uA, uB, this.activeBond.combo, uC || null);
     if (!ok) return false;
     this.bondCharge = 0;
     this.bondCooldown = 2.5;
     this.bondCasts += 1;
-    const bonusTxt = this.activeBond.bonusPct > 0 ? ` (+${this.activeBond.bonusPct}% Hữu Hảo)` : '';
-    this._setLog(`Hợp Kích [${this.activeBond.name}]${bonusTxt} — ${uA.name} & ${uB.name} liên thủ!`);
+    const bonusTxt = this.activeBond.bonusPct > 0 ? ` (+${this.activeBond.bonusPct}% Duyên Phận)` : '';
+    const who = partners.map((u) => shortUnitName(u)).join(' · ');
+    this._setLog(`Hợp Kích [${this.activeBond.name}]${bonusTxt} — ${who} liên thủ!`);
     this.syncButtons();
     return true;
   }
@@ -1450,7 +1456,11 @@ export class BattleEngine {
       const sec = Math.floor(this.combat.elapsed || 0);
       const aliveHome = this.combat.units.filter((u) => u.team === 'home' && u.alive).length;
       const aliveEnemy = this.combat.units.filter((u) => u.team === 'enemy' && u.alive).length;
-      this.ui.roundEl.textContent = `${sec}s · Ta ${aliveHome} vs Địch ${aliveEnemy}${this.paused ? ' · TẠM DỪNG' : ''}`;
+      const bp = this.combat.bossPhase || 0;
+      const waveTag = bp > 0
+        ? `Đợt ${bp}/3 · ${bp < 3 ? `Mini Boss ${bp}` : 'Boss Cuối'} · `
+        : '';
+      this.ui.roundEl.textContent = `${waveTag}${sec}s · Ta ${aliveHome} vs Địch ${aliveEnemy}${this.paused ? ' · TẠM DỪNG' : ''}`;
     }
 
     for (const [, entry] of this.skillBtnMap.entries()) {
@@ -1481,23 +1491,31 @@ export class BattleEngine {
         btnBond.hidden = true;
       } else {
         btnBond.hidden = false;
-        const [uA, uB] = this._findBondPartners();
-        const bothAlive = Boolean(uA?.alive && uB?.alive);
+        const partners = this._findBondPartners();
+        const allAlive = partners.length >= 2 && partners.every((u) => u?.alive);
         const maxC = Math.max(1, this.activeBond.maxCharge || 100);
         const curC = Math.min(maxC, Math.floor(this.bondCharge));
-        const pct = bothAlive ? Math.max(0, Math.min(100, (curC / maxC) * 100)) : 0;
-        const ready = bothAlive && curC >= maxC && this.bondCooldown <= 0;
+        const pct = allAlive ? Math.max(0, Math.min(100, (curC / maxC) * 100)) : 0;
+        const ready = allAlive && curC >= maxC && this.bondCooldown <= 0;
         btnBond.disabled = !ready;
         btnBond.classList.toggle('ready', ready);
-        btnBond.classList.toggle('ko', !bothAlive);
+        btnBond.classList.toggle('ko', !allAlive);
         if (this.ui.bondImgA) this.ui.bondImgA.src = this.activeBond.portraitA;
         if (this.ui.bondImgB) this.ui.bondImgB.src = this.activeBond.portraitB;
+        if (this.ui.bondImgC) {
+          if (this.activeBond.portraitC) {
+            this.ui.bondImgC.src = this.activeBond.portraitC;
+            this.ui.bondImgC.hidden = false;
+          } else {
+            this.ui.bondImgC.hidden = true;
+          }
+        }
         if (this.ui.bondTitle) {
           const bonusTag = this.activeBond.bonusPct > 0 ? ` · ${this.activeBond.tier.label} +${this.activeBond.bonusPct}%` : ` · ${this.activeBond.tier.label}`;
           this.ui.bondTitle.textContent = `${this.activeBond.name}${bonusTag}`;
         }
         if (this.ui.bondSub) {
-          this.ui.bondSub.textContent = !bothAlive
+          this.ui.bondSub.textContent = !allAlive
             ? 'Đã gục'
             : ready
               ? 'KÍCH HOẠT!'
@@ -1527,8 +1545,8 @@ export class BattleEngine {
       if (this.activeBond) {
         if (this.bondCooldown > 0) this.bondCooldown = Math.max(0, this.bondCooldown - step);
         else {
-          const [uA, uB] = this._findBondPartners();
-          if (uA?.alive && uB?.alive) {
+          const partners = this._findBondPartners();
+          if (partners.length >= 2 && partners.every((u) => u?.alive)) {
             this.bondCharge = Math.min(this.activeBond.maxCharge || 100, this.bondCharge + 2.5 * step);
           }
         }

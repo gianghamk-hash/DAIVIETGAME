@@ -12,7 +12,7 @@ import { ATTRIBUTE_BONUSES, SECT_PASSIVES } from './ProgressionBalance.js';
 import { ATTRIBUTE_REASONS7 } from './BuildGuides7.js';
 import { STORY_BRANCH_CHOICES, STORY_CHOICE_REACTIONS } from './StoryChoicesData.js';
 import { DAI_VIET_QUESTS } from './DaiVietStoryData.js';
-import { BOND_COMBOS } from './BondCombosData.js';
+import { BOND_COMBOS, BOND_MIN_AFFINITY, getComboMembers, resolveBondComboVfxStyle } from './BondCombosData.js';
 import { getPairAffinity, getAffinityTier } from './PartyBanterData.js';
 
 const CANONICAL_MULTI_CHOICES = new Map(
@@ -975,99 +975,15 @@ export const UI_ICONS = {
   ],
 };
 
-// === v2.31.0: ACTIVE BOND COMBO (KỸ NĂNG HỢP KÍCH CHỦ ĐỘNG THEO BONDCOMBOS & HỮU HẢO) ===
-const HERO_BOND_PRESETS = {
-  TuDo: {
-    id: 'hero_song_kiem_rong_lua',
-    name: 'Song Kiếm Rồng Lửa',
-    primary: '#d97724',
-    secondary: '#fde68a',
-    targetType: 'front_enemy',
-    areaRadius: 1,
-    dmgType: 'physical',
-    dmgMultiplier: 1.55,
-    allyEffects: [{ type: 'haste', ratio: 0.15, duration: 4, selfPairOnly: true }],
-    enemyEffects: [
-      { type: 'stun', duration: 1.6 },
-      { type: 'physical_defense_down', ratio: 0.2, duration: 4 },
-    ],
-    description: 'Trần Phong & Kha Vân hiệp lực tung đòn 155% sát thương diện rộng, Choáng 1,6 giây, phá 20% giáp và tăng 15% tốc đánh song tướng.',
-  },
-  ThieuLam: {
-    id: 'hero_kim_cang_song_ho',
-    name: 'Kim Cang Song Hộ',
-    primary: '#d49a2a',
-    secondary: '#fde68a',
-    targetType: 'front_enemy',
-    areaRadius: 1,
-    dmgType: 'physical',
-    dmgMultiplier: 1.45,
-    allyEffects: [{ type: 'shield', maxHpRatio: 0.16, duration: 5 }],
-    enemyEffects: [{ type: 'stun', duration: 1.5 }],
-    description: 'Hợp kích Kim Cang chấn địa gây 145% sát thương, Choáng hàng trước 1,5 giây và tạo khiên 16% máu toàn đội.',
-  },
-  VoDang: {
-    id: 'hero_thai_cuc_hop_kiem',
-    name: 'Thái Cực Hợp Kiếm',
-    primary: '#3c8ce7',
-    secondary: '#93c5fd',
-    targetType: 'backline_enemy',
-    areaRadius: 1,
-    dmgType: 'magical',
-    dmgMultiplier: 1.55,
-    allyEffects: [{ type: 'crit_up', ratio: 0.18, duration: 4 }],
-    enemyEffects: [
-      { type: 'magical_defense_down', ratio: 0.25, duration: 4 },
-      { type: 'silence', duration: 1.8 },
-    ],
-    description: 'Kiếm khí Thái Cực xuyên hậu tuyến 155% nội công, giảm 25% kháng phép, Câm Lặng 1,8 giây và tăng 18% bạo kích.',
-  },
-  CaiBang: {
-    id: 'hero_rong_lua_pha_tran',
-    name: 'Rồng Lửa Phá Trận',
-    primary: '#dc2626',
-    secondary: '#fbbf24',
-    targetType: 'front_enemy',
-    areaRadius: 1,
-    dmgType: 'physical',
-    dmgMultiplier: 1.7,
-    allyEffects: [{ type: 'haste', ratio: 0.2, duration: 4 }],
-    enemyEffects: [{ type: 'knockback', destination: 'enemy_back_row' }],
-    description: 'Song quyền bổng ảnh đánh vỡ hàng trước 170% sát thương, đẩy lùi địch và tăng 20% tốc đánh toàn đội.',
-  },
-  NgaMi: {
-    id: 'hero_lien_hoa_dong_tam',
-    name: 'Liên Hoa Đồng Tâm',
-    primary: '#10b981',
-    secondary: '#a7f3d0',
-    targetType: 'all_allies',
-    areaRadius: 1,
-    dmgType: 'magical',
-    dmgMultiplier: 0,
-    allyEffects: [
-      { type: 'heal', scalingStat: 'magicalAtk', multiplier: 1.35 },
-      { type: 'shield', maxHpRatio: 0.14, duration: 4.5 },
-      { type: 'cleanse' },
-    ],
-    enemyEffects: [],
-    description: 'Kết giới Liên Hoa hồi máu lớn (135% nội công), ban khiên 14% sinh lực và thanh tẩy hiệu ứng xấu toàn đội.',
-  },
-  DuongMon: {
-    id: 'hero_anh_cham_truy_hon',
-    name: 'Ảnh Châm Truy Hồn',
-    primary: '#16a34a',
-    secondary: '#c084fc',
-    targetType: 'lowest_hp_enemy',
-    areaRadius: 1,
-    dmgType: 'physical',
-    dmgMultiplier: 1.75,
-    allyEffects: [],
-    enemyEffects: [
-      { type: 'poison', stacks: 2, duration: 5 },
-      { type: 'attack_down', ratio: 0.22, duration: 4 },
-    ],
-    description: 'Mưa ám khí truy sát địch yếu nhất 175% sát thương, cộng 2 tầng Độc và giảm 22% công địch.',
-  },
+export const BOND_VFX_LABELS = {
+  lightning: 'Thiên Lôi Sét Đánh',
+  storm: 'Cuồng Phong Bão Kiếm',
+  vortex: 'Lốc Xoáy Phá Trận',
+  flame: 'Long Hỏa Phần Thiên',
+  water_lotus: 'Thanh Liên Tịnh Thủy',
+  poison_rain: 'Thiên La Độc Châm',
+  gold_bell: 'Kim Chung Chấn Địa',
+  sword_rain: 'Vạn Kiếm Quy Tông',
 };
 
 const AFFINITY_BOND_SCALING = {
@@ -1077,76 +993,100 @@ const AFFINITY_BOND_SCALING = {
   sinh_tu: { powerMul: 1.5, maxCharge: 70, startCharge: 25, bonusEnergy: 25, bonusPct: 50 },
 };
 
-export function resolveActiveBondCombo(save, members = [], heroPortraitUrl = './assets/images/hero/traveler.webp') {
-  const memberMap = new Map();
-  for (const m of members || []) {
-    if (m?.id) memberMap.set(m.id, m);
+export function resolveActiveBondCombo(
+  save,
+  members = [],
+  heroPortraitUrl = './assets/images/hero/traveler.webp',
+  includeKv = true
+) {
+  // Backward-compatible guard if an automated script passes an array of member IDs directly
+  if (Array.isArray(save)) {
+    members = save.map((id) => (typeof id === 'string' ? { id } : id));
+    save = null;
   }
 
-  let bestCanonical = null;
-  for (const c of BOND_COMBOS) {
-    const [aId, bId] = c.pair || [];
-    if (!memberMap.has(aId) || !memberMap.has(bId)) continue;
-    const aff = getPairAffinity(save, aId, bId);
-    if (!bestCanonical || aff > bestCanonical.affinity) {
-      const mA = memberMap.get(aId);
-      const mB = memberMap.get(bId);
-      bestCanonical = {
-        base: c,
-        unitIdA: aId,
-        unitIdB: bId,
-        nameA: mA.name || aId,
-        nameB: mB.name || bId,
-        portraitA: `./assets/images/companions/${aId}.webp`,
-        portraitB: `./assets/images/companions/${bId}.webp`,
-        affinity: aff,
-        isCanonical: true,
-      };
-    }
-  }
-
-  const heroPartners = [
-    {
+  const deployedMap = new Map();
+  deployedMap.set('hero', {
+    id: 'hero',
+    unitId: 'hero',
+    name: 'Trần Phong',
+    portrait: heroPortraitUrl || './assets/images/hero/traveler.webp',
+  });
+  if (includeKv !== false) {
+    deployedMap.set('kha_van', {
       id: 'kha_van',
       unitId: 'kv',
       name: 'Kha Vân',
-      sect: 'TuDo',
       portrait: './assets/images/portraits/kha_van.webp',
-    },
-    ...(members || []).map((m) => ({
-      id: m.id,
-      unitId: m.id,
-      name: m.name || m.id,
-      sect: m.sect || 'TuDo',
-      portrait: `./assets/images/companions/${m.id}.webp`,
-    })),
-  ];
-
-  let bestHeroPartner = heroPartners[0];
-  let bestHeroAff = getPairAffinity(save, 'hero', bestHeroPartner.id);
-  for (let i = 1; i < heroPartners.length; i++) {
-    const aff = getPairAffinity(save, 'hero', heroPartners[i].id);
-    if (aff > bestHeroAff) {
-      bestHeroAff = aff;
-      bestHeroPartner = heroPartners[i];
-    }
+    });
   }
-  const heroPreset = HERO_BOND_PRESETS[bestHeroPartner.sect] || HERO_BOND_PRESETS.TuDo;
-  const heroCandidate = {
-    base: heroPreset,
-    unitIdA: 'hero',
-    unitIdB: bestHeroPartner.unitId,
-    nameA: 'Trần Phong',
-    nameB: bestHeroPartner.name,
-    portraitA: heroPortraitUrl,
-    portraitB: bestHeroPartner.portrait,
-    affinity: bestHeroAff,
-    isCanonical: false,
-  };
+  for (const m of members || []) {
+    if (!m?.id) continue;
+    deployedMap.set(m.id, {
+      id: m.id,
+      unitId: m.id === 'kha_van' ? 'kv' : m.id,
+      name: m.name || m.id,
+      portrait: m.id === 'kha_van'
+        ? './assets/images/portraits/kha_van.webp'
+        : `./assets/images/companions/${m.id}.webp`,
+    });
+  }
 
-  const chosen = bestCanonical || heroCandidate;
+  const candidates = [];
+  for (const c of BOND_COMBOS) {
+    const reqMembers = getComboMembers(c);
+    if (reqMembers.length < 2 || reqMembers.length > 3) continue;
+    if (!reqMembers.every((id) => deployedMap.has(id))) continue;
+
+    // Require EVERY pair in the 2-3 hero group to satisfy the minimum Duyên Phận threshold
+    let minPairAff = 100;
+    let sumAff = 0;
+    let pairCount = 0;
+    for (let i = 0; i < reqMembers.length; i++) {
+      for (let j = i + 1; j < reqMembers.length; j++) {
+        const aff = getPairAffinity(save, reqMembers[i], reqMembers[j]);
+        if (aff < minPairAff) minPairAff = aff;
+        sumAff += aff;
+        pairCount += 1;
+      }
+    }
+    const avgAff = pairCount > 0 ? Math.round(sumAff / pairCount) : 0;
+    const requiredAffinity = Math.max(10, Number(c.minAffinity ?? BOND_MIN_AFFINITY));
+    const unlocked = minPairAff >= requiredAffinity;
+    const memberObjs = reqMembers.map((id) => deployedMap.get(id));
+
+    candidates.push({
+      base: c,
+      memberObjs,
+      memberCount: reqMembers.length,
+      affinity: minPairAff,
+      avgAffinity: avgAff,
+      requiredAffinity,
+      unlocked,
+    });
+  }
+
+  // Strictly NO random fallback when deployed heroes do not share a canonical Bond Combo group
+  if (!candidates.length) return null;
+
+  candidates.sort((a, b) => {
+    if (a.unlocked !== b.unlocked) return a.unlocked ? -1 : 1;
+    if (a.unlocked) {
+      if (a.memberCount !== b.memberCount) return b.memberCount - a.memberCount;
+      if (a.affinity !== b.affinity) return b.affinity - a.affinity;
+      return b.avgAffinity - a.avgAffinity;
+    }
+    const progA = a.affinity / Math.max(1, a.requiredAffinity);
+    const progB = b.affinity / Math.max(1, b.requiredAffinity);
+    if (Math.abs(progB - progA) > 0.001) return progB - progA;
+    if (a.memberCount !== b.memberCount) return b.memberCount - a.memberCount;
+    return b.affinity - a.affinity;
+  });
+
+  const chosen = candidates[0];
   const tier = getAffinityTier(chosen.affinity);
   const scale = AFFINITY_BOND_SCALING[tier.id] || AFFINITY_BOND_SCALING.so_giao;
+  const vfxStyle = resolveBondComboVfxStyle(chosen.base);
 
   const scaledAllyEffects = (chosen.base.allyEffects || []).map((e) => {
     const copy = { ...e };
@@ -1164,6 +1104,7 @@ export function resolveActiveBondCombo(save, members = [], heroPortraitUrl = './
 
   const scaledCombo = {
     ...chosen.base,
+    vfxStyle,
     dmgMultiplier: chosen.base.dmgMultiplier
       ? Number((chosen.base.dmgMultiplier * scale.powerMul).toFixed(2))
       : 0,
@@ -1171,16 +1112,33 @@ export function resolveActiveBondCombo(save, members = [], heroPortraitUrl = './
     enemyEffects: (chosen.base.enemyEffects || []).map((e) => ({ ...e })),
   };
 
+  const mA = chosen.memberObjs[0];
+  const mB = chosen.memberObjs[1];
+  const mC = chosen.memberObjs[2] || null;
+
   return {
     id: scaledCombo.id,
     name: scaledCombo.name,
-    isCanonical: chosen.isCanonical,
-    unitIdA: chosen.unitIdA,
-    unitIdB: chosen.unitIdB,
-    nameA: chosen.nameA,
-    nameB: chosen.nameB,
-    portraitA: chosen.portraitA,
-    portraitB: chosen.portraitB,
+    isCanonical: true,
+    unlocked: chosen.unlocked,
+    requiredAffinity: chosen.requiredAffinity,
+    currentAffinity: chosen.affinity,
+    memberCount: chosen.memberCount,
+    members: chosen.memberObjs,
+    unitIds: chosen.memberObjs.map((m) => m.unitId),
+    names: chosen.memberObjs.map((m) => m.name),
+    portraits: chosen.memberObjs.map((m) => m.portrait),
+    unitIdA: mA.unitId,
+    unitIdB: mB.unitId,
+    unitIdC: mC ? mC.unitId : null,
+    nameA: mA.name,
+    nameB: mB.name,
+    nameC: mC ? mC.name : null,
+    portraitA: mA.portrait,
+    portraitB: mB.portrait,
+    portraitC: mC ? mC.portrait : null,
+    vfxStyle,
+    vfxLabel: BOND_VFX_LABELS[vfxStyle] || 'Hợp Kích',
     affinity: chosen.affinity,
     tier,
     powerMul: scale.powerMul,
@@ -1193,4 +1151,30 @@ export function resolveActiveBondCombo(save, members = [], heroPortraitUrl = './
     description: scaledCombo.description || '',
     combo: scaledCombo,
   };
+}
+
+export function getUnlockedBondComboIds(save, members = [], includeKv = true) {
+  const deployed = new Set(['hero']);
+  if (includeKv !== false) deployed.add('kha_van');
+  for (const m of members || []) {
+    if (m?.id) deployed.add(m.id);
+  }
+  const out = [];
+  for (const c of BOND_COMBOS) {
+    const req = getComboMembers(c);
+    if (req.length < 2 || req.length > 3) continue;
+    if (!req.every((id) => deployed.has(id))) continue;
+    const minReq = Math.max(10, Number(c.minAffinity ?? BOND_MIN_AFFINITY));
+    let ok = true;
+    for (let i = 0; i < req.length && ok; i++) {
+      for (let j = i + 1; j < req.length; j++) {
+        if (getPairAffinity(save, req[i], req[j]) < minReq) {
+          ok = false;
+          break;
+        }
+      }
+    }
+    if (ok) out.push(c.id);
+  }
+  return out;
 }

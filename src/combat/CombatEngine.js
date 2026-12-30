@@ -15,7 +15,7 @@ import { TargetSelector } from './TargetSelector.js';
 import { calculateDamage, modifier, seededRandom } from './CombatMath.js';
 import { SECTS } from '../data/SectsData.js';
 import { getActiveSynergies } from '../data/SynergiesData.js';
-import { BOND_COMBOS, getActiveBondCombos } from '../data/BondCombosData.js';
+import { BOND_COMBOS, getActiveBondCombos, getComboMembers, resolveBondComboVfxStyle } from '../data/BondCombosData.js';
 import { BossDirector } from './BossDirector.js';
 import { MissionDirector } from './MissionDirector.js';
 import { MISSIONS } from '../data/MissionsData.js';
@@ -39,6 +39,7 @@ export class CombatEngine {
     enemyLimit = 6,
     enemyStatMultiplier = 1,
     nextBossWave = null,
+    allowedBondComboIds = null,
     onEvent = () => {}
   }) {
     if (
@@ -66,6 +67,7 @@ export class CombatEngine {
     }
     if(![6,8].includes(enemyLimit))throw Error('Giới hạn quân không hợp lệ.');
     this.enemyLimit=enemyLimit;this.nextBossWave=nextBossWave;this.bossPhase=nextBossWave?1:0;this.phaseStartedAt=0;this.startingCells=new Map(units.filter(u=>u.team==='home').map(u=>[u.id,{...u.gridPosition}]));
+    this.allowedBondComboIds = Array.isArray(allowedBondComboIds) ? [...allowedBondComboIds] : null;
     for (const team of ['home', 'enemy'])
       if (units.filter((u) => u.team === team).length > (team==='enemy'?enemyLimit:6))
         throw new Error('Mỗi phe tối đa sáu nhân vật.');
@@ -234,8 +236,11 @@ export class CombatEngine {
         }
         this.emit({ type: 'synergy', team, name: synergy.name });
       }
-      const combos = getActiveBondCombos(members.map((u) => u.templateId));
-      this.teamBondCombos[team] = combos.map((c) => c.id);
+      const actorKey = (u) => (u.id === 'hero' ? 'hero' : (u.id === 'kv' || u.storyActorId === 'kha_van' ? 'kha_van' : u.templateId));
+      const combos = getActiveBondCombos(members.map(actorKey));
+      this.teamBondCombos[team] = (team === 'home' && Array.isArray(this.allowedBondComboIds))
+        ? combos.filter((c) => this.allowedBondComboIds.includes(c.id)).map((c) => c.id)
+        : combos.map((c) => c.id);
     }
     // Apply the 50/100 professional bonus AFTER sect/team synergies to avoid overwrites.
     for(const unit of this.units){
@@ -1228,125 +1233,50 @@ export class CombatEngine {
   tryBondCombo(actor) {
     const activeIds = this.teamBondCombos?.[actor.team];
     if (!activeIds?.length) return false;
+    const actorKey = (u) => (u.id === 'hero' ? 'hero' : (u.id === 'kv' || u.storyActorId === 'kha_van' ? 'kha_van' : u.templateId));
+    const myKey = actorKey(actor);
     for (const combo of BOND_COMBOS) {
       if (!activeIds.includes(combo.id)) continue;
-      if (!combo.pair.includes(actor.templateId)) continue;
+      const groupKeys = getComboMembers(combo);
+      if (!groupKeys.includes(myKey)) continue;
       const key = `${actor.team}:${combo.id}`;
       if (this.elapsed < (this.bondComboCooldowns.get(key) ?? 0)) continue;
-      const partnerTpl = combo.pair[0] === actor.templateId ? combo.pair[1] : combo.pair[0];
-      const partner = this.allies(actor).find(
-        (u) =>
-          u.id !== actor.id &&
-          u.templateId === partnerTpl &&
-          u.alive &&
-          !u.stunned &&
-          !u.silenced &&
-          u.stats.energy >= u.stats.maxEnergy * 0.6
-      );
-      if (!partner) continue;
-
-      partner.stats.energy = Math.max(0, partner.stats.energy - (combo.partnerEnergyCost ?? 30));
-      this.bondComboCooldowns.set(key, this.elapsed + (combo.cooldown ?? 10));
-
-      const enemies = this.opponents(actor);
-      let enemyTargets = [];
-      if (combo.targetType === 'all_enemies') {
-        enemyTargets = [...enemies];
-      } else if (combo.targetType === 'backline_enemy') {
-        const sorted = [...enemies].sort((a, b) =>
-          actor.team === 'home'
-            ? b.gridPosition.x - a.gridPosition.x || a.id.localeCompare(b.id)
-            : a.gridPosition.x - b.gridPosition.x || a.id.localeCompare(b.id)
+      const otherKeys = groupKeys.filter((k) => k !== myKey);
+      const alliesNow = this.allies(actor);
+      const partners = [];
+      let allReady = true;
+      for (const pk of otherKeys) {
+        const found = alliesNow.find(
+          (u) =>
+            u.id !== actor.id &&
+            actorKey(u) === pk &&
+            u.alive &&
+            !u.stunned &&
+            !u.silenced &&
+            u.stats.energy >= u.stats.maxEnergy * 0.6
         );
-        const anchor = sorted[0];
-        if (anchor) {
-          enemyTargets =
-            (combo.areaRadius ?? 0) > 0
-              ? enemies.filter((u) => this.grid.distance(anchor.gridPosition, u.gridPosition) <= combo.areaRadius)
-              : [anchor];
+        if (!found) {
+          allReady = false;
+          break;
         }
-      } else if (combo.targetType === 'front_enemy' || combo.targetType === 'lowest_hp_enemy') {
-        const anchor =
-          combo.targetType === 'lowest_hp_enemy'
-            ? [...enemies].sort((a, b) => a.hpRatio - b.hpRatio || a.id.localeCompare(b.id))[0]
-            : [...enemies].sort(
-                (a, b) =>
-                  this.grid.distance(actor.gridPosition, a.gridPosition) -
-                    this.grid.distance(actor.gridPosition, b.gridPosition) ||
-                  a.id.localeCompare(b.id)
-              )[0];
-        if (anchor) {
-          enemyTargets =
-            (combo.areaRadius ?? 0) > 0
-              ? enemies.filter((u) => this.grid.distance(anchor.gridPosition, u.gridPosition) <= combo.areaRadius)
-              : [anchor];
-        }
+        partners.push(found);
       }
+      if (!allReady || !partners.length) continue;
 
-      const allies = this.allies(actor);
-      const visualTargets = (enemyTargets.length ? enemyTargets : allies).map((u) => ({
-        id: u.id,
-        position: { ...u.gridPosition }
-      }));
-
-      this.emit({
-        type: 'bond:combo',
-        team: actor.team,
-        comboId: combo.id,
-        name: combo.name,
-        primary: combo.primary,
-        secondary: combo.secondary,
-        actorId: actor.id,
-        partnerId: partner.id,
-        actorName: actor.name,
-        partnerName: partner.name,
-        originA: { ...actor.gridPosition },
-        originB: { ...partner.gridPosition },
-        targets: visualTargets
-      });
-
-      const comboSkill = {
-        id: 'combo_' + combo.id,
-        name: combo.name,
-        type: combo.dmgType ?? 'physical',
-        dmgMultiplier: combo.dmgMultiplier ?? 0
-      };
-
-      if (combo.dmgMultiplier > 0) {
-        for (const target of enemyTargets) {
-          if (!actor.alive || !target.alive) continue;
-          const landed = this.hit(actor, target, comboSkill);
-          if (landed && target.alive) {
-            for (const eff of combo.enemyEffects ?? []) {
-              if (!eff.targetBackline) this.effect(actor, target, eff);
-            }
-          }
-        }
+      const partner = partners[0];
+      const thirdPartner = partners[1] || null;
+      for (const p of partners) {
+        p.stats.energy = Math.max(0, p.stats.energy - (combo.partnerEnergyCost ?? 30));
       }
-
-      // Support enemy debuffs that target backline even on support combos
-      const backlineEffects = (combo.enemyEffects ?? []).filter((e) => e.targetBackline);
-      if (backlineEffects.length && enemies.length) {
-        const backX =
-          actor.team === 'home'
-            ? Math.max(...enemies.map((u) => u.gridPosition.x))
-            : Math.min(...enemies.map((u) => u.gridPosition.x));
-        for (const target of enemies.filter((u) => u.gridPosition.x === backX && u.alive)) {
-          for (const eff of backlineEffects) this.effect(actor, target, eff);
-        }
-      }
-
-      for (const eff of combo.allyEffects ?? []) {
-        const recipients = eff.selfPairOnly ? [actor, partner].filter((u) => u.alive) : allies;
-        for (const ally of recipients) this.effect(actor, ally, eff);
-      }
-      return true;
+      this.bondComboCooldowns.set(key, this.elapsed + (combo.cooldown ?? 10));
+      return this.executeCustomBondCombo(actor, partner, combo, thirdPartner);
     }
     return false;
   }
 
-  executeCustomBondCombo(actor, partner, combo) {
+  executeCustomBondCombo(actor, partner, combo, thirdPartner = null) {
     if (!actor?.alive || !partner?.alive || !combo || this.finished) return false;
+    if (thirdPartner && !thirdPartner.alive) return false;
     const enemies = this.opponents(actor);
     let enemyTargets = [];
     if (combo.targetType === 'all_enemies') {
@@ -1387,20 +1317,28 @@ export class CombatEngine {
       id: u.id,
       position: { ...u.gridPosition },
     }));
+    const participants = [actor, partner, thirdPartner].filter(Boolean);
+    const vfxStyle = resolveBondComboVfxStyle(combo);
 
     this.emit({
       type: 'bond:combo',
       team: actor.team,
       comboId: combo.id,
       name: combo.name,
+      vfxStyle,
       primary: combo.primary || '#d97724',
       secondary: combo.secondary || '#fde68a',
       actorId: actor.id,
       partnerId: partner.id,
+      thirdPartnerId: thirdPartner?.id || null,
       actorName: actor.name,
       partnerName: partner.name,
+      thirdPartnerName: thirdPartner?.name || null,
+      memberIds: participants.map((u) => u.id),
+      memberNames: participants.map((u) => u.name),
       originA: { ...actor.gridPosition },
       originB: { ...partner.gridPosition },
+      originC: thirdPartner?.gridPosition ? { ...thirdPartner.gridPosition } : null,
       targets: visualTargets,
     });
 
@@ -1435,7 +1373,7 @@ export class CombatEngine {
     }
 
     for (const eff of combo.allyEffects ?? []) {
-      const recipients = eff.selfPairOnly ? [actor, partner].filter((u) => u.alive) : allies;
+      const recipients = eff.selfPairOnly ? participants.filter((u) => u.alive) : allies;
       for (const ally of recipients) this.effect(actor, ally, eff);
     }
     return true;
