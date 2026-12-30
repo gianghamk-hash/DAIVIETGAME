@@ -10,6 +10,42 @@ import { DAI_VIET_CAST_BY_ID } from '../../data/DaiVietCast.js';
 
 export const MAX_BATTLE_SQUAD = 6;
 
+// v2.50.0: Strict story-locked squad battles — locks out ALL gacha/other recruited companions
+// so the battle strictly matches canon (player can still position these units on the 4x4 grid).
+export const STRICT_STORY_SQUADS = {
+  // Ch.1: Khởi đầu tại Quán Rồng Lửa & đường núi — chỉ Trần Phong & Kha Vân
+  D01H06: { includeKv: true, allies: [], reason: 'Cốt truyện Chương 1: Trần Phong cùng Kha Vân ngăn hộ vệ Vạn Lợi tại Quán Rồng Lửa (khóa đồng đội chiêu mộ khác).' },
+  D01H17: { includeKv: true, allies: [], reason: 'Cốt truyện Chương 1: Huyền Cơ Tử chỉ cho Trần Phong và Kha Vân đối luyện giữ nhịp thở.' },
+  D01H19: { includeKv: true, allies: [], reason: 'Cốt truyện Chương 1: Trần Phong cùng Kha Vân phá vòng phục kích của Hà Lập trên đường núi.' },
+  // Ch.5: Mật Các Kho Đông — Trần Phong & Mai Tước
+  D05H08: { includeKv: false, allies: ['companion_08'], reason: 'Cốt truyện Chương 5: Chỉ có Trần Phong và Mai Tước truy đuổi bóng áo đen trên nóc mái.' },
+  // Ch.7: Bến Chương Dương — trước khi Lôi Nam nhập bọn & trận tỷ kiếm với chính Lôi Nam!
+  D07H03: { includeKv: false, allies: ['companion_08'], reason: 'Cốt truyện Chương 7: Trần Phong và Mai Tước tới bến Chương Dương trước khi Lôi Nam gia nhập (khóa đồng đội khác).' },
+  D07H05: { includeKv: false, allies: ['companion_08'], reason: 'Trận tỷ kiếm cốt truyện trên cầu gỗ: Chỉ Trần Phong và Mai Tước đấu với Lôi Nam (khóa toàn bộ đồng đội chiêu mộ khác).' },
+  // Ch.8: Quán Rồng Lửa — bộ ba Trần Phong, Mai Tước, Lôi Nam phối hợp
+  D08H05: { includeKv: false, allies: ['companion_08', 'companion_01'], reason: 'Cốt truyện Chương 8: Kha Vân giám sát bộ ba Trần Phong, Mai Tước và Lôi Nam tập phối hợp đầu tiên.' },
+  D08H12: { includeKv: false, allies: ['companion_08', 'companion_01'], reason: 'Cốt truyện Chương 8: Trận thử sức hộ tống của riêng bộ ba Trần Phong, Mai Tước và Lôi Nam.' },
+  // Ch.21.5: Động Bàn Nhược (Thỉnh Võ) — bộ ba Trần Phong, Mai Tước, Lôi Nam
+  D21BH03: { includeKv: false, allies: ['companion_08', 'companion_01'], reason: 'Cốt truyện Thỉnh Võ: Bộ ba Trần Phong, Mai Tước và Lôi Nam vượt ải Bát Quái Mộc Nhân Trận.' },
+  D21BH05: { includeKv: false, allies: ['companion_08', 'companion_01'], reason: 'Cốt truyện Thỉnh Võ: Bộ ba Trần Phong, Mai Tước và Lôi Nam vượt ải Khảo Lực Kiếm Ý Cổ Sư.' },
+  D21BH07: { includeKv: false, allies: ['companion_08', 'companion_01'], reason: 'Cốt truyện Thỉnh Võ: Bộ ba Trần Phong, Mai Tước và Lôi Nam đối đầu Huyễn Ảnh Kim Cang.' },
+  // Ch.22: Chi Lăng — Lôi Nam quyết đấu Thiết Diện Quỷ & Trần Phong đơn đấu 1 vs 1 Cao Lệ
+  D22H07: { includeKv: false, allies: ['companion_01'], reason: 'Quyết đấu cốt truyện vách đá Chi Lăng: Trần Phong bọc lót Lôi Nam quyết đấu Thiết Diện Quỷ (khóa đồng đội khác).' },
+  D22H16: { includeKv: false, allies: [], reason: 'Quyết đấu 1 vs 1 đỉnh đài Chi Lăng: Toàn quân lùi lại — một mình Trần Phong đấu Cao Lệ!' },
+  // Ch.28: Thượng đài Đại Hội — Trần Phong đơn đấu Vô Cực Kiếm Thần
+  D28H08: { includeKv: false, allies: [], reason: 'Thượng đài luận võ: Trần Phong đơn đấu 1 vs 1 cùng Vô Cực Kiếm Thần!' },
+};
+
+// Companions who appear on the ENEMY side in friendly sparring matches — NEVER allow them on player's side simultaneously
+const FORBIDDEN_STORY_ALLIES = {
+  D07H03: ['companion_01'],
+  D07H05: ['companion_01'],
+  D24H14: ['companion_58', 'companion_10', 'companion_56', 'companion_59'],
+  D28H05: ['companion_13'],
+  D28H08: ['companion_19'],
+};
+
+
 // Chapters where Kha Vân is completely away on separate missions (0 speaking lines in chapter)
 const KV_ABSENT_CHAPTERS = new Set([7, 11, 12, 17, 18, 19, 21, 26, 27]);
 
@@ -186,15 +222,46 @@ function detectStoryAlliesFromEpisode(ep) {
 
 export function resolveStoryPartyForEpisode(ep, save, companionsCatalog = []) {
   const catalogIds = new Set(companionsCatalog.map((c) => c.id));
+  const isSpecialMode = Boolean(ep?.isWeeklyBoss || ep?.isMazeBattle || ep?.isArena || ep?.isTower || ep?.isBounty || ep?.isVillagerQuest);
+  const ownedSet = new Set(Array.isArray(save?.ownedCompanions) ? save.ownedCompanions : []);
+  const playerSquad = Array.isArray(save?.battleSquad) ? save.battleSquad : [];
+
+  // 0) Strict story-locked squad battles (1v1, 2v1, fixed trio, etc.) — lock out all other recruited companions!
+  const strictCfg = !isSpecialMode && ep?.id ? STRICT_STORY_SQUADS[ep.id] : null;
+  if (strictCfg) {
+    const includeKv = Boolean(strictCfg.includeKv);
+    const mandatoryIds = (strictCfg.allies || []).filter((cid) => catalogIds.size === 0 || catalogIds.has(cid));
+    const guestCompanionIds = mandatoryIds.filter((cid) => !ownedSet.has(cid) || !playerSquad.includes(cid));
+    const totalUnits = 1 + (includeKv ? 1 : 0) + mandatoryIds.length;
+    return {
+      includeKv,
+      kvAbsentReason: includeKv ? '' : (strictCfg.reason || getKhaVanAbsentReason(ep)),
+      strictStorySquad: true,
+      strictSquadReason: strictCfg.reason || '',
+      mandatoryIds,
+      effectiveCompanionIds: [...mandatoryIds],
+      guestCompanionIds,
+      totalUnits,
+      maxUnits: totalUnits,
+    };
+  }
+
+  const forbiddenSet = new Set(!isSpecialMode && ep?.id && FORBIDDEN_STORY_ALLIES[ep.id] ? FORBIDDEN_STORY_ALLIES[ep.id] : []);
+  // Also automatically forbid any companion_* who is explicitly an enemy in ep.battlePack.enemies
+  if (!isSpecialMode && Array.isArray(ep?.battlePack?.enemies)) {
+    for (const en of ep.battlePack.enemies) {
+      if (en?.sprite && /^companion_\d+$/.test(en.sprite)) forbiddenSet.add(en.sprite);
+      if (en?.templateId && /^companion_\d+$/.test(en.templateId)) forbiddenSet.add(en.templateId);
+    }
+  }
+
   const includeKv = !isKhaVanAbsentInEpisode(ep);
   const kvAbsentReason = includeKv ? '' : getKhaVanAbsentReason(ep);
 
   const mandatoryIds = detectStoryAlliesFromEpisode(ep)
-    .filter((cid) => catalogIds.size === 0 || catalogIds.has(cid));
+    .filter((cid) => !forbiddenSet.has(cid) && (catalogIds.size === 0 || catalogIds.has(cid)));
 
   const maxCompanionSlots = MAX_BATTLE_SQUAD - 1 - (includeKv ? 1 : 0);
-  const ownedSet = new Set(Array.isArray(save?.ownedCompanions) ? save.ownedCompanions : []);
-  const playerSquad = Array.isArray(save?.battleSquad) ? save.battleSquad : [];
 
   const effectiveCompanionIds = [];
   const guestCompanionIds = [];
@@ -210,10 +277,10 @@ export function resolveStoryPartyForEpisode(ep, save, companionsCatalog = []) {
     }
   }
 
-  // 2) Fill remaining slots from player's chosen battleSquad (gacha / recruited companions)
+  // 2) Fill remaining slots from player's chosen battleSquad (gacha / recruited companions), excluding enemies in this fight
   for (const cid of playerSquad) {
     if (effectiveCompanionIds.length >= maxCompanionSlots) break;
-    if (!effectiveCompanionIds.includes(cid) && (catalogIds.size === 0 || catalogIds.has(cid))) {
+    if (!forbiddenSet.has(cid) && !effectiveCompanionIds.includes(cid) && (catalogIds.size === 0 || catalogIds.has(cid))) {
       effectiveCompanionIds.push(cid);
     }
   }
@@ -221,6 +288,8 @@ export function resolveStoryPartyForEpisode(ep, save, companionsCatalog = []) {
   return {
     includeKv,
     kvAbsentReason,
+    strictStorySquad: false,
+    strictSquadReason: '',
     mandatoryIds,
     effectiveCompanionIds,
     guestCompanionIds,

@@ -1096,6 +1096,78 @@ const SUB_TO_PARENT = {
   }
   stats.loiNamStaffLeaks = loiNamStaffLeaks;
 
+  // 12) v2.50.0 Strict Story-Locked Squad & Canonical Opponent Gate (D07H05, D22H07, D22H16, D24H14, D28H08)
+  {
+    const gachaSave = {
+      level: 14,
+      xp: 0,
+      skills: { sect: 'CaiBang', hasChosenSect: true },
+      ownedCompanions: ['companion_01', 'companion_03', 'companion_08', 'companion_45', 'companion_58', 'companion_10', 'companion_56', 'companion_59'],
+      battleSquad: ['companion_01', 'companion_08', 'companion_45', 'companion_03', 'companion_58'],
+      equippedGear: {},
+      attributes: {},
+    };
+    const mustVerify = [
+      { id: 'D07H05', expectKv: false, expectAllies: ['companion_08'], expectEnemySprites: ['companion_01'], strict: true },
+      { id: 'D07H03', expectKv: false, expectAllies: ['companion_08'], expectEnemySprites: null, strict: true },
+      { id: 'D22H07', expectKv: false, expectAllies: ['companion_01'], expectEnemySprites: ['thiet_dien_quy'], strict: true },
+      { id: 'D22H16', expectKv: false, expectAllies: [], expectEnemySprites: ['cao_le'], strict: true },
+      { id: 'D28H08', expectKv: false, expectAllies: [], expectEnemySprites: ['companion_19'], strict: true },
+    ];
+    let verifiedCount = 0;
+    for (const chk of mustVerify) {
+      const ep = ALL_EPISODES.find((e) => e.id === chk.id);
+      if (!ep || !ep.battlePack) {
+        fail('STUDIO_GOVERNANCE', `Canonical duel episode missing battlePack: ${chk.id}`);
+        continue;
+      }
+      const p = resolveStoryPartyForEpisode(ep, gachaSave, COMPANIONS);
+      const alliesMatch = JSON.stringify(p.effectiveCompanionIds) === JSON.stringify(chk.expectAllies);
+      if (p.strictStorySquad !== chk.strict || p.includeKv !== chk.expectKv || !alliesMatch) {
+        fail('STUDIO_GOVERNANCE', `${chk.id} squad lock mismatch: got strict=${p.strictStorySquad}, kv=${p.includeKv}, allies=${p.effectiveCompanionIds.join(',')}`);
+        continue;
+      }
+      if (chk.expectEnemySprites) {
+        const gotSprites = (ep.battlePack.enemies || []).map((e) => e.sprite);
+        if (JSON.stringify(gotSprites) !== JSON.stringify(chk.expectEnemySprites) || !ep.battlePack.exactEnemies) {
+          fail('STUDIO_GOVERNANCE', `${chk.id} enemy mismatch: got [${gotSprites.join(',')}] exact=${ep.battlePack.exactEnemies}`);
+          continue;
+        }
+      }
+      verifiedCount++;
+    }
+    // Live BattleEngine board verification for D07H05 (must be EXACTLY 2 home [Trần Phong, Mai Tước] vs 1 enemy [Lôi Nam companion_01], no nextBossWave)
+    const ep0705 = ALL_EPISODES.find((e) => e.id === 'D07H05');
+    const p0705 = resolveStoryPartyForEpisode(ep0705, gachaSave, COMPANIONS);
+    const mkCtx3 = () => ({
+      save(){}, restore(){}, translate(){}, scale(){}, rotate(){},
+      clearRect(){}, fillRect(){}, strokeRect(){}, beginPath(){}, closePath(){},
+      moveTo(){}, lineTo(){}, arc(){}, ellipse(){}, roundRect(){},
+      fill(){}, stroke(){}, clip(){}, drawImage(){}, fillText(){}, strokeText(){},
+      measureText: (t) => ({ width: String(t || '').length * 8 }),
+      createLinearGradient: () => ({ addColorStop(){} }),
+      createRadialGradient: () => ({ addColorStop(){} }),
+      setTransform(){}, resetTransform(){}, setLineDash(){},
+    });
+    const mkCv3 = { width: 756, height: 1344, getContext: mkCtx3, style: {}, getBoundingClientRect: () => ({ left: 0, top: 0, width: 756, height: 1344, right: 756, bottom: 1344 }) };
+    const eng3 = new BattleEngine(mkCv3, null, { playSfx(){}, playHit(){}, playSkill(){}, playVictory(){}, playDefeat(){} }, { onHudUpdate(){}, onBattleEnd(){}, onSkillBanner(){} });
+    const members0705 = p0705.effectiveCompanionIds.map((cid) => {
+      const c = COMPANIONS.find((x) => x.id === cid);
+      return { id: cid, name: c.name, sect: c.sect, role: c.role, stars: 1, cell: { x: 1, y: 2 } };
+    });
+    eng3.start(ep0705.battlePack, gachaSave.level, { hero: { x: 2, y: 1 } }, ep0705.id, () => {}, {
+      includeKv: p0705.includeKv,
+      members: members0705,
+      prog: computeHeroProgression(gachaSave),
+    });
+    const home0705 = eng3.combat.units.filter((u) => u.team === 'home');
+    const enemy0705 = eng3.combat.units.filter((u) => u.team === 'enemy');
+    if (home0705.length !== 2 || enemy0705.length !== 1 || enemy0705[0].characterId !== 'companion_01' || eng3.combat.nextBossWave !== null) {
+      fail('STUDIO_GOVERNANCE', `D07H05 live board wrong: home=${home0705.length}, enemy=${enemy0705.length} (${enemy0705[0]?.characterId}), wave=${Boolean(eng3.combat.nextBossWave)}`);
+    }
+    stats.strictStoryDuelsVerified = verifiedCount;
+  }
+
   stats.sceneDialogueMismatches = sceneDialogueMismatches;
 
   stats.doubleDotTypos = doubleDotTypos;

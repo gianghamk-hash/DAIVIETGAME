@@ -74,7 +74,7 @@ import {
   ELEMENTAL_TOWERS, isElementalTowerOpen, buildElemTowerBattlePack,
 } from './data/expandedActivities.js';
 
-const APP_VERSION = '2.49.0';
+const APP_VERSION = '2.50.0';
 const SAVE_KEY = 'daivietgame_save_v1';
 const CINEMATIC_EP_IDS = new Set(['D01H01', 'D01H04', 'D01H06', 'D01H10', 'D01H12', 'D01H14', 'D01H17', 'D01H19', 'D06H18', 'D10H19', 'D15H19', 'D20H19', 'D23H14', 'D28H08']);
 
@@ -243,6 +243,7 @@ function portraitForSpeaker(speaker) {
 
 function portraitForEnemySprite(sprite) {
   const sp = String(sprite || '');
+  if (/^companion_\d+$/.test(sp)) return `./assets/images/companions/${sp}.webp${sp === 'companion_01' ? '?art=2.49' : ''}`;
   if (sp === 'trinh_nghiem') return './assets/images/npcs/trinh_nghiem.webp';
   if (sp === 'do_mau') return './assets/images/npcs/do_mau.webp';
   if (sp === 'thiet_dien_quy') return './assets/images/npcs/thiet_dien_quy.webp';
@@ -602,7 +603,7 @@ function showBubble(speaker, text) {
 
 function syncFollowers() {
   if (!overworld) return;
-  // v2.49.0: Trần Phong độc hành mặc định; CHỈ các đồng hành cốt truyện của hồi hiện tại mới đi theo
+  // v2.50.0: Trần Phong độc hành mặc định; CHỈ các đồng hành cốt truyện của hồi hiện tại mới đi theo
   const ep = ALL_EPISODES[save.epIndex || 0] || null;
   const storyIds = resolveStoryOverworldFollowers(ep, save);
   save.activeFollowers = storyIds;
@@ -882,7 +883,7 @@ function completeEpisode(ep) {
   save.maxEpIndex = Math.max(save.maxEpIndex || 0, save.epIndex);
   const newStoryComps = unlockStoryRecruitsUpTo(save, save.maxEpIndex, ALL_EPISODES);
   if (newStoryComps.length) {
-    // Overworld followers follow story progression only (v2.49.0)
+    // Overworld followers follow story progression only (v2.50.0)
     syncFollowers();
     showToast(`Đồng hành cốt truyện gia nhập: ${newStoryComps.map((x) => x.name).join(', ')}!`);
   }
@@ -1124,25 +1125,30 @@ function renderFormationBoard(containerEl, ep = null) {
   const partyMeta = squad._partyMeta;
   if (!squad.some((u) => u.key === selectedUnitKey)) selectedUnitKey = 'hero';
 
-  if (ep && (partyMeta?.kvAbsentReason || (partyMeta?.mandatoryIds?.length || 0) > 0)) {
+  if (ep && (partyMeta?.strictStorySquad || partyMeta?.kvAbsentReason || (partyMeta?.mandatoryIds?.length || 0) > 0)) {
     const note = document.createElement('div');
     note.className = 'synergy-pill';
     note.style.marginBottom = '8px';
-    note.style.border = '1px solid rgba(244, 201, 107, 0.45)';
-    note.style.background = 'rgba(244, 201, 107, 0.1)';
+    note.style.border = partyMeta?.strictStorySquad ? '1px solid rgba(251, 191, 36, 0.8)' : '1px solid rgba(244, 201, 107, 0.45)';
+    note.style.background = partyMeta?.strictStorySquad ? 'rgba(251, 191, 36, 0.16)' : 'rgba(244, 201, 107, 0.1)';
     note.style.padding = '7px 10px';
     note.style.borderRadius = '10px';
     const parts = [];
-    if (partyMeta.mandatoryIds.length) {
-      const names = partyMeta.mandatoryIds
-        .map((cid) => companionDisplayName(COMPANIONS.find((c) => c.id === cid)))
-        .join(', ');
-      parts.push(`<strong style="color:#fde68a">Đồng hành cốt truyện xuất chiến:</strong> ${names}`);
+    if (partyMeta?.strictStorySquad) {
+      parts.push(`<strong style="color:#fde68a">KHÓA ĐỘI HÌNH CỐT TRUYỆN:</strong> <span style="color:#fef3c7">${partyMeta.strictSquadReason || 'Khóa toàn bộ đồng đội chiêu mộ khác trong phân cảnh này.'}</span>`);
+      parts.push(`<span style="color:#cbd5e1">Xuất trận cố định: ${squad.length}/${partyMeta.maxUnits || squad.length} tướng (chạm ô 4×4 để đổi vị trí).</span>`);
+    } else {
+      if (partyMeta.mandatoryIds.length) {
+        const names = partyMeta.mandatoryIds
+          .map((cid) => companionDisplayName(COMPANIONS.find((c) => c.id === cid)))
+          .join(', ');
+        parts.push(`<strong style="color:#fde68a">Đồng hành cốt truyện xuất chiến:</strong> ${names}`);
+      }
+      if (partyMeta.kvAbsentReason) {
+        parts.push(`<span style="color:#fca5a5">${partyMeta.kvAbsentReason}</span>`);
+      }
+      parts.push(`<span style="color:#cbd5e1">Đội hình trận này: ${squad.length}/6 tướng.</span>`);
     }
-    if (partyMeta.kvAbsentReason) {
-      parts.push(`<span style="color:#fca5a5">${partyMeta.kvAbsentReason}</span>`);
-    }
-    parts.push(`<span style="color:#cbd5e1">Đội hình trận này: ${squad.length}/6 tướng.</span>`);
     note.innerHTML = parts.join(' · ');
     containerEl.appendChild(note);
   }
@@ -1457,7 +1463,20 @@ function openBattlePrep(ep) {
   renderSynergyBox(prepGrid, ep);
   prepEnemies.replaceChildren();
 
-  if (isBossFight) {
+  const isStoryDuel = Boolean(ep.battlePack?.isDuel);
+  if (isStoryDuel) {
+    const intel = document.createElement('div');
+    intel.className = 'enemy-pill';
+    intel.style.borderColor = '#fbbf24';
+    intel.style.background = 'rgba(251, 191, 36, 0.14)';
+    intel.innerHTML = `
+      <div>
+        <h4 style="color:#fde68a">Trận Quyết Đấu Cốt Truyện (1 Đợt · Đúng Nhân Vật Nguyên Tác)</h4>
+        <p style="color:#fef3c7">Trận đấu diễn ra trực tiếp giữa đội hình cốt truyện và đối thủ chỉ định — không gọi thêm tạp binh ngoài cốt truyện.</p>
+      </div>
+    `;
+    prepEnemies.appendChild(intel);
+  } else if (isBossFight) {
     const ruleId = resolveEncounterBossRule(ep.id, ep.battlePack, ep.regionId || overworld.currentMapId || null, isWeekly);
     const guide = bossGuide(ruleId, 'dai-viet');
     const intel = document.createElement('div');
@@ -2598,7 +2617,7 @@ function openDrawer(tab) {
             save.battleSquad.push(cid);
             showToast('Đã đưa đồng hành vào đội hình ra trận.');
           }
-          // Overworld followers follow story progression only (v2.49.0)
+          // Overworld followers follow story progression only (v2.50.0)
           writeSave(save);
           syncFollowers();
           openDrawer('party');
@@ -2974,7 +2993,7 @@ function openDrawer(tab) {
         if (save.silver < cost) { showToast(`Cần ${cost} Bạc.`); return; }
         save.silver -= cost;
         const out = spinHeroGacha(save, cnt);
-        // Overworld followers follow story progression only (v2.49.0)
+        // Overworld followers follow story progression only (v2.50.0)
         lastGachaResults = out.results;
         writeSave(save);
         syncFollowers();

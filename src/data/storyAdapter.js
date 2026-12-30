@@ -100,6 +100,168 @@ function resolveFactionForQuest(q) {
   return { fid, faction: getEnemyFaction(fid), roster: FACTION_ROSTER[fid] };
 }
 
+// v2.50.0: Canonical named opponents & strict duels (exactEnemies = no generic minion padding, isDuel = 1-wave showdown)
+const CANONICAL_BATTLE_OVERRIDES = {
+  D07H05: {
+    factionId: 'ngu_vien',
+    factionName: 'Tỷ Kiếm Bến Chương Dương',
+    exactEnemies: true,
+    isDuel: true,
+    enemies: (hp, atk, def) => [
+      { name: 'Lôi Nam · Kiếm Khách Bến Chương Dương', sprite: 'companion_01', templateId: 'companion_01', hp: Math.round(hp * 1.45), atk: Math.round(atk * 1.05), def: def + 6, isBoss: true, x: 2, y: 1 },
+    ],
+  },
+  D11H14: {
+    factionId: 'hac_anh',
+    factionName: 'Hắc Ảnh Minh · Thiết Diện Quỷ',
+    enemies: (hp, atk, def) => [
+      { name: 'Thiết Diện Quỷ · Trọng Đao Hắc Lôi', sprite: 'thiet_dien_quy', hp: Math.round(hp * 1.45), atk: Math.round(atk * 1.15), def: def + 8, isBoss: true, x: 2, y: 1 },
+      { name: 'Sát Thủ Hắc Ảnh', sprite: 'hac_anh', hp: Math.round(hp * 0.65), atk: Math.round(atk * 0.85), def, x: 1, y: 2 },
+      { name: 'Ám Tiêu Hắc Ảnh', sprite: 'hac_anh', hp: Math.round(hp * 0.58), atk: Math.round(atk * 0.88), def: Math.max(18, def - 3), x: 3, y: 2 },
+    ],
+  },
+  D12H14: {
+    factionId: 'huyet_sat',
+    factionName: 'Huyết Sát Giáo · Đàn Huyết Nguyệt',
+    enemies: (hp, atk, def) => [
+      { name: 'Huyết Sát Tôn Giả', sprite: 'huyet_sat_ton_gia', hp: Math.round(hp * 1.5), atk: Math.round(atk * 1.18), def: def + 8, isBoss: true, x: 2, y: 1 },
+      { name: 'Huyết Sát Cuồng Đồ', sprite: 'huyet_sat_linh', hp: Math.round(hp * 0.65), atk: Math.round(atk * 0.85), def, x: 1, y: 2 },
+      { name: 'Huyết Độc Sứ', sprite: 'huyet_sat_linh', hp: Math.round(hp * 0.58), atk: Math.round(atk * 0.88), def: Math.max(18, def - 3), x: 3, y: 2 },
+    ],
+  },
+  D17H14: {
+    factionId: 'hac_anh',
+    factionName: 'Đội Tập Kích Thiết Diện Quỷ',
+    enemies: (hp, atk, def) => [
+      { name: 'Thiết Diện Quỷ · Trọng Đao Hắc Lôi', sprite: 'thiet_dien_quy', hp: Math.round(hp * 1.45), atk: Math.round(atk * 1.15), def: def + 8, isBoss: true, x: 2, y: 1 },
+      { name: 'Sát Thủ Hắc Ảnh', sprite: 'hac_anh', hp: Math.round(hp * 0.65), atk: Math.round(atk * 0.85), def, x: 1, y: 2 },
+      { name: 'Ảnh Vệ Mật Tông', sprite: 'hac_anh', hp: Math.round(hp * 0.6), atk: Math.round(atk * 0.88), def: Math.max(18, def - 3), x: 3, y: 2 },
+    ],
+  },
+  D17H19: {
+    factionId: 'bac_trieu',
+    factionName: 'Tinh Binh Thiết Diện Quỷ',
+    enemies: (hp, atk, def) => [
+      { name: 'Thiết Diện Quỷ · Trọng Đao Hắc Lôi', sprite: 'thiet_dien_quy', hp: Math.round(hp * 1.55), atk: Math.round(atk * 1.18), def: def + 10, isBoss: true, x: 2, y: 1 },
+      { name: 'Thiết Kỵ Tiền Phong', sprite: 'thiet_ky', hp: Math.round(hp * 0.65), atk: Math.round(atk * 0.85), def, x: 1, y: 2 },
+      { name: 'Cung Thủ Bắc Triều', sprite: 'thiet_ky', hp: Math.round(hp * 0.58), atk: Math.round(atk * 0.88), def: Math.max(18, def - 3), x: 3, y: 2 },
+    ],
+  },
+  D19H12: {
+    factionId: 'huyet_sat',
+    factionName: 'Huyết Đàn Tiền Phương',
+    enemies: (hp, atk, def) => [
+      { name: 'Huyết Sát Tôn Giả', sprite: 'huyet_sat_ton_gia', hp: Math.round(hp * 1.45), atk: Math.round(atk * 1.15), def: def + 8, isBoss: true, x: 2, y: 1 },
+      { name: 'Huyết Sát Cuồng Đồ', sprite: 'huyet_sat_linh', hp: Math.round(hp * 0.65), atk: Math.round(atk * 0.85), def, x: 1, y: 2 },
+      { name: 'Huyết Độc Sứ', sprite: 'huyet_sat_linh', hp: Math.round(hp * 0.58), atk: Math.round(atk * 0.88), def: Math.max(18, def - 3), x: 3, y: 2 },
+    ],
+  },
+  D21H06: {
+    factionId: 'hac_anh',
+    factionName: 'Đèo Bắc · Thiết Diện Quỷ',
+    enemies: (hp, atk, def) => [
+      { name: 'Thiết Diện Quỷ · Triệu Hổ', sprite: 'thiet_dien_quy', hp: Math.round(hp * 1.45), atk: Math.round(atk * 1.15), def: def + 8, isBoss: true, x: 2, y: 1 },
+      { name: 'Hắc Y Vệ', sprite: 'hac_anh', hp: Math.round(hp * 0.65), atk: Math.round(atk * 0.85), def, x: 1, y: 2 },
+      { name: 'Ám Tiêu Hắc Ảnh', sprite: 'hac_anh', hp: Math.round(hp * 0.58), atk: Math.round(atk * 0.88), def: Math.max(18, def - 3), x: 3, y: 2 },
+    ],
+  },
+  D21H09: {
+    factionId: 'bac_trieu',
+    factionName: 'Đèo Bắc · Quyết Chiến',
+    enemies: (hp, atk, def) => [
+      { name: 'Thiết Diện Quỷ · Triệu Hổ', sprite: 'thiet_dien_quy', hp: Math.round(hp * 1.5), atk: Math.round(atk * 1.18), def: def + 9, isBoss: true, x: 2, y: 1 },
+      { name: 'Thiết Kỵ Tiền Phong', sprite: 'thiet_ky', hp: Math.round(hp * 0.65), atk: Math.round(atk * 0.85), def, x: 1, y: 2 },
+      { name: 'Trọng Giáp Kỵ Binh', sprite: 'thiet_ky', hp: Math.round(hp * 0.62), atk: Math.round(atk * 0.86), def, x: 3, y: 2 },
+    ],
+  },
+  D21H14: {
+    factionId: 'huyet_sat',
+    factionName: 'Trung Lộ · Huyết Đàn',
+    enemies: (hp, atk, def) => [
+      { name: 'Huyết Sát Tôn Giả', sprite: 'huyet_sat_ton_gia', hp: Math.round(hp * 1.5), atk: Math.round(atk * 1.18), def: def + 9, isBoss: true, x: 2, y: 1 },
+      { name: 'Huyết Sát Cuồng Đồ', sprite: 'huyet_sat_linh', hp: Math.round(hp * 0.65), atk: Math.round(atk * 0.85), def, x: 1, y: 2 },
+      { name: 'Huyết Vụ Thích Khách', sprite: 'huyet_sat_linh', hp: Math.round(hp * 0.6), atk: Math.round(atk * 0.88), def: Math.max(18, def - 3), x: 3, y: 2 },
+    ],
+  },
+  D21BH07: {
+    factionId: 'ngu_vien',
+    factionName: 'Động Bàn Nhược · Huyễn Ảnh Kim Cang',
+    exactEnemies: true,
+    isDuel: true,
+    enemies: (hp, atk, def) => [
+      { name: 'Huyễn Ảnh Kim Cang', sprite: 'cao_le', hp: Math.round(hp * 1.55), atk: Math.round(atk * 1.12), def: def + 10, isBoss: true, x: 2, y: 1 },
+    ],
+  },
+  D22H07: {
+    factionId: 'hac_anh',
+    factionName: 'Vách Đá Chi Lăng · Quyết Đấu',
+    exactEnemies: true,
+    isDuel: true,
+    enemies: (hp, atk, def) => [
+      { name: 'Thiết Diện Quỷ · Triệu Hổ', sprite: 'thiet_dien_quy', hp: Math.round(hp * 1.55), atk: Math.round(atk * 1.12), def: def + 9, isBoss: true, x: 2, y: 1 },
+    ],
+  },
+  D22H12: {
+    factionId: 'van_loi',
+    factionName: 'Hầm Thuốc Súng · Trịnh Nghiêm',
+    enemies: (hp, atk, def) => [
+      { name: 'Trịnh Nghiêm · Tổng Quản Vạn Lợi', sprite: 'trinh_nghiem', hp: Math.round(hp * 1.5), atk: Math.round(atk * 1.15), def: def + 8, isBoss: true, x: 2, y: 1 },
+      { name: 'Tử Sĩ Vạn Lợi', sprite: 'van_loi', hp: Math.round(hp * 0.65), atk: Math.round(atk * 0.86), def, x: 1, y: 2 },
+      { name: 'Hộ Vệ Thương Hội', sprite: 'van_loi', hp: Math.round(hp * 0.6), atk: Math.round(atk * 0.88), def: Math.max(18, def - 3), x: 3, y: 2 },
+    ],
+  },
+  D22H13: {
+    factionId: 'huyet_sat',
+    factionName: 'Chi Lăng · Dứt Điểm Huyết Sát',
+    enemies: (hp, atk, def) => [
+      { name: 'Huyết Sát Tôn Giả · Tàn Trận', sprite: 'huyet_sat_ton_gia', hp: Math.round(hp * 1.55), atk: Math.round(atk * 1.18), def: def + 9, isBoss: true, x: 2, y: 1 },
+      { name: 'Huyết Sát Cuồng Đồ', sprite: 'huyet_sat_linh', hp: Math.round(hp * 0.65), atk: Math.round(atk * 0.86), def, x: 1, y: 2 },
+      { name: 'Huyết Độc Sứ', sprite: 'huyet_sat_linh', hp: Math.round(hp * 0.58), atk: Math.round(atk * 0.88), def: Math.max(18, def - 3), x: 3, y: 2 },
+    ],
+  },
+  D22H16: {
+    factionId: 'bac_trieu',
+    factionName: 'Đỉnh Đài Chi Lăng · Quyết Đấu 1 vs 1',
+    exactEnemies: true,
+    isDuel: true,
+    enemies: (hp, atk, def) => [
+      { name: 'Cao Lệ · Kim Cang Bất Hoại', sprite: 'cao_le', hp: Math.round(hp * 1.55), atk: Math.round(atk * 1.05), def: def + 8, isBoss: true, x: 2, y: 1 },
+    ],
+  },
+  D24H14: {
+    factionId: 'ngu_vien',
+    factionName: 'Sân Tập Ngũ Viện · Giao Hữu Tân Niên',
+    exactEnemies: true,
+    isDuel: true,
+    enemies: (hp, atk, def) => [
+      { name: 'Hùng Côn Đại Hiệp', sprite: 'companion_58', templateId: 'companion_58', hp: Math.round(hp * 1.15), atk: Math.round(atk * 0.95), def: def + 5, isBoss: true, x: 1, y: 1 },
+      { name: 'Kim Cang Thánh Mẫu', sprite: 'companion_59', templateId: 'companion_59', hp: Math.round(hp * 1.05), atk: Math.round(atk * 0.9), def: def + 5, x: 1, y: 2 },
+      { name: 'Bách Bộ', sprite: 'companion_10', templateId: 'companion_10', hp: Math.round(hp * 0.9), atk: Math.round(atk * 0.98), def, x: 3, y: 0 },
+      { name: 'Truy Phong', sprite: 'companion_56', templateId: 'companion_56', hp: Math.round(hp * 0.92), atk: Math.round(atk * 0.96), def, x: 3, y: 2 },
+    ],
+  },
+  D28H05: {
+    factionId: 'ngu_vien',
+    factionName: 'Đài Luận Võ · Hoa Lư & Trúc Lâm',
+    exactEnemies: true,
+    isDuel: true,
+    enemies: (hp, atk, def) => [
+      { name: 'Quy Tức Lão Nhân', sprite: 'companion_13', templateId: 'companion_13', hp: Math.round(hp * 1.35), atk: Math.round(atk * 1.02), def: def + 6, isBoss: true, x: 2, y: 1 },
+      { name: 'Đệ Tử Đối Luyện', sprite: 'ngu_vien', hp: Math.round(hp * 0.72), atk: Math.round(atk * 0.85), def, x: 1, y: 2 },
+      { name: 'Môn Sinh Võ Viện', sprite: 'ngu_vien', hp: Math.round(hp * 0.72), atk: Math.round(atk * 0.85), def, x: 3, y: 2 },
+    ],
+  },
+  D28H08: {
+    factionId: 'ngu_vien',
+    factionName: 'Thượng Đài · Ngũ Đại Huyền Thoại',
+    exactEnemies: true,
+    isDuel: true,
+    enemies: (hp, atk, def) => [
+      { name: 'Vô Cực Kiếm Thần', sprite: 'companion_19', templateId: 'companion_19', hp: Math.round(hp * 1.5), atk: Math.round(atk * 1.05), def: def + 8, isBoss: true, x: 2, y: 1 },
+    ],
+  },
+};
+
 function buildScaledBattlePack(q) {
   const ch = Math.max(2, Number(q.chapter) || 2);
   const lv = Math.max(ch * 2, Number(q.level) || ch * 2);
@@ -108,6 +270,18 @@ function buildScaledBattlePack(q) {
   const baseHp = Math.round((130 + lv * 24) * (isBoss ? 1.55 : 1));
   const baseAtk = Math.round((20 + lv * 3.4) * (isBoss ? 1.22 : 1));
   const baseDef = Math.round(24 + lv * 1.6);
+
+  const canonical = q?.id ? CANONICAL_BATTLE_OVERRIDES[q.id] : null;
+  if (canonical) {
+    return {
+      title: `Chương ${ch} · ${q.title}`,
+      factionId: canonical.factionId || fid,
+      factionName: canonical.factionName || faction?.name || '',
+      exactEnemies: Boolean(canonical.exactEnemies),
+      isDuel: Boolean(canonical.isDuel),
+      enemies: canonical.enemies(baseHp, baseAtk, baseDef),
+    };
+  }
 
   const hay = `${q.title || ''} ${q.objectiveText || ''}`.toLowerCase();
   let bossName = roster.bossTitle;

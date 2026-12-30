@@ -523,7 +523,12 @@ function buildAuthenticEnemy(e, index, chapter, epNum, isWeeklyBoss, isMazeBattl
   if (resolvedFactionId) unit.factionId = resolvedFactionId;
 
   // Ensure every enemy resolves to a real animated fighter sprite & balanced kit
-  if (unit.isBoss) {
+  const isCompanionEnemy = typeof e.sprite === 'string' && /^companion_\d+$/.test(e.sprite);
+  if (isCompanionEnemy) {
+    unit.characterId = e.sprite;
+    unit.storyActorId = e.sprite;
+    unit.portrait = `assets/images/companions/${e.sprite}.webp`;
+  } else if (unit.isBoss) {
     const bossRuleId = resolveBossDirectorId(e, chapter);
     unit.characterId = mapped.fighterId && mapped.fighterId !== 'boss_captain' ? mapped.fighterId : bossRuleId;
     unit.storyActorId = unit.characterId;
@@ -540,9 +545,12 @@ function buildAuthenticEnemy(e, index, chapter, epNum, isWeeklyBoss, isMazeBattl
   // Protect early 2-3 unit starting party (especially Ch.1 finale D01H19: Trần Phong Lv.1 + Kha Vân only),
   // while keeping Ch.2+ bosses, full squads, Tower & Arena fully challenging!
   const isCh1Duo = chapter === 1 && homeCount <= 2;
+  const isStoryDuel = Boolean(pack?.isDuel);
   const earlyPartyMul = isCh1Duo
     ? (unit.isBoss ? 0.44 : 0.46)
-    : (homeCount <= 2 ? 0.62 : homeCount === 3 ? 0.82 : (chapter <= 2 && isBossPack && homeCount >= 5 ? 1.38 : 1.0));
+    : (isStoryDuel && homeCount === 1
+      ? 0.48
+      : (homeCount <= 2 ? 0.62 : homeCount === 3 ? 0.82 : (chapter <= 2 && isBossPack && homeCount >= 5 ? 1.38 : 1.0)));
   // v2.47.0 / v2.48.2 Tactical Challenge Tuning: fair Ch.1 onboarding boss, tough Ch.2+ & scaling Tower/Arena
   const baseHpScale = unit.isBoss ? (isWeeklyBoss ? 1.52 : (isCh1Duo ? 1.15 : (chapter <= 2 ? 1.46 : 1.40))) : (isCh1Duo ? 0.62 : 0.78);
   const baseAtkScale = unit.isBoss ? (isWeeklyBoss ? 0.92 : (isCh1Duo ? 0.74 : (chapter <= 2 ? 0.90 : 0.86))) : (isCh1Duo ? 0.56 : 0.64);
@@ -562,7 +570,7 @@ function buildAuthenticEnemy(e, index, chapter, epNum, isWeeklyBoss, isMazeBattl
   }
 
   // Assign mixed EnemyArchetypes (troop_spear/saber/archer/heavy/shadow) matching game gốc EncounterFactory
-  if (!unit.isBoss) {
+  if (!unit.isBoss && !isCompanionEnemy) {
     const customName = e.name;
     strengthenEnemy(unit, { chapter, index, quest, drill: false });
     if (customName && !unit.name.startsWith('[Tinh Anh')) {
@@ -688,10 +696,14 @@ export class BattleEngine {
     const orderedBase = bossIdx > 0
       ? [baseEnemies[bossIdx], ...baseEnemies.slice(0, bossIdx), ...baseEnemies.slice(bossIdx + 1)]
       : baseEnemies;
-    const waveCounts = isBossPack ? storyWaveCounts(epId, battleSeed, chapter) : null;
-    const targetCount = isBossPack
-      ? Math.max(baseEnemies.length, waveCounts[0])
-      : Math.max(baseEnemies.length, storyEnemyCount(epId, battleSeed, 1, chapter));
+    const isExactEnemies = Boolean(pack?.exactEnemies);
+    const isStoryDuel = Boolean(pack?.isDuel);
+    const waveCounts = (isBossPack && !isStoryDuel) ? storyWaveCounts(epId, battleSeed, chapter) : null;
+    const targetCount = isExactEnemies
+      ? orderedBase.length
+      : (isBossPack
+        ? Math.max(baseEnemies.length, waveCounts[0])
+        : Math.max(baseEnemies.length, storyEnemyCount(epId, battleSeed, 1, chapter)));
 
     const expandedEnemies = [];
     for (let i = 0; i < targetCount; i++) {
@@ -745,7 +757,7 @@ export class BattleEngine {
     // v2.48.2: Chapter 1 finale (D01H19) with the starting duo (Trần Phong Lv.1 + Kha Vân only)
     // is a single decisive showdown — NEVER a 3-wave swarm + reinforcements (~7,500 HP)!
     const isCh1DuoBoss = (epId === 'D01H19' || chapter === 1) && homeUnits.length <= 2;
-    const nextBossWave = (isBossFight && !isCh1DuoBoss)
+    const nextBossWave = (isBossFight && !isCh1DuoBoss && !isStoryDuel)
       ? bossSequence(enemyUnits, chapter, bossSeqOpts)
       : null;
 
