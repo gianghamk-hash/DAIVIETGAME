@@ -33,7 +33,7 @@ export function calculateDamage(attacker, defender, skill, random) {
     random() <
     Math.min(
       LIMITS.crit,
-      attacker.stats.critRate + modifier(attacker, 'crit_up')
+      attacker.stats.critRate + modifier(attacker, 'crit_up') + (attacker._flankCritBonus || 0)
     );
   const blocked = random() < defender.stats.blockRate;
   const physical = skill.type === 'physical';

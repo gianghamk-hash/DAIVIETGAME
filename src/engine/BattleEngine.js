@@ -108,13 +108,15 @@ export function parseEpisodeNumber(epId) {
   return m ? Math.max(1, Number(m[1])) : 1;
 }
 
-// Story-synchronized enemy level (scales smoothly by Chapter + Episode + Boss tier, never rubber-bands to heroLevel)
+// Story-synchronized enemy level (Ch.1-2 stay welcoming for new players; Ch.3+ ramps +1..+3 levels for rewarding RPG progression)
 export function storyEnemyLevel(chapter, epNum = 1, isBoss = false, isWeeklyBoss = false) {
   const ch = Math.max(1, Math.min(28, Number(chapter) || 1));
-  let lv = Math.round(1 + (ch - 1) * 1.04);
+  let lv = ch <= 2
+    ? Math.round(1 + (ch - 1) * 1.04)
+    : Math.round(1 + (ch - 1) * 1.12 + (ch >= 6 ? 1 : 0));
   if (epNum >= 12) lv += 1;
-  if (isWeeklyBoss) lv += 1;
-  else if (isBoss && ch >= 2) lv += 1;
+  if (isWeeklyBoss) lv += 2;
+  else if (isBoss && ch >= 2) lv += (ch >= 10 ? 2 : 1);
   return Math.max(1, Math.min(30, lv));
 }
 
@@ -674,6 +676,10 @@ export class BattleEngine {
     this.bondCharge = this.activeBond ? (this.activeBond.startCharge || 0) : 0;
     this.bondCooldown = 0;
     this.bondCasts = 0;
+    this._bondLastHitAt = new Map();
+    this._bondLastUlt = null;
+    this.tacticalOrder = 'balanced';
+    this._syncOrderBtn();
 
     const lv = Math.max(1, Number(heroLevel) || 1);
     const chapter = parseChapterNumber(epId, squadExtra?.regionId);
@@ -775,6 +781,18 @@ export class BattleEngine {
     }
 
     const enemyUnits = [];
+    const roleSlotIdx = { Tanker: 0, Fighter: 0, Assassin: 0, Marksman: 0, Healer: 0 };
+    const rolePreferredCell = (unit, fallbackIdx) => {
+      const r = unit.isBoss ? 'Tanker' : (unit.combatRole || 'Fighter');
+      const k = roleSlotIdx[r] ?? 0;
+      roleSlotIdx[r] = k + 1;
+      if (r === 'Tanker') return { x: 4, y: [1, 2, 0, 3][k % 4] };
+      if (r === 'Fighter') return { x: k < 2 ? 4 : 5, y: [2, 1, 0, 3][k % 4] };
+      if (r === 'Assassin') return { x: 5, y: [0, 3, 1, 2][k % 4] };
+      if (r === 'Marksman') return { x: 7, y: [0, 3, 1, 2][k % 4] };
+      if (r === 'Healer') return { x: 6, y: [1, 2, 0, 3][k % 4] };
+      return { x: HOME_COLS + (fallbackIdx % 4), y: fallbackIdx % GRID_ROWS };
+    };
     expandedEnemies.forEach((e, idx) => {
       const enemy = buildAuthenticEnemy(
         e,
@@ -789,9 +807,10 @@ export class BattleEngine {
         quest,
         pack
       );
-      const ex = typeof e.x === 'number' ? (e.x >= HOME_COLS ? e.x : HOME_COLS + e.x) : HOME_COLS + (idx % 4);
-      const ey = typeof e.y === 'number' ? e.y : idx % GRID_ROWS;
-      placeSafely(grid, enemy, { x: ex, y: ey }, 'enemy');
+      const cell = isStoryDuel && typeof e.x === 'number'
+        ? { x: e.x >= HOME_COLS ? e.x : HOME_COLS + e.x, y: typeof e.y === 'number' ? e.y : idx % GRID_ROWS }
+        : rolePreferredCell(enemy, idx);
+      placeSafely(grid, enemy, cell, 'enemy');
       units.push(enemy);
       enemyUnits.push(enemy);
     });
@@ -1039,16 +1058,25 @@ export class BattleEngine {
       if (srcM) srcM.dmg += dmgVal;
       const tgtM = this.metrics.get(ev.targetId);
       if (tgtM) tgtM.taken += dmgVal;
-      this._addBondChargeForActor(ev.actorId, 6);
+      if (!ev.statusType) {
+        this._addBondChargeForActor(ev.actorId, ev.crit ? 5 : 3, 'hit');
+      }
     } else if (ev.type === 'heal') {
       const healVal = Math.max(0, Math.round(ev.amount || 0));
       const srcM = this.metrics.get(ev.actorId);
       if (srcM) srcM.heal += healVal;
-      this._addBondChargeForActor(ev.actorId, 6);
+      this._addBondChargeForActor(ev.actorId, 3, 'heal');
       const healer = this.combat?.units?.find((u) => u.id === ev.actorId);
       const patient = this.combat?.units?.find((u) => u.id === ev.targetId);
       if (healer && patient && healer.id !== patient.id && patient.team === 'home' && patient.hpRatio < 0.35 && !this._callout) {
         this._callout = { text: pickCombatCallout('rescue_heal', healer.name, patient.name), t: 0, dur: 2.0 };
+      }
+    } else if (ev.type === 'elemental:break') {
+      this._addBondChargeForActor(ev.actorId, 6, 'break');
+      const src = this.combat?.units?.find((u) => u.id === ev.actorId);
+      const tgt = this.combat?.units?.find((u) => u.id === ev.targetId);
+      if (src && tgt) {
+        this._setLog(`[Ngũ Hành Phá Thế] ${src.name} phá thế ${tgt.name} (Choáng + Phá 18% Giáp)!`);
       }
     } else if (ev.type === 'death') {
       const killerM = this.metrics.get(ev.actorId);
@@ -1058,7 +1086,7 @@ export class BattleEngine {
     if (ev.type === 'ultimate' || (ev.type === 'skill:cast' && ev.ultimate)) {
       const castM = this.metrics.get(ev.actorId ?? ev.unitId);
       if (castM && ev.type === 'ultimate') castM.ults += 1;
-      if (ev.type === 'ultimate') this._addBondChargeForActor(ev.actorId ?? ev.unitId, 18);
+      if (ev.type === 'ultimate') this._addBondChargeForActor(ev.actorId ?? ev.unitId, 14, 'ultimate');
       const actor = this.combat?.units?.find((u) => u.id === (ev.actorId ?? ev.unitId));
       const skillName = ev.skillName || ev.skill?.name || actor?.skills?.ultimate?.name || 'Tuyệt Kỹ';
       if (actor) this._setLog(`${actor.name} tung [${skillName}]!`);
@@ -1407,6 +1435,34 @@ export class BattleEngine {
     return this.autoUlt;
   }
 
+  _syncOrderBtn() {
+    const btn = this.ui?.orderBtn;
+    if (!btn) return;
+    const labels = {
+      balanced: 'Lệnh: Cân',
+      flank: 'Lệnh: Đột Kích',
+      protect: 'Lệnh: Hộ Vệ',
+    };
+    btn.textContent = labels[this.tacticalOrder] || 'Lệnh: Cân';
+    btn.classList.toggle('order-flank', this.tacticalOrder === 'flank');
+    btn.classList.toggle('order-protect', this.tacticalOrder === 'protect');
+  }
+
+  cycleTacticalOrder() {
+    const seq = ['balanced', 'flank', 'protect'];
+    const next = seq[(seq.indexOf(this.tacticalOrder) + 1) % seq.length];
+    this.tacticalOrder = next;
+    if (this.combat?.setTacticalOrder) this.combat.setTacticalOrder(next);
+    this._syncOrderBtn();
+    const desc = {
+      balanced: 'Chiến Lệnh [Cân Bằng]: Toàn đội chiến đấu theo vai trò mặc định.',
+      flank: 'Chiến Lệnh [Đột Kích Hậu Tuyến]: Chủ lực ưu tiên đánh hậu tuyến địch (+10% Bạo kích hàng sau)!',
+      protect: 'Chiến Lệnh [Hộ Vệ Chủ Lực]: Tiền tuyến chặn Sát thủ địch, hàng sau giảm 12% sát thương!',
+    };
+    this._setLog(desc[next]);
+    return next;
+  }
+
   castUltimate(id) {
     if (!this.combat || this.combat.finished) return false;
     return Boolean(this.combat.orderUltimate(id));
@@ -1422,26 +1478,46 @@ export class BattleEngine {
     return ids.map(findU);
   }
 
-  _addBondChargeForActor(actorId, amount) {
-    if (!this.activeBond || this.bondCooldown > 0) return;
+  _addBondChargeForActor(actorId, amount, source = 'hit') {
+    if (!this.activeBond || this.bondCooldown > 0 || !this.combat) return;
     const partners = this._findBondPartners();
     if (partners.length < 2 || !partners.every((u) => u?.alive)) return;
-    if (partners.some((u) => u.id === actorId)) {
-      this.bondCharge = Math.min(this.activeBond.maxCharge || 100, this.bondCharge + amount);
+    if (!partners.some((u) => u.id === actorId)) return;
+
+    const now = this.combat.elapsed || 0;
+    const maxC = this.activeBond.maxCharge || 140;
+    if (source === 'hit' || source === 'heal') {
+      const lastT = this._bondLastHitAt?.get(actorId) ?? -9;
+      if (now - lastT < 0.45) return; // Throttle multi-hit AoE bursts
+      this._bondLastHitAt?.set(actorId, now);
     }
+
+    let gain = amount;
+    if (source === 'ultimate') {
+      // Liên Chiêu Cộng Hưởng: two different bonded members casting Ultimates within 4.5s earn +12 bonus!
+      if (this._bondLastUlt && this._bondLastUlt.actorId !== actorId && (now - this._bondLastUlt.at) <= 4.5) {
+        gain += 12;
+        this._bondLastUlt = null;
+        this._setLog('Liên Chiêu Cộng Hưởng! Thanh Hợp Kích tăng tốc (+12)!');
+      } else {
+        this._bondLastUlt = { actorId, at: now };
+      }
+    }
+    this.bondCharge = Math.min(maxC, this.bondCharge + gain);
   }
 
   castBondCombo() {
     if (!this.combat || this.combat.finished || !this.activeBond || this.bondCooldown > 0) return false;
     const partners = this._findBondPartners();
-    if (partners.length < 2 || !partners.every((u) => u?.alive)) return false;
-    const maxC = this.activeBond.maxCharge || 100;
+    if (partners.length < 2 || !partners.every((u) => u?.alive && !u.stunned && !u.silenced)) return false;
+    const maxC = this.activeBond.maxCharge || 140;
     if (this.bondCharge < maxC) return false;
     const [uA, uB, uC] = partners;
     const ok = this.combat.executeCustomBondCombo(uA, uB, this.activeBond.combo, uC || null);
     if (!ok) return false;
     this.bondCharge = 0;
-    this.bondCooldown = 2.5;
+    this.bondCooldown = 10.0;
+    this._bondLastUlt = null;
     this.bondCasts += 1;
     const bonusTxt = this.activeBond.bonusPct > 0 ? ` (+${this.activeBond.bonusPct}% Duyên Phận)` : '';
     const who = partners.map((u) => shortUnitName(u)).join(' · ');
@@ -1493,10 +1569,11 @@ export class BattleEngine {
         btnBond.hidden = false;
         const partners = this._findBondPartners();
         const allAlive = partners.length >= 2 && partners.every((u) => u?.alive);
-        const maxC = Math.max(1, this.activeBond.maxCharge || 100);
+        const anyControlled = allAlive && partners.some((u) => u.stunned || u.silenced);
+        const maxC = Math.max(1, this.activeBond.maxCharge || 140);
         const curC = Math.min(maxC, Math.floor(this.bondCharge));
         const pct = allAlive ? Math.max(0, Math.min(100, (curC / maxC) * 100)) : 0;
-        const ready = allAlive && curC >= maxC && this.bondCooldown <= 0;
+        const ready = allAlive && !anyControlled && curC >= maxC && this.bondCooldown <= 0;
         btnBond.disabled = !ready;
         btnBond.classList.toggle('ready', ready);
         btnBond.classList.toggle('ko', !allAlive);
@@ -1517,9 +1594,13 @@ export class BattleEngine {
         if (this.ui.bondSub) {
           this.ui.bondSub.textContent = !allAlive
             ? 'Đã gục'
-            : ready
-              ? 'KÍCH HOẠT!'
-              : `${curC}/${maxC}`;
+            : this.bondCooldown > 0
+              ? `Hồi ${Math.ceil(this.bondCooldown)}s`
+              : anyControlled
+                ? 'Bị khống chế'
+                : ready
+                  ? 'KÍCH HOẠT!'
+                  : `${curC}/${maxC}`;
         }
         if (this.ui.bondFill) this.ui.bondFill.style.width = `${pct.toFixed(1)}%`;
       }
@@ -1542,14 +1623,9 @@ export class BattleEngine {
     let steps = 0;
     while (this._acc >= step && steps < CONFIG.TIME.MAX_STEPS_PER_FRAME && !this.combat.finished) {
       this.combat.update(step);
-      if (this.activeBond) {
-        if (this.bondCooldown > 0) this.bondCooldown = Math.max(0, this.bondCooldown - step);
-        else {
-          const partners = this._findBondPartners();
-          if (partners.length >= 2 && partners.every((u) => u?.alive)) {
-            this.bondCharge = Math.min(this.activeBond.maxCharge || 100, this.bondCharge + 2.5 * step);
-          }
-        }
+      // Reworked Bond Charge: 0 passive drip — must earn charge via active hits/heals/ult-chains!
+      if (this.activeBond && this.bondCooldown > 0) {
+        this.bondCooldown = Math.max(0, this.bondCooldown - step);
       }
       this._acc -= step;
       steps += 1;

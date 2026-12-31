@@ -16,20 +16,21 @@ const mk = (id, name, type, targetType, dmgMultiplier, effects, extra = {}) => (
  * fitting Đại Việt historical-wuxia lore (Mặc Gia / Đường Môn / Công thành chiến).
  */
 export const ENEMY_ARCHETYPES = deepFreeze({
-  // --- 8 Human Troop Archetypes ---
+  // --- 8 Human Troop Archetypes (5 Canonical Tactical Roles: Tanker, Fighter, Assassin, Marksman, Healer) ---
   troop_spear: {
     id: 'troop_spear',
     name: 'Trường Thương Binh',
     kind: 'human',
     element: 'Kim',
     role: 'Đấu sĩ',
-    attackRange: 1,
+    combatRole: 'Fighter',
+    attackRange: 2,
     hpMult: 1.0,
     atkMult: 1.0,
     autoAttack: mk('enemy_troop_spear_basic', 'Đâm Thương', 'physical', 'nearest_enemy', 1.0, [], { energyGain: 15 }),
     ultimate: mk('enemy_troop_spear_ult', 'Loạn Thương Xuyên Trận', 'physical', 'front_enemy', 1.55, [
       { type: 'row_damage' },
-      { type: 'physical_defense_down', ratio: 0.15, duration: 4 }
+      { type: 'physical_defense_down', ratio: 0.16, duration: 4 }
     ], { energyCost: 100 })
   },
   troop_saber: {
@@ -37,12 +38,13 @@ export const ENEMY_ARCHETYPES = deepFreeze({
     name: 'Đao Phủ Xung Kích',
     kind: 'human',
     element: 'Hoa',
-    role: 'Sát thương',
+    role: 'Đấu sĩ',
+    combatRole: 'Fighter',
     attackRange: 1,
-    hpMult: 0.96,
-    atkMult: 1.06,
+    hpMult: 0.98,
+    atkMult: 1.08,
     autoAttack: mk('enemy_troop_saber_basic', 'Chém Nặng', 'physical', 'nearest_enemy', 1.05, [], { energyGain: 15 }),
-    ultimate: mk('enemy_troop_saber_ult', 'Huyết Đao Trảm', 'physical', 'nearest_enemy', 1.5, [
+    ultimate: mk('enemy_troop_saber_ult', 'Huyết Đao Trảm', 'physical', 'nearest_enemy', 1.52, [
       { type: 'multi_hit', hits: 2 },
       { type: 'bleed', duration: 4 }
     ], { energyCost: 100 })
@@ -53,13 +55,14 @@ export const ENEMY_ARCHETYPES = deepFreeze({
     kind: 'human',
     element: 'Moc',
     role: 'Xạ thủ',
+    combatRole: 'Marksman',
     attackRange: 4,
-    hpMult: 0.88,
-    atkMult: 1.08,
-    autoAttack: mk('enemy_troop_archer_basic', 'Tiễn Bắn', 'physical', 'farthest_enemy', 1.0, [], { energyGain: 16 }),
-    ultimate: mk('enemy_troop_archer_ult', 'Mưa Tên Phá Tuyến', 'physical', 'farthest_enemy', 1.6, [
+    hpMult: 0.86,
+    atkMult: 1.1,
+    autoAttack: mk('enemy_troop_archer_basic', 'Tiễn Xuyên Hậu Tuyến', 'physical', 'backline_enemy', 1.02, [], { energyGain: 16 }),
+    ultimate: mk('enemy_troop_archer_ult', 'Mưa Tên Phá Tuyến', 'physical', 'farthest_enemy', 1.62, [
       { type: 'multi_hit', hits: 2 },
-      { type: 'slow', ratio: 0.2, duration: 3.5 }
+      { type: 'slow', ratio: 0.22, duration: 3.5 }
     ], { energyCost: 100 })
   },
   troop_medic: {
@@ -68,12 +71,14 @@ export const ENEMY_ARCHETYPES = deepFreeze({
     kind: 'human',
     element: 'Thuy',
     role: 'Hỗ trợ',
-    attackRange: 2,
+    combatRole: 'Healer',
+    attackRange: 3,
     hpMult: 0.92,
-    atkMult: 0.95,
-    autoAttack: mk('enemy_troop_medic_basic', 'Châm Cứu', 'magical', 'nearest_enemy', 0.9, [], { energyGain: 18 }),
-    ultimate: mk('enemy_troop_medic_ult', 'Hồi Xuân Dược Trận', 'magical', 'lowest_hp_ally', 1.25, [
-      { type: 'heal', scalingStat: 'magicalAtk', multiplier: 1.45 },
+    atkMult: 0.96,
+    autoAttack: mk('enemy_troop_medic_basic', 'Châm Cứu Tầm Xa', 'magical', 'nearest_enemy', 0.9, [], { energyGain: 18 }),
+    ultimate: mk('enemy_troop_medic_ult', 'Hồi Xuân Dược Trận', 'magical', 'lowest_hp_ally', 0, [
+      { type: 'heal', scalingStat: 'magicalAtk', multiplier: 1.55 },
+      { type: 'cleanse' },
       { type: 'haste', ratio: 0.18, duration: 4 }
     ], { energyCost: 100 })
   },
@@ -83,12 +88,13 @@ export const ENEMY_ARCHETYPES = deepFreeze({
     kind: 'human',
     element: 'Hoa',
     role: 'Sát thủ',
+    combatRole: 'Assassin',
     attackRange: 1,
-    hpMult: 0.95,
-    atkMult: 1.05,
-    autoAttack: mk('enemy_troop_raider_basic', 'Đột Kích', 'physical', 'nearest_enemy', 1.02, [], { energyGain: 16 }),
-    ultimate: mk('enemy_troop_raider_ult', 'Thiết Kỵ Càn Quét', 'physical', 'front_enemy', 1.55, [
-      { type: 'row_damage' },
+    hpMult: 0.94,
+    atkMult: 1.08,
+    autoAttack: mk('enemy_troop_raider_basic', 'Đột Kích Sườn', 'physical', 'backline_enemy', 1.04, [], { energyGain: 16 }),
+    ultimate: mk('enemy_troop_raider_ult', 'Thiết Kỵ Đoạt Hậu', 'physical', 'farthest_enemy', 1.56, [
+      { type: 'blink' },
       { type: 'burn', duration: 3.5 }
     ], { energyCost: 100 })
   },
@@ -98,13 +104,14 @@ export const ENEMY_ARCHETYPES = deepFreeze({
     kind: 'human',
     element: 'Tho',
     role: 'Đấu sĩ',
+    combatRole: 'Fighter',
     attackRange: 1,
     hpMult: 1.0,
-    atkMult: 1.02,
+    atkMult: 1.04,
     autoAttack: mk('enemy_troop_duelist_basic', 'Liên Hoàn Kiếm', 'physical', 'nearest_enemy', 1.0, [], { energyGain: 15 }),
-    ultimate: mk('enemy_troop_duelist_ult', 'Phá Chiêu Kiếm Quyết', 'physical', 'nearest_enemy', 1.5, [
+    ultimate: mk('enemy_troop_duelist_ult', 'Phá Chiêu Kiếm Quyết', 'physical', 'lowest_hp_enemy', 1.52, [
       { type: 'multi_hit', hits: 2 },
-      { type: 'crit_up', recipient: 'caster', ratio: 0.15, duration: 4 }
+      { type: 'crit_up', recipient: 'caster', ratio: 0.16, duration: 4 }
     ], { energyCost: 100 })
   },
   troop_heavy: {
@@ -113,13 +120,14 @@ export const ENEMY_ARCHETYPES = deepFreeze({
     kind: 'human',
     element: 'Kim',
     role: 'Đỡ đòn',
+    combatRole: 'Tanker',
     attackRange: 1,
-    hpMult: 1.15,
+    hpMult: 1.18,
     atkMult: 0.92,
     autoAttack: mk('enemy_troop_heavy_basic', 'Đập Khiên', 'physical', 'nearest_enemy', 0.95, [], { energyGain: 15 }),
     ultimate: mk('enemy_troop_heavy_ult', 'Thiết Bích Trấn Sơn', 'physical', 'front_enemy', 1.35, [
-      { type: 'shield', recipient: 'caster', maxHpRatio: 0.16, duration: 4.5 },
-      { type: 'taunt', duration: 2.0 }
+      { type: 'shield', recipient: 'caster', maxHpRatio: 0.18, duration: 4.5 },
+      { type: 'taunt', duration: 2.2 }
     ], { energyCost: 100 })
   },
   troop_shadow: {
@@ -128,11 +136,12 @@ export const ENEMY_ARCHETYPES = deepFreeze({
     kind: 'human',
     element: 'Moc',
     role: 'Sát thủ',
+    combatRole: 'Assassin',
     attackRange: 1,
     hpMult: 0.88,
-    atkMult: 1.1,
-    autoAttack: mk('enemy_troop_shadow_basic', 'Ám Tiễn', 'physical', 'nearest_enemy', 1.02, [], { energyGain: 17 }),
-    ultimate: mk('enemy_troop_shadow_ult', 'Ảnh Bộ Đoạt Mệnh', 'physical', 'farthest_enemy', 1.55, [
+    atkMult: 1.12,
+    autoAttack: mk('enemy_troop_shadow_basic', 'Ám Đao Cắt Hậu', 'physical', 'backline_enemy', 1.04, [], { energyGain: 17 }),
+    ultimate: mk('enemy_troop_shadow_ult', 'Ảnh Bộ Đoạt Mệnh', 'physical', 'farthest_enemy', 1.58, [
       { type: 'blink' },
       { type: 'poison', stacks: 2, duration: 4 }
     ], { energyCost: 100 })
@@ -145,6 +154,7 @@ export const ENEMY_ARCHETYPES = deepFreeze({
     kind: 'mech',
     element: 'Tho',
     role: 'Chiến xa',
+    combatRole: 'Tanker',
     attackRange: 1,
     hpMult: 1.22,
     atkMult: 1.04,
@@ -161,10 +171,11 @@ export const ENEMY_ARCHETYPES = deepFreeze({
     kind: 'mech',
     element: 'Kim',
     role: 'Cơ quan xạ kích',
+    combatRole: 'Marksman',
     attackRange: 4,
     hpMult: 0.94,
     atkMult: 1.12,
-    autoAttack: mk('enemy_mech_ballista_basic', 'Tiễn Đồng Xuyên Giáp', 'physical', 'farthest_enemy', 1.04, [], { energyGain: 16 }),
+    autoAttack: mk('enemy_mech_ballista_basic', 'Tiễn Đồng Xuyên Giáp', 'physical', 'backline_enemy', 1.04, [], { energyGain: 16 }),
     ultimate: mk('enemy_mech_ballista_ult', 'Liên Châu Thập Tiễn', 'physical', 'farthest_enemy', 1.7, [
       { type: 'multi_hit', hits: 3 },
       { type: 'physical_defense_down', ratio: 0.22, duration: 4 }
@@ -176,13 +187,14 @@ export const ENEMY_ARCHETYPES = deepFreeze({
     kind: 'mech',
     element: 'Tho',
     role: 'Khôi lỗi',
+    combatRole: 'Tanker',
     attackRange: 1,
     hpMult: 1.18,
     atkMult: 1.02,
     autoAttack: mk('enemy_mech_automaton_basic', 'Thiết Côn Trấn', 'physical', 'nearest_enemy', 1.02, [], { energyGain: 15 }),
     ultimate: mk('enemy_mech_automaton_ult', 'Bát Quái Mộc Trận', 'physical', 'enemy_area', 1.65, [
       { type: 'area_damage', width: 3, height: 3 },
-      { type: 'stun', duration: 0.6 },
+      { type: 'stun', duration: 0.8 },
       { type: 'melee_reflect', recipient: 'caster', ratio: 0.22, duration: 4.5 }
     ], { energyCost: 100 })
   },
@@ -192,10 +204,11 @@ export const ENEMY_ARCHETYPES = deepFreeze({
     kind: 'mech',
     element: 'Hoa',
     role: 'Pháo hỏa khí',
+    combatRole: 'Marksman',
     attackRange: 3,
     hpMult: 1.0,
     atkMult: 1.12,
-    autoAttack: mk('enemy_mech_firecart_basic', 'Hỏa Đạn Lưu Huỳnh', 'magical', 'nearest_enemy', 1.05, [], { energyGain: 16 }),
+    autoAttack: mk('enemy_mech_firecart_basic', 'Hỏa Đạn Lưu Huỳnh', 'magical', 'backline_enemy', 1.05, [], { energyGain: 16 }),
     ultimate: mk('enemy_mech_firecart_ult', 'Long Hỏa Phần Thành', 'magical', 'enemy_area', 1.8, [
       { type: 'area_damage', width: 3, height: 3 },
       { type: 'burn', duration: 4.5 },
@@ -233,8 +246,8 @@ export function pickEnemyArchetypeId({ chapter = 1, index = 0, drill = false, du
   const ch = Math.max(1, Math.floor(Number(chapter) || 1));
   const faction = factionId ? ENEMY_FACTIONS[factionId] : null;
   const humans = faction?.rosterPool ?? [
-    'troop_spear', 'troop_saber', 'troop_archer', 'troop_medic',
-    'troop_raider', 'troop_duelist', 'troop_heavy', 'troop_shadow'
+    'troop_heavy', 'troop_spear', 'troop_archer', 'troop_medic',
+    'troop_shadow', 'troop_saber', 'troop_raider', 'troop_duelist'
   ];
   const factionMechs = faction?.mechPool?.length ? faction.mechPool : MECH_SKINS;
   if (dungeonId) {
@@ -248,13 +261,13 @@ export function pickEnemyArchetypeId({ chapter = 1, index = 0, drill = false, du
     if (index % 3 === 1) return dungeonMechs[(ch + index) % dungeonMechs.length];
     return humans[index % humans.length];
   }
-  if (ch >= 13 && index % 3 === 1) {
+  if (ch >= 13 && index % 4 === 3) {
     return factionMechs[(ch + index) % factionMechs.length];
   }
-  if (ch >= 5 && ch <= 12 && index === 2) {
-    return factionMechs[chapter % factionMechs.length];
+  if (ch >= 5 && ch <= 12 && index === 5) {
+    return factionMechs[ch % factionMechs.length];
   }
-  // Use faction's signature role composition from slot 0 onward when factionId is known
+  // Use faction's 5-role composition from slot 0 onward when factionId is known
   return faction ? humans[index % humans.length] : humans[(ch + index) % humans.length];
 }
 
@@ -279,7 +292,7 @@ export function applyFactionCombatIdentity(unit, faction) {
     if (trait.speedMult) {
       unit.stats.attackSpeed = Number((unit.stats.attackSpeed * trait.speedMult).toFixed(3));
     }
-    if (trait.frontlineStartShieldRatio && (unit.stats.attackRange ?? 1) <= 1) {
+    if (trait.frontlineStartShieldRatio && (unit.combatRole === 'Tanker' || (unit.stats.attackRange ?? 1) <= 1)) {
       unit.factionStartShieldRatio = trait.frontlineStartShieldRatio;
     }
     if (trait.startEnergy) {
@@ -288,9 +301,15 @@ export function applyFactionCombatIdentity(unit, faction) {
   }
   const ult = unit.skills?.ultimate;
   if (ult && Array.isArray(ult.effects)) {
+    if (trait.ultPrefix && ult.name && !ult.name.startsWith(trait.ultPrefix)) {
+      ult.name = `${trait.ultPrefix}${ult.name}`;
+    }
     const isAllyUlt = String(ult.targetType ?? '').includes('ally') || ult.effects.some((e) => e.type === 'heal');
     if (trait.ultimateEffect && !isAllyUlt && !ult.effects.some((e) => e.type === trait.ultimateEffect.type)) {
       ult.effects.push({ ...trait.ultimateEffect });
+    }
+    if (trait.secondaryEffect && !isAllyUlt && !ult.effects.some((e) => e.type === trait.secondaryEffect.type)) {
+      ult.effects.push({ ...trait.secondaryEffect });
     }
     if (trait.selfEffect && !ult.effects.some((e) => e.type === trait.selfEffect.type && e.recipient === trait.selfEffect.recipient)) {
       ult.effects.push({ ...trait.selfEffect });
@@ -307,6 +326,7 @@ export function applyEnemyArchetype(unit, archetypeId, { keepName = false, elite
   unit.sect = 'TuDo';
   unit.element = arch.element;
   unit.role = arch.role;
+  unit.combatRole = arch.combatRole || 'Fighter';
   unit.portrait = `assets/images/enemies/${arch.id}.webp`;
   if (!keepName || arch.kind === 'mech') unit.name = arch.name;
   if (unit.stats) {

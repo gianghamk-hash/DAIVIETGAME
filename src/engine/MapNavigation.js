@@ -9,8 +9,8 @@
 // Shared walkable & blocked geometry for map_ch1.webp (1920x1080)
 // Covers: Quán Rồng Lửa (inn), Sân Hội Tây Bắc (arena), Rừng Trúc (bamboo), Lối Núi Phía Đông (east_pass), free_roam
 const CH1_WALKABLE_POLYS = [
-  // Quán Rồng Lửa expanded stone terrace & wide front dirt courtyard
-  [[150, 440], [395, 400], [535, 345], [695, 385], [685, 485], [585, 555], [535, 625], [535, 865], [205, 865], [125, 755], [45, 675], [45, 565], [145, 515]],
+  // Quán Rồng Lửa expanded stone terrace & wide open front dirt courtyard (aligned to map_ch1.webp)
+  [[165, 445], [395, 395], [530, 355], [690, 390], [685, 495], [585, 560], [545, 640], [545, 865], [260, 865], [235, 760], [115, 710], [85, 580], [155, 520]],
   // Stepping stones crossing the slim front brook
   [[305, 835], [455, 835], [455, 1045], [305, 1045]],
   // South dirt road east of the brook connecting to Sân Hội
@@ -34,12 +34,16 @@ const CH1_WALKABLE_POLYS = [
 ];
 
 const CH1_BLOCKED_POLYS = [
-  // Quán Rồng Lửa roof & building wall
-  [[20, 0], [670, 0], [670, 365], [20, 365]],
+  // Quán Rồng Lửa roof, porch awning & building wall
+  [[0, 0], [670, 0], [670, 365], [220, 385], [0, 445]],
+  // Far-left wooden fence, cargo crates & barrels outside inn
+  [[0, 420], [145, 475], [105, 570], [0, 580]],
+  // Bottom-left peach blossom tree & wooden bench
+  [[0, 745], [245, 765], [245, 920], [0, 920]],
   // Courtyard firepit
-  [[330, 495], [415, 495], [415, 555], [330, 555]],
-  // Courtyard wooden dining table
-  [[535, 325], [652, 325], [652, 398], [535, 398]],
+  [[330, 490], [418, 490], [418, 560], [330, 560]],
+  // Courtyard wooden dining table & benches
+  [[535, 325], [652, 325], [652, 402], [535, 402]],
   // Upper river/stream north of the wooden bridge
   [[650, 0], [875, 0], [875, 480], [725, 480], [685, 425]],
   // Narrow lower stream south of the wooden bridge

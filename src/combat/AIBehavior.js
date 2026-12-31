@@ -107,8 +107,8 @@ export class AIBehavior {
 
         if (canCastUlt) {
           let holdUlt = false;
+          if (isHealerUlt && !allyNeedsHeal) holdUlt = true;
           if (unit.team === 'home' && combat.autoUltimate) {
-            if (isHealerUlt && !allyNeedsHeal) holdUlt = true;
             if (!holdUlt && combat.smartHoldStun && effs.some((e) => e.type === 'stun')) {
               const bossNearTelegraph = activeBosses.some((b) => {
                 const th = bossNextThreshold(b);
@@ -155,37 +155,49 @@ export class AIBehavior {
       return;
     }
     if (!combat.inRange(unit, target, skill)) {
-      if(unit.statusEffects.some(e=>e.type==='root'&&e.remaining>0)){unit.state='ROOTED';this.moveCredit=0;return;}
-      const path = combat.grid.pathToRange(
-        unit,
-        target,
-        combat.range(unit, skill)
-      );
-      if (path === null) {
-        // A rear target may be screened by a tank. Reach a valid alternative instead of freezing.
-        target = combat.reachableAlternative(unit, skill);
-        this.targetId = target?.id ?? null;
-        if (!target) {
-          combat.yieldPath(unit, skill);
-          combat.records.get(unit.id).blockedTime += dt;
-          unit.state = 'IDLE';
+      if (unit.statusEffects.some((e) => e.type === 'root' && e.remaining > 0)) {
+        // Rooted units cannot move or blink, but CAN still attack a valid target already inside their locked range!
+        const inRangeFallback = combat.inRangeAlternative(unit, skill);
+        if (inRangeFallback) {
+          target = inRangeFallback;
+          this.targetId = target.id;
+        } else {
+          unit.state = 'ROOTED';
           this.moveCredit = 0;
           return;
         }
-      }
-      const route = combat.grid.pathToRange(
-        unit,
-        target,
-        combat.range(unit, skill)
-      );
-      if (route?.length) {
-        unit.state = 'MOVE';
-        this.moveCredit += dt * unit.stats.moveSpeed;
-        if (this.moveCredit >= 1 - 1e-9) {
-          this.moveCredit = Math.max(0, this.moveCredit - 1);
-          combat.grid.move(unit, route[0]);
+      } else {
+        const path = combat.grid.pathToRange(
+          unit,
+          target,
+          combat.range(unit, skill)
+        );
+        if (path === null) {
+          // A rear target may be screened by a tank. Reach a valid alternative instead of freezing.
+          target = combat.reachableAlternative(unit, skill);
+          this.targetId = target?.id ?? null;
+          if (!target) {
+            combat.yieldPath(unit, skill);
+            combat.records.get(unit.id).blockedTime += dt;
+            unit.state = 'IDLE';
+            this.moveCredit = 0;
+            return;
+          }
         }
-        return;
+        const route = combat.grid.pathToRange(
+          unit,
+          target,
+          combat.range(unit, skill)
+        );
+        if (route?.length) {
+          unit.state = 'MOVE';
+          this.moveCredit += dt * unit.stats.moveSpeed;
+          if (this.moveCredit >= 1 - 1e-9) {
+            this.moveCredit = Math.max(0, this.moveCredit - 1);
+            combat.grid.move(unit, route[0]);
+          }
+          return;
+        }
       }
     }
     this.moveCredit = 0;

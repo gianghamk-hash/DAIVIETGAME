@@ -32,12 +32,9 @@ export function runUiLayoutAndJitterAudit(ROOT, { fail, warn }) {
     fail('UI_LAYOUT', '.hero-lv missing white-space: nowrap in css/game.css (risks 2-line clipping on mobile)');
   }
 
-  // 3. Check floating top-right pills (#btn-clean-hud vs #btn-submap-return) don't share identical top offset
-  const cleanTop = css.match(/\.clean-hud-float-btn\s*\{[^}]*top:\s*([^;]+);/s)?.[1]?.trim();
-  const subTopMatches = [...css.matchAll(/\.submap-return-btn\s*\{[^}]*top:\s*([^;]+);/gs)];
-  const subTop = subTopMatches.length ? subTopMatches[subTopMatches.length - 1][1].trim() : null;
-  if (cleanTop && subTop && cleanTop === subTop) {
-    fail('UI_LAYOUT', `.clean-hud-float-btn and .submap-return-btn share identical top offset (${cleanTop})!`);
+  // 3. Verify useless #btn-clean-hud ("Ngắm") has been cleanly removed from index.html (v2.60.0)
+  if (html.includes('id="btn-clean-hud"') || html.includes('id="btn-restore-hud"')) {
+    fail('UI_LAYOUT', 'index.html still contains removed #btn-clean-hud / #btn-restore-hud ("Ngắm") button!');
   }
 
   // 4. Verify OverworldEngine has anti-jitter settled hysteresis & wider facing deadzone

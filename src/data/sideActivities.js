@@ -616,7 +616,7 @@ export function claimDailyMilestone(save, milestoneId, now = Date.now()) {
 
 // === 18 RƯƠNG ẨN KHÁM PHÁ BẢN ĐỒ CON (Mở 1 lần duy nhất mỗi bản lưu — tọa độ đã xác minh đi được) ===
 export const SUBMAP_TREASURES = Object.freeze([
-  { id: 'tr_inn_1', sceneId: 'inn', x: 205, y: 810, kind: 'chest', name: 'Hòm Gỗ Sân Sau Quán', silver: 35, xp: 25, fish: 1, herbs: 1 },
+  { id: 'tr_inn_1', sceneId: 'inn', x: 295, y: 790, kind: 'chest', name: 'Hòm Gỗ Sân Sau Quán', silver: 35, xp: 25, fish: 1, herbs: 1 },
   { id: 'tr_forge_1', sceneId: 'forge', x: 170, y: 430, kind: 'chest', name: 'Rương Thiết Khoáng Thợ Bảy', silver: 40, xp: 30, fish: 0, herbs: 2 },
   { id: 'tr_arena_1', sceneId: 'arena', x: 1230, y: 465, kind: 'chest', name: 'Túi Thưởng Lôi Đài Cổ', silver: 45, xp: 35, fish: 1, herbs: 1 },
   { id: 'tr_bamboo_1', sceneId: 'bamboo', x: 1090, y: 395, kind: 'herb', name: 'Bó Thảo Dược Rừng Trúc', silver: 40, xp: 35, fish: 0, herbs: 3 },

@@ -3431,4 +3431,18 @@ body.clean-hud-mode .clean-hud-float-btn {
 .bond-combo-avatars img[hidden] {
   display: none !important;
 }
+#btn-battle-order.order-flank {
+  border-color: #f87171;
+  background: linear-gradient(180deg, rgba(140, 28, 28, 0.92), rgba(88, 16, 18, 0.95));
+  color: #fecaca;
+}
+#btn-battle-order.order-protect {
+  border-color: #34d399;
+  background: linear-gradient(180deg, rgba(18, 92, 64, 0.92), rgba(12, 62, 44, 0.95));
+  color: #d1fae5;
+}
+.prep-bond-row.locked {
+  border-color: rgba(148, 163, 184, 0.32);
+  background: rgba(15, 23, 42, 0.55);
+}
 

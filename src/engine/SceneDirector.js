@@ -41,8 +41,8 @@ export const SCENES = {
     label: 'Sân Quán Rồng Lửa',
     worldW: 1920,
     worldH: 1080,
-    bounds: { minX: 105, maxX: 870, minY: 350, maxY: 960 },
-    camBounds: { minX: 95, maxX: 920, minY: 225, maxY: 880 },
+    bounds: { minX: 60, maxX: 875, minY: 345, maxY: 1020 },
+    camBounds: { minX: 0, maxX: 980, minY: 0, maxY: 1080 },
     obstacles: [
       { x: 40, y: 20, w: 620, h: 350 },
       { x: 660, y: 20, w: 230, h: 455 },

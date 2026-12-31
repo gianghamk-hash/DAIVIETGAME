@@ -3,6 +3,7 @@ import {
   computeHeroProgression,
   computeSquadSynergies,
   resolveActiveBondCombo,
+  AFFINITY_BOND_SCALING,
   ALL_GEAR,
   getGearEnhanceLevel,
   enhanceGearItem,
@@ -11,6 +12,10 @@ import {
   hasBetterGearInBag,
 } from '../src/data/rpgSystems.js';
 import { recommendBattleSquad, recommendFormationCells } from '../src/combat/TeamAdvisor.js';
+import { TargetSelector } from '../src/combat/TargetSelector.js';
+import { CombatEngine } from '../src/combat/CombatEngine.js';
+import { ENEMY_ARCHETYPES } from '../src/data/EnemyArchetypes.js';
+import { ENEMY_FACTIONS } from '../src/data/EnemyFactionsData.js';
 import { CASEBOOK_CLUES, CASEBOOK_THREADS, getUnlockedCasebook } from '../src/data/CasebookData.js';
 import { canStartNewGamePlus } from '../src/ui/CodexCasebookView.js';
 /**
@@ -764,7 +769,7 @@ const SUB_TO_PARENT = {
   if (!getSceneCampfire('inn')) fail('COMPANION_SOUL', 'Missing campfire coordinates for inn');
 
   const idxHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf-8');
-  for (const reqId of ['btn-clean-hud', 'btn-restore-hud', 'btn-submap-return', 'btn-campfire-talk']) {
+  for (const reqId of ['btn-submap-return', 'btn-campfire-talk', 'btn-battle-order']) {
     if (!idxHtml.includes(`id="${reqId}"`)) fail('UI_V240', `index.html missing #${reqId}`);
   }
 
@@ -1934,6 +1939,109 @@ const SUB_TO_PARENT = {
       stats.threeRoundBossChapters = threeRoundBossChapters;
       stats.storyDuelFinaleChapters = storyDuelChapters;
       stats.bondSystemV259Verified = true;
+    }
+
+    // v2.60.0 Regression Gate: 5-Role Position-Aware Enemy AI, Strict Attack Range Lock, Debuff/CC Accuracy, Faction Kits, Bond Charge Rework, Tactical Orders, Elemental Guard Break, Treasure Art & Widened Inn Map
+    {
+      const idxHtmlV260 = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+      const swTxtV260 = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+      const owTxtV260 = fs.readFileSync(path.join(ROOT, 'src/engine/OverworldEngine.js'), 'utf8');
+
+      // 1) Remove "Ngắm" button, add #btn-battle-order, bust MEDIA_CACHE & _mapUrls, real treasure artwork
+      if (idxHtmlV260.includes('id="btn-clean-hud"') || idxHtmlV260.includes('id="btn-restore-hud"')) {
+        fail('STUDIO_GOVERNANCE', 'v2.60.0 failed to remove unused #btn-clean-hud ("Ngắm") / #btn-restore-hud from index.html!');
+      }
+      if (!idxHtmlV260.includes('id="btn-battle-order"')) {
+        fail('STUDIO_GOVERNANCE', 'v2.60.0 missing #btn-battle-order (Lệnh Kỳ Chiến Trận) button in index.html!');
+      }
+      if (!swTxtV260.includes('daivietgame-rpg-media-v10')) {
+        fail('STUDIO_GOVERNANCE', 'sw.js MEDIA_CACHE was not bumped to v10 to bust stale pre-v2.42 map_ch1.webp!');
+      }
+      if (!owTxtV260.includes('supply_chest.webp') || !owTxtV260.includes('loot_herb.webp') || !owTxtV260.includes("const MAP_VER = '2.60.0'") || !owTxtV260.includes('map_ch1.webp?v=${MAP_VER}')) {
+        fail('STUDIO_GOVERNANCE', 'OverworldEngine.js missing real treasure artwork (supply_chest/loot_herb) or ?v=2.60.0 map cache-buster!');
+      }
+      if (!SCENES.inn?.camBounds || SCENES.inn.camBounds.minX > 10 || SCENES.inn.camBounds.maxY < 1040) {
+        fail('STUDIO_GOVERNANCE', `SCENES.inn.camBounds not expanded for widened Quán Rồng Lửa courtyard: ${JSON.stringify(SCENES.inn?.camBounds)}`);
+      }
+
+      // 2) Full 5 Enemy Roles + Distinct 6-Faction Kits
+      const allRoles = new Set(Object.values(ENEMY_ARCHETYPES).map((a) => a.combatRole).filter(Boolean));
+      for (const reqRole of ['Tanker', 'Fighter', 'Assassin', 'Marksman', 'Healer']) {
+        if (!allRoles.has(reqRole)) {
+          fail('STUDIO_GOVERNANCE', `ENEMY_ARCHETYPES missing canonical combatRole: ${reqRole}`);
+        }
+      }
+      for (const [fKey, fDef] of Object.entries(ENEMY_FACTIONS)) {
+        const poolRoles = new Set((fDef.rosterPool || []).map((k) => ENEMY_ARCHETYPES[k]?.combatRole).filter(Boolean));
+        for (const reqRole of ['Tanker', 'Fighter', 'Assassin', 'Marksman', 'Healer']) {
+          if (!poolRoles.has(reqRole)) {
+            fail('STUDIO_GOVERNANCE', `Faction ${fKey} rosterPool missing role ${reqRole} (has: ${[...poolRoles].join(',')})`);
+          }
+        }
+        if (!fDef.combatTrait?.ultPrefix || !fDef.combatTrait?.ultimateEffect || !(fDef.combatTrait?.secondaryEffect || fDef.combatTrait?.selfEffect)) {
+          fail('STUDIO_GOVERNANCE', `Faction ${fKey} missing distinct combatTrait skill profile (ultPrefix/ultimateEffect/secondaryEffect|selfEffect)!`);
+        }
+      }
+
+      // 3) Position-Aware TargetSelector (Assassin/Marksman bypass Tanker Trần Phong unless taunted)
+      const mockGrid = { distance: (a, b) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y) };
+      const mockTank = { id: 'hero', team: 'home', role: 'Tanker', combatRole: 'Tanker', alive: true, hpRatio: 1, gridPosition: { x: 3, y: 1 }, stats: { hp: 2000, maxHp: 2000, physicalDef: 180, magicalDef: 140 }, statusEffects: [] };
+      const mockHealer = { id: 'healer', team: 'home', role: 'Hỗ trợ', combatRole: 'Healer', alive: true, hpRatio: 1, gridPosition: { x: 0, y: 2 }, stats: { hp: 900, maxHp: 900, physicalDef: 40, magicalDef: 60 }, statusEffects: [] };
+      const mockAssassin = { id: 'e_ass', team: 'enemy', role: 'Sát thủ', combatRole: 'Assassin', alive: true, hpRatio: 1, gridPosition: { x: 5, y: 0 }, stats: { hp: 1000, maxHp: 1000, attackRange: 1 }, statusEffects: [] };
+      const mockMarksman = { id: 'e_arc', team: 'enemy', role: 'Xạ thủ', combatRole: 'Marksman', alive: true, hpRatio: 1, gridPosition: { x: 4, y: 2 }, stats: { hp: 900, maxHp: 900, attackRange: 4 }, statusEffects: [] };
+      const assPick = TargetSelector.select(mockAssassin, [mockTank, mockHealer], mockGrid, 'role');
+      const arcPick = TargetSelector.select(mockMarksman, [mockTank, mockHealer], mockGrid, 'role');
+      if (assPick?.id !== 'healer' || arcPick?.id !== 'healer') {
+        fail('STUDIO_GOVERNANCE', `Position-aware enemy AI failed to bypass frontline Tanker (assPick=${assPick?.id}, arcPick=${arcPick?.id})!`);
+      }
+      mockAssassin.statusEffects.push({ type: 'taunt', sourceId: 'hero', remaining: 3 });
+      const tauntedPick = TargetSelector.select(mockAssassin, [mockTank, mockHealer], mockGrid, 'role');
+      if (tauntedPick?.id !== 'hero') {
+        fail('STUDIO_GOVERNANCE', `Taunt failed to override backline Assassin targeting (got ${tauntedPick?.id})!`);
+      }
+
+      // 4) Strict Attack Range Lock + Rooted Blink Block + Internal Injury Anti-Heal + Tactical Orders + Reworked Bond Charge
+      if (!Object.values(AFFINITY_BOND_SCALING).every((t) => t.maxCharge >= 120)) {
+        fail('STUDIO_GOVERNANCE', 'AFFINITY_BOND_SCALING maxCharge dropped below 120!');
+      }
+      const d01Bond = ALL_EPISODES.find((e) => e.id === 'D01H19');
+      const mkCvV260 = { width: 756, height: 1344, getContext: mkCtx3, style: {}, getBoundingClientRect: () => ({ left: 0, top: 0, width: 756, height: 1344, right: 756, bottom: 1344 }) };
+      const engBond = new BattleEngine(mkCvV260, null, { playSfx(){}, playHit(){}, playSkill(){}, playVictory(){}, playDefeat(){} }, { onHudUpdate(){}, onBattleEnd(){}, onSkillBanner(){} });
+      engBond.start(d01Bond.battlePack, 2, null, 'D01H19', () => {}, { includeKv: true, members: [], stateRef: { pairAffinity: { hero__kha_van: 30 } } });
+      const testCombat = engBond.combat;
+      const meleeActor = { id: 'm1', team: 'home', alive: true, stats: { hp: 500, maxHp: 1000, attackRange: 1 }, statusEffects: [] };
+      const rangedActor = { id: 'r1', team: 'enemy', alive: true, stats: { hp: 500, maxHp: 1000, attackRange: 4 }, statusEffects: [] };
+      const lockedMeleeRange = testCombat.range(meleeActor, { targetType: 'farthest_enemy' });
+      const lockedRangedRange = testCombat.range(rangedActor, { targetType: 'single_enemy' });
+      const blinkFree = testCombat.range(meleeActor, { targetType: 'backline_enemy', effects: [{ type: 'blink' }] });
+      meleeActor.statusEffects.push({ type: 'root', remaining: 2 });
+      const blinkRooted = testCombat.range(meleeActor, { targetType: 'backline_enemy', effects: [{ type: 'blink' }] });
+      if (lockedMeleeRange !== 1 || lockedRangedRange !== 4 || blinkFree !== 5 || blinkRooted !== 1) {
+        fail('STUDIO_GOVERNANCE', `Strict attack range lock failed: melee=${lockedMeleeRange}, ranged=${lockedRangedRange}, blinkFree=${blinkFree}, blinkRooted=${blinkRooted}`);
+      }
+      // Internal injury anti-heal check
+      meleeActor.statusEffects = [{ type: 'internal_injury', value: 0.45, remaining: 4 }];
+      meleeActor.heal = (amt) => { const before = meleeActor.stats.hp; meleeActor.stats.hp = Math.min(meleeActor.stats.maxHp, meleeActor.stats.hp + amt); return meleeActor.stats.hp - before; };
+      testCombat.records.set(meleeActor.id, { healing: 0, attemptedHealing: 0 });
+      const actualHealed = testCombat.heal(meleeActor, meleeActor, 200, 'test_heal');
+      if (actualHealed > 115 || actualHealed < 100) {
+        fail('STUDIO_GOVERNANCE', `internal_injury anti-heal did not reduce healing accurately (expected ~110, got ${actualHealed})!`);
+      }
+      const initCharge = engBond.bondCharge;
+      const initMax = engBond.bondMaxCharge;
+      // Pause combat updates while ticking bond timer to verify zero passive drip
+      engBond.combat.state = 'paused';
+      engBond.update(3.0);
+      const afterIdleCharge = engBond.bondCharge;
+      const cyc1 = engBond.cycleTacticalOrder();
+      const cyc2 = engBond.cycleTacticalOrder();
+      const ordAfterCycle = engBond.combat.tacticalOrder;
+      engBond.stop();
+      if (initMax < 120 || afterIdleCharge !== initCharge || cyc1 !== 'flank' || cyc2 !== 'protect' || ordAfterCycle !== 'protect') {
+        fail('STUDIO_GOVERNANCE', `Bond rework or tactical cycle failed: max=${initMax}, initCharge=${initCharge}, afterIdle=${afterIdleCharge}, cyc=${cyc1}/${cyc2}, ord=${ordAfterCycle}`);
+      }
+
+      stats.tacticalCombatV260Verified = true;
     }
   }
 

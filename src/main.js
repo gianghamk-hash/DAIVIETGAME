@@ -86,7 +86,7 @@ import {
   ELEMENTAL_TOWERS, isElementalTowerOpen, buildElemTowerBattlePack,
 } from './data/expandedActivities.js';
 
-const APP_VERSION = '2.59.0';
+const APP_VERSION = '2.60.0';
 const SAVE_KEY = 'daivietgame_save_v1';
 const SAVE_BACKUP_KEY = 'daivietgame_save_backup_v1';
 const CINEMATIC_EP_IDS = new Set(['D01H01', 'D01H04', 'D01H06', 'D01H10', 'D01H12', 'D01H14', 'D01H17', 'D01H19', 'D06H18', 'D10H19', 'D15H19', 'D20H19', 'D23H14', 'D28H08']);
@@ -1689,6 +1689,7 @@ const battle = new BattleEngine(el('battle-canvas'), overworld.maps.ch1, audio, 
   skillsEl: el('battle-skills'),
   buffsEl: el('battle-buffs'),
   buffsBtn: el('btn-battle-buffs'),
+  orderBtn: el('btn-battle-order'),
   pauseBtn: el('btn-battle-pause'),
   inspectEl: el('battle-inspect'),
   btnHero: el('skill-hero'),
@@ -2256,6 +2257,9 @@ el('btn-battle-speed').addEventListener('click', (e) => {
   e.target.textContent = `${spd}x`;
   uiPrefs.battleSpeed = spd;
   saveUiPrefs(uiPrefs);
+});
+el('btn-battle-order')?.addEventListener('click', () => {
+  battle.cycleTacticalOrder();
 });
 el('btn-battle-pause')?.addEventListener('click', () => {
   battle.togglePause();

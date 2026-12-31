@@ -11,7 +11,7 @@ import { CONFIG } from '../config.js';
 import { scaleEnemyStats } from './EnemyDifficulty.js';
 import { AIBehavior } from './AIBehavior.js';
 import { StatusEngine } from './StatusEngine.js';
-import { TargetSelector } from './TargetSelector.js';
+import { TargetSelector, normalizeCombatRole } from './TargetSelector.js';
 import { calculateDamage, modifier, seededRandom } from './CombatMath.js';
 import { SECTS } from '../data/SectsData.js';
 import { getActiveSynergies } from '../data/SynergiesData.js';
@@ -128,7 +128,8 @@ export class CombatEngine {
           attacks: 0,
           shieldUsed: false,
           lastCounterAt: -1,
-          internalForce: u.sect === 'VoDang' ? u.stats.magicalAtk * 3 : 0
+          internalForce: u.sect === 'VoDang' ? u.stats.magicalAtk * 3 : 0,
+          elementalStagger: 0
         }
       ])
     );
@@ -137,6 +138,7 @@ export class CombatEngine {
     this.bondComboCooldowns = new Map();
     this.director = new BossDirector(this);
     this.focusId = null;
+    this.tacticalOrder = 'balanced'; // 'balanced' | 'flank' | 'protect'
     this.statuses = new StatusEngine({
       onPeriodic: (unit, amount, effect) => {
         const source = this.units.find((u) => u.id === effect.sourceId);
@@ -152,6 +154,12 @@ export class CombatEngine {
       }
     });
     this.maxAffinity = new MaxAffinityDirector(this);
+  }
+  setTacticalOrder(order) {
+    if (!['balanced', 'flank', 'protect'].includes(order)) return false;
+    this.tacticalOrder = order;
+    this.emit({ type: 'order', order });
+    return true;
   }
   emit(event) {
     const entry = { ...event, time: this.elapsed };
@@ -465,8 +473,15 @@ export class CombatEngine {
       attacks: 0,
       shieldUsed: false,
       lastCounterAt: -1,
-      internalForce: 0
+      internalForce: 0,
+      elementalStagger: 0
     });
+    if (unit.alive && unit.factionStartShieldRatio > 0 && unit.stats?.maxHp) {
+      this.statuses.apply(unit, { type: 'shield', duration: 6, amount: Math.max(1, Math.round(unit.stats.maxHp * unit.factionStartShieldRatio)), sourceId: unit.id });
+    }
+    if (unit.alive && unit.factionStartEnergy > 0 && unit.stats) {
+      unit.stats.energy = Math.min(unit.stats.maxEnergy ?? 100, (unit.stats.energy ?? 0) + unit.factionStartEnergy);
+    }
     this.emit({ type: 'boss:summon', actorId: unit.id, name: unit.name });
     return true;
   }
@@ -501,18 +516,50 @@ export class CombatEngine {
       : this.opponents(actor).includes(target);
   }
   range(actor, skill) {
-    return this.friendly(skill) ||
-      skill.effects?.some((e) => e.type === 'blink')
-      ? 6
-      : skill.targetType === 'farthest_enemy'
-        ? 4
-        : actor.stats.attackRange;
+    if (!skill) return Math.max(1, Math.round(actor?.stats?.attackRange || 1));
+    if (skill.targetType === 'self' || skill.targetType === 'all_allies') return 8;
+    const baseRange = Math.max(1, Math.round(actor?.stats?.attackRange || 1));
+    if (this.friendly(skill)) {
+      return Math.max(3, baseRange);
+    }
+    const isRooted = actor?.statusEffects?.some((e) => e.type === 'root' && e.remaining > 0);
+    if (!isRooted && skill.effects?.some((e) => e.type === 'blink')) {
+      return Math.max(baseRange, 5);
+    }
+    if (Number.isFinite(skill.range) && skill.range >= 1) {
+      return Math.round(skill.range);
+    }
+    // Strict attack-range lock for all units (melee=1, spear=2, mid=3, marksman=4)
+    return baseRange;
   }
   inRange(actor, target, skill) {
-    return (
+    return Boolean(
       target?.gridPosition &&
+      actor?.gridPosition &&
       this.grid.distance(actor.gridPosition, target.gridPosition) <=
         this.range(actor, skill)
+    );
+  }
+  inRangeAlternative(actor, skill) {
+    const taunted = actor.statusEffects.some(
+      (e) =>
+        e.type === 'taunt' &&
+        e.remaining > 0 &&
+        this.opponents(actor).some((u) => u.id === e.sourceId)
+    );
+    if (taunted) return null;
+    const candidates = this.friendly(skill)
+      ? this.allies(actor)
+      : this.opponents(actor);
+    return (
+      candidates
+        .filter((u) => this.inRange(actor, u, skill))
+        .sort(
+          (a, b) =>
+            this.grid.distance(actor.gridPosition, a.gridPosition) -
+              this.grid.distance(actor.gridPosition, b.gridPosition) ||
+            a.id.localeCompare(b.id)
+        )[0] ?? null
     );
   }
   chooseTarget(actor, skill, basic = false) {
@@ -554,41 +601,62 @@ export class CombatEngine {
       const focus = enemies.find((u) => u.id === this.focusId);
       if (focus) return focus;
     }
-    if (skill.targetType === 'farthest_enemy')return enemies.sort((a,b)=>-distance(a,b))[0]??null;
-    if (skill.targetType === 'lowest_hp_enemy')return enemies.sort(hp)[0]??null;
-    if (skill.targetType === 'front_enemy')return enemies.sort((a,b)=>(actor.team==='home'?a.gridPosition.x-b.gridPosition.x:b.gridPosition.x-a.gridPosition.x)||distance(a,b))[0]??null;
-    if (actor.targetPriority === 'weakest') return enemies.sort(hp)[0] ?? null;
-    if (actor.targetPriority === 'rear')
+    const actorView = new Proxy(actor, {
+      get: (unit, key) =>
+        key === 'team' && enemies[0]?.team === actor.team
+          ? actor.team === 'home'
+            ? 'enemy'
+            : 'home'
+          : Reflect.get(unit, key)
+    });
+    const myRole = normalizeCombatRole(actor);
+    if (actor.team === 'home' && !this.friendly(skill)) {
+      if (this.tacticalOrder === 'flank' && ['Assassin', 'Marksman', 'Fighter'].includes(myRole)) {
+        return TargetSelector.select(actorView, enemies, this.grid, 'backline');
+      }
+      if (this.tacticalOrder === 'protect' && ['Tanker', 'Fighter', 'Marksman'].includes(myRole)) {
+        return TargetSelector.select(actorView, enemies, this.grid, 'protect_backline');
+      }
+    }
+    if (skill.targetType === 'backline_enemy') {
+      return TargetSelector.select(actorView, enemies, this.grid, 'backline');
+    }
+    if (skill.targetType === 'farthest_enemy') {
+      // Blink/sniper skills still prefer vulnerable backline targets when available
+      if (myRole === 'Assassin' || myRole === 'Marksman') {
+        return TargetSelector.select(actorView, enemies, this.grid, 'backline');
+      }
+      return enemies.sort((a, b) => -distance(a, b))[0] ?? null;
+    }
+    if (skill.targetType === 'lowest_hp_enemy') return enemies.sort(hp)[0] ?? null;
+    if (skill.targetType === 'front_enemy')
       return (
         enemies.sort(
           (a, b) =>
             (actor.team === 'home'
-              ? b.gridPosition.x - a.gridPosition.x
-              : a.gridPosition.x - b.gridPosition.x) || distance(a, b)
+              ? a.gridPosition.x - b.gridPosition.x
+              : b.gridPosition.x - a.gridPosition.x) || distance(a, b)
         )[0] ?? null
       );
+    if (actor.targetPriority === 'weakest') return enemies.sort(hp)[0] ?? null;
+    if (actor.targetPriority === 'rear')
+      return TargetSelector.select(actorView, enemies, this.grid, 'backline');
     if (actor.targetPriority === 'nearest')
       return enemies.sort(distance)[0] ?? null;
     if (basic) {
-      // Reuse the role selector. A charmed attacker sees its former allies as enemies.
-      const view = new Proxy(actor, {
-        get: (unit, key) =>
-          key === 'team' && enemies[0]?.team === actor.team
-            ? actor.team === 'home'
-              ? 'enemy'
-              : 'home'
-            : Reflect.get(unit, key)
-      });
       return TargetSelector.select(
-        view,
+        actorView,
         enemies,
         this.grid,
-        ['Healer', 'Support', 'Buffer', 'Battery'].includes(actor.role)
-          ? 'nearest'
-          : 'role'
+        myRole === 'Healer' ? 'nearest' : 'role'
       );
     }
-    return enemies.sort(distance)[0] ?? null;
+    return TargetSelector.select(
+      actorView,
+      enemies,
+      this.grid,
+      myRole === 'Assassin' || myRole === 'Marksman' ? 'backline' : 'nearest'
+    );
   }
   reachableAlternative(actor, skill) {
     const taunted = actor.statusEffects.some(
@@ -621,16 +689,15 @@ export class CombatEngine {
       total = this.healTotals.get(target.id) ?? 0;
     const supported =
       source && ELEMENTS[source.element]?.feeds === target.element ? 1.1 : 1;
+    // Accurate Nội Thương (internal_injury) anti-heal debuff reduction
+    const antiHeal = Math.max(0.25, 1 - modifier(target, 'internal_injury'));
+    const rawHeal = amount * (source?.healMultiplier ?? 1) * supported * antiHeal;
     if (source)
-      this.records.get(source.id).attemptedHealing +=
-        amount * (source.healMultiplier ?? 1) * supported;
+      this.records.get(source.id).attemptedHealing += rawHeal;
     const limited = Math.max(
       0,
       Math.min(
-        amount *
-          (source?.healMultiplier ?? 1) *
-          supported *
-          this.pressure().healing,
+        rawHeal * this.pressure().healing,
         target.stats.maxHp * LIMITS.healingPerSecond - window,
         target.stats.maxHp * LIMITS.healingPerBattle - total
       )
@@ -661,10 +728,14 @@ export class CombatEngine {
     if (damageType === 'true') amount *= source?.damageMultiplier ?? 1;
     // Reflections are derived from already amplified HP damage: do not amplify twice.
     if (!reaction) amount *= this.pressure().damage;
+    // Tactical Order: Hộ Vệ Chủ Lực reduces incoming damage on home backline by 12%
+    if (this.tacticalOrder === 'protect' && target.team === 'home' && target.gridPosition?.x <= 1) {
+      amount *= 0.88;
+    }
     amount *= this.director.protection(target);
     const position = { ...target.gridPosition };
     const passive = this.passives.get(target.id);
-    if (target.sect === 'VoDang' && passive.internalForce > 0) {
+    if (target.sect === 'VoDang' && passive?.internalForce > 0) {
       const redirected = Math.min(passive.internalForce, amount * 0.4);
       amount -= redirected;
       passive.internalForce -= redirected;
@@ -676,6 +747,22 @@ export class CombatEngine {
     if (source?.alive && !reaction && !periodic && result.hpDamage > 0) {
       const lifesteal = modifier(source, 'lifesteal_up');
       if (lifesteal > 0) this.heal(source, source, result.hpDamage * lifesteal);
+      // Ngũ Hành Phá Thế (Elemental Guard Break): 4 countered hits stagger & shred DEF (cracks pure tank walls!)
+      if (target.alive && passive && elementMultiplier(source, target) > 1.05) {
+        passive.elementalStagger = (passive.elementalStagger || 0) + 1;
+        if (passive.elementalStagger >= 4) {
+          passive.elementalStagger = 0;
+          this.statuses.apply(target, { type: 'stun', duration: 0.85, sourceId: source.id });
+          this.statuses.apply(target, { type: 'physical_defense_down', ratio: 0.18, duration: 4.0, sourceId: source.id });
+          this.emit({
+            type: 'elemental:break',
+            actorId: source.id,
+            targetId: target.id,
+            element: source.element,
+            position
+          });
+        }
+      }
     }
     this.emit({
       type: 'damage',
@@ -805,7 +892,12 @@ export class CombatEngine {
   hit(actor, target, skill) {
     if (!actor.alive || !target.alive) return false;
     this.records.get(actor.id).attempts++;
+    actor._flankCritBonus =
+      this.tacticalOrder === 'flank' && actor.team === 'home' && (target.gridPosition?.x ?? 0) >= 6
+        ? 0.10
+        : 0;
     const result = calculateDamage(actor, target, skill, this.random);
+    actor._flankCritBonus = 0;
     if (result.missed) {
       this.records.get(actor.id).misses++;
       this.emit({
@@ -1003,7 +1095,8 @@ export class CombatEngine {
       !actor.alive ||
       actor.stunned ||
       (ultimate && actor.silenced) ||
-      !this.validTarget(actor, anchor, skill)
+      !this.validTarget(actor, anchor, skill) ||
+      !this.inRange(actor, anchor, skill)
     )
       return;
     const origin = { ...actor.gridPosition };
@@ -1070,7 +1163,8 @@ export class CombatEngine {
       }
       return;
     }
-    if (effects.some((e) => e.type === 'blink')) {
+    const isActorRooted = actor.statusEffects.some((e) => e.type === 'root' && e.remaining > 0);
+    if (!isActorRooted && effects.some((e) => e.type === 'blink')) {
       const p = anchor.gridPosition;
       const cell = [
         { x: p.x + (anchor.team === 'enemy' ? 1 : -1), y: p.y },

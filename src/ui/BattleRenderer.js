@@ -268,6 +268,20 @@ export class BattleRenderer {
         this.floating.push({ type: 'status', text: 'PHÁ VỠ KIM CANG!', color: '#ffd166', position: { ...event.position }, life: 1.4, duration: 1.4 });
       }
     }
+    if (event.type === 'elemental:break' && enabled) {
+      this.hitPause = Math.max(this.hitPause ?? 0, 0.055);
+      this.shake = Math.max(this.shake, 0.28);
+      if (event.position) {
+        this.floating.push({
+          type: 'status',
+          text: 'PHÁ THẾ!',
+          color: '#fde047',
+          position: { ...event.position },
+          life: 1.25
+        });
+        if (this.floating.length > 34) this.floating.shift();
+      }
+    }
     if (event.type === 'bond:combo' && enabled) {
       this.hitPause = 0.065;
       this.shake = 0.4;

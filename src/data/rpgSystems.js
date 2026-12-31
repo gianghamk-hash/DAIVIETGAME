@@ -986,11 +986,11 @@ export const BOND_VFX_LABELS = {
   sword_rain: 'Vạn Kiếm Quy Tông',
 };
 
-const AFFINITY_BOND_SCALING = {
-  so_giao: { powerMul: 1.0, maxCharge: 100, startCharge: 0, bonusEnergy: 0, bonusPct: 0 },
-  dong_dao: { powerMul: 1.15, maxCharge: 90, startCharge: 10, bonusEnergy: 0, bonusPct: 15 },
-  tri_ky: { powerMul: 1.3, maxCharge: 80, startCharge: 20, bonusEnergy: 15, bonusPct: 30 },
-  sinh_tu: { powerMul: 1.5, maxCharge: 70, startCharge: 25, bonusEnergy: 25, bonusPct: 50 },
+export const AFFINITY_BOND_SCALING = {
+  so_giao: { powerMul: 1.0, maxCharge: 150, startCharge: 0, bonusEnergy: 0, bonusPct: 0 },
+  dong_dao: { powerMul: 1.15, maxCharge: 140, startCharge: 5, bonusEnergy: 0, bonusPct: 15 },
+  tri_ky: { powerMul: 1.3, maxCharge: 130, startCharge: 12, bonusEnergy: 15, bonusPct: 30 },
+  sinh_tu: { powerMul: 1.5, maxCharge: 120, startCharge: 20, bonusEnergy: 25, bonusPct: 50 },
 };
 
 export function resolveActiveBondCombo(

@@ -173,32 +173,44 @@ export class OverworldEngine {
     this.portalTransition = { alpha: 0, hold: 0, label: '' };
     this._nearCampfire = null;
 
+    const MAP_VER = '2.60.0';
     this._mapUrls = {
-      ch1: './assets/images/maps/map_ch1.webp',
-      filmset: './assets/images/maps/map_ch1_filmset.webp',
-      forge: './assets/images/maps/map_ch1_forge.webp',
-      r2: './assets/images/maps/map_r2_academy.webp',
-      r2_hall: './assets/images/maps/map_r2_hall.webp',
-      r2_mountain: './assets/images/maps/map_r2_mountain.webp',
-      r3: './assets/images/maps/map_r3_thanglong.webp',
-      r3_vault: './assets/images/maps/map_r3_vault.webp',
-      r3_prison: './assets/images/maps/map_r3_prison.webp',
-      r3_dock: './assets/images/maps/map_r3_dock.webp',
-      r4: './assets/images/maps/map_r4_riverpass.webp',
-      r4_haivan: './assets/images/maps/map_r4_haivan.webp',
-      r4_bacgiang: './assets/images/maps/map_r4_bacgiang.webp',
-      r5: './assets/images/maps/map_r5_bordercamp.webp',
-      r5_refuge: './assets/images/maps/map_r5_refuge.webp',
-      r5_supply: './assets/images/maps/map_r5_supply.webp',
-      r6: './assets/images/maps/map_r6_redcanyon.webp',
-      r6_command: './assets/images/maps/map_r6_command.webp',
-      r7: './assets/images/maps/map_r7_bloodmoon.webp',
-      r7_dawn: './assets/images/maps/map_r7_dawn.webp',
-      world: './assets/images/maps/map_world_daiviet.webp',
+      ch1: `./assets/images/maps/map_ch1.webp?v=${MAP_VER}`,
+      filmset: `./assets/images/maps/map_ch1_filmset.webp?v=${MAP_VER}`,
+      forge: `./assets/images/maps/map_ch1_forge.webp?v=${MAP_VER}`,
+      r2: `./assets/images/maps/map_r2_academy.webp?v=${MAP_VER}`,
+      r2_hall: `./assets/images/maps/map_r2_hall.webp?v=${MAP_VER}`,
+      r2_mountain: `./assets/images/maps/map_r2_mountain.webp?v=${MAP_VER}`,
+      r3: `./assets/images/maps/map_r3_thanglong.webp?v=${MAP_VER}`,
+      r3_vault: `./assets/images/maps/map_r3_vault.webp?v=${MAP_VER}`,
+      r3_prison: `./assets/images/maps/map_r3_prison.webp?v=${MAP_VER}`,
+      r3_dock: `./assets/images/maps/map_r3_dock.webp?v=${MAP_VER}`,
+      r4: `./assets/images/maps/map_r4_riverpass.webp?v=${MAP_VER}`,
+      r4_haivan: `./assets/images/maps/map_r4_haivan.webp?v=${MAP_VER}`,
+      r4_bacgiang: `./assets/images/maps/map_r4_bacgiang.webp?v=${MAP_VER}`,
+      r5: `./assets/images/maps/map_r5_bordercamp.webp?v=${MAP_VER}`,
+      r5_refuge: `./assets/images/maps/map_r5_refuge.webp?v=${MAP_VER}`,
+      r5_supply: `./assets/images/maps/map_r5_supply.webp?v=${MAP_VER}`,
+      r6: `./assets/images/maps/map_r6_redcanyon.webp?v=${MAP_VER}`,
+      r6_command: `./assets/images/maps/map_r6_command.webp?v=${MAP_VER}`,
+      r7: `./assets/images/maps/map_r7_bloodmoon.webp?v=${MAP_VER}`,
+      r7_dawn: `./assets/images/maps/map_r7_dawn.webp?v=${MAP_VER}`,
+      world: `./assets/images/maps/map_world_daiviet.webp?v=${MAP_VER}`,
     };
     this.maps = {};
     this._loadMap('ch1');
     this.mapImg = this.maps.ch1;
+
+    this.treasureSprites = {};
+    for (const [tk, tUrl] of [
+      ['chest', `./assets/images/v900/supply_chest.webp?v=${MAP_VER}`],
+      ['herb', `./assets/images/v900/loot_herb.webp?v=${MAP_VER}`],
+    ]) {
+      const im = new Image();
+      im.decoding = 'async';
+      im.src = tUrl;
+      this.treasureSprites[tk] = im;
+    }
 
     this.chibi = {};
     for (const k of CHIBI_KEYS) {
@@ -1542,13 +1554,22 @@ export class OverworldEngine {
           const fdx = tx - f.x;
           const fdy = ty - f.y;
           const fd = Math.hypot(fdx, fdy);
-          // Anti-jitter hysteresis: once idle & settled within deadzone, stay completely still
-          if (!isIdle || fd > 46) f._settled = false;
-          const stopDist = isIdle ? 18 : 9;
+          // Rock-solid anti-jitter hysteresis:
+          // - Only wake settled followers when the player is actively moving (not idle), or far away (> 76px) during campfire shift.
+          // - Once player has been idle > 1.1s, freeze any follower still struggling near a wall so ZERO oscillation can ever occur.
+          if (!isIdle) {
+            f._settled = false;
+            f._idleSettleTimer = 0;
+          } else {
+            f._idleSettleTimer = (f._idleSettleTimer || 0) + dt;
+            if (fd > 78 && f._idleSettleTimer < 1.2) f._settled = false;
+            if (f._idleSettleTimer >= 1.35) f._settled = true;
+          }
+          const stopDist = isIdle ? 24 : 10;
           if (!f._settled && fd > stopDist) {
             const prevX = f.x;
             const prevY = f.y;
-            const speedMul = fd > 140 ? 1.22 : (fd < 32 ? 0.65 : 0.96);
+            const speedMul = fd > 140 ? 1.22 : (fd < 38 ? 0.62 : 0.96);
             const step = Math.min(fd, this.player.speed * speedMul * dt);
             const nx = f.x + (fdx / fd) * step;
             const ny = f.y + (fdy / fd) * step;
@@ -1560,14 +1581,13 @@ export class OverworldEngine {
               if (!this.isBlocked(f.x, ny, 10)) { f.y = ny; fMoved = true; }
             }
             const actualMove = Math.hypot(f.x - prevX, f.y - prevY);
-            if (fMoved && actualMove > 0.35) {
+            if (fMoved && actualMove > 0.45) {
               f._stuckTime = 0;
-              if (Math.abs(fdx) > 10) f.facingX = fdx > 0 ? 1 : -1;
+              if (Math.abs(fdx) > 14) f.facingX = fdx > 0 ? 1 : -1;
               f.walkPhase += dt * 10.0;
             } else {
               f._stuckTime = (f._stuckTime || 0) + dt;
-              if (isIdle && f._stuckTime > 0.25) {
-                // Near fence/obstacle while idle: settle cleanly instead of oscillating
+              if (isIdle && f._stuckTime > 0.18) {
                 f._settled = true;
                 f.walkPhase = 0;
                 f._stuckTime = 0;
@@ -1585,16 +1605,29 @@ export class OverworldEngine {
               }
             }
           } else {
-            if (isIdle) f._settled = true;
+            if (isIdle) {
+              if (!f._settled) {
+                f._settled = true;
+                f.x = Math.round(f.x);
+                f.y = Math.round(f.y);
+              }
+            }
             f.walkPhase = 0;
-            if (gatherCampfire && Math.abs(nearCf.x - f.x) > 12) {
-              f.facingX = nearCf.x > f.x ? 1 : -1;
-            } else if (isIdle && Math.abs(this.player.x - f.x) > 16) {
-              f.facingX = this.player.x > f.x ? 1 : -1;
+            if (!f._settled) {
+              if (gatherCampfire && Math.abs(nearCf.x - f.x) > 16) {
+                f.facingX = nearCf.x > f.x ? 1 : -1;
+              } else if (isIdle && Math.abs(this.player.x - f.x) > 22) {
+                f.facingX = this.player.x > f.x ? 1 : -1;
+              }
             }
           }
         }
-        if (!isIdle || this.followers.some((fl) => !fl._settled)) this._resolveFollowerSeparation();
+        // Never run separation push once player is idle & all followers have settled (prevents 60fps wall/player oscillation)
+        if (!isIdle) {
+          this._resolveFollowerSeparation();
+        } else if (this.followers.some((fl) => !fl._settled && (fl._idleSettleTimer || 0) < 0.9)) {
+          this._resolveFollowerSeparation();
+        }
       }
 
       // Expressive banter facing: speaking pair face each other
@@ -1701,8 +1734,9 @@ export class OverworldEngine {
     const ctx = this.ctx;
     const img = this.chibi[spriteKey];
     const targetH = 82 * scale;
-    const speakBob = speaking ? Math.abs(Math.sin(now * 0.011)) * 5 : 0;
-    const bob = z > 1 ? 0 : (walkPhase > 0 ? Math.abs(Math.sin(walkPhase)) * 4.5 : Math.sin(now * 0.0028 + x) * 1.2 + speakBob);
+    const speakBob = speaking ? Math.abs(Math.sin(now * 0.011)) * 4.5 : 0;
+    // Completely steady stance when stationary (zero artificial bobbing/jitter when walkPhase === 0)
+    const bob = z > 1 ? 0 : (walkPhase > 0 ? Math.abs(Math.sin(walkPhase)) * 4.5 : speakBob);
     const tilt = knocked ? -0.45 : (walkPhase > 0 ? Math.sin(walkPhase) * 0.06 : 0);
 
     ctx.save();
@@ -2498,65 +2532,61 @@ export class OverworldEngine {
   }
 
   _drawTreasureNode(ctx, tr, now) {
-    const pulse = 0.72 + Math.sin(now * 0.006 + tr.x) * 0.28;
+    const pulse = 0.72 + Math.sin(now * 0.0055 + tr.x * 0.02) * 0.28;
     const isHerb = tr.kind === 'herb';
+    const bob = Math.sin(now * 0.004 + tr.x * 0.03) * 2.2;
     ctx.save();
     ctx.translate(tr.x, tr.y);
 
     // Warm ground glow
-    const glow = ctx.createRadialGradient(0, -4, 3, 0, -4, 28);
-    glow.addColorStop(0, isHerb ? `rgba(52, 211, 153, ${(0.45 * pulse).toFixed(3)})` : `rgba(250, 204, 21, ${(0.48 * pulse).toFixed(3)})`);
+    const glow = ctx.createRadialGradient(0, -6, 4, 0, -6, 32);
+    glow.addColorStop(0, isHerb ? `rgba(52, 211, 153, ${(0.44 * pulse).toFixed(3)})` : `rgba(250, 204, 21, ${(0.48 * pulse).toFixed(3)})`);
     glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
     ctx.fillStyle = glow;
     ctx.beginPath();
-    ctx.arc(0, -4, 28, 0, Math.PI * 2);
+    ctx.arc(0, -6, 32, 0, Math.PI * 2);
     ctx.fill();
 
     // Ground shadow
     ctx.fillStyle = 'rgba(15, 11, 8, 0.48)';
     ctx.beginPath();
-    ctx.ellipse(0, 4, 17, 6.5, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 5, 19, 7, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    if (isHerb) {
-      // Glowing jade herb bundle
-      ctx.fillStyle = '#065f46';
-      ctx.strokeStyle = '#6ee7b7';
-      ctx.lineWidth = 1.6;
-      for (const ang of [-0.45, 0, 0.45]) {
-        ctx.save();
-        ctx.rotate(ang);
-        ctx.beginPath();
-        ctx.ellipse(0, -10, 5.5, 11, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-        ctx.restore();
-      }
-      ctx.fillStyle = '#fde047';
-      ctx.beginPath();
-      ctx.arc(0, -18 - Math.sin(now * 0.008) * 2, 3, 0, Math.PI * 2);
-      ctx.fill();
+    // Render authentic WebP artwork sprite (supply_chest.webp / loot_herb.webp)
+    const sprite = isHerb ? this.treasureSprites?.herb : this.treasureSprites?.chest;
+    if (sprite && sprite.complete && sprite.naturalWidth > 0) {
+      const sz = isHerb ? 40 : 46;
+      const aspect = sprite.naturalWidth / sprite.naturalHeight;
+      const dw = sz * aspect;
+      const dh = sz;
+      ctx.drawImage(sprite, -dw / 2, -dh + 8 + bob, dw, dh);
     } else {
-      // Hand-drawn wooden & gold wuxia chest
-      ctx.fillStyle = '#5c3317';
-      ctx.strokeStyle = '#f5c85b';
-      ctx.lineWidth = 1.8;
+      // Lightweight fallback only while image loads
+      ctx.fillStyle = isHerb ? '#10b981' : '#d97706';
       ctx.beginPath();
-      if (ctx.roundRect) ctx.roundRect(-14, -18, 28, 20, 4); else ctx.rect(-14, -18, 28, 20);
+      ctx.arc(0, -10 + bob, 11, 0, Math.PI * 2);
       ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = '#7c4520';
-      ctx.fillRect(-13, -17, 26, 7);
-      ctx.fillStyle = '#fbbf24';
-      ctx.fillRect(-14, -11, 28, 2.5);
-      ctx.fillRect(-3, -13, 6, 7);
     }
+
+    // Subtle rising golden/jade sparkles
+    ctx.fillStyle = isHerb ? '#a7f3d0' : '#fef08a';
+    for (let i = 0; i < 3; i++) {
+      const sp = ((now * 0.001 + i * 0.33 + tr.x * 0.005) % 1);
+      ctx.globalAlpha = Math.sin(sp * Math.PI) * 0.85;
+      const sx = Math.sin(now * 0.003 + i * 2.1) * 14;
+      const sy = -6 - sp * 28;
+      ctx.beginPath();
+      ctx.arc(sx, sy, 1.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
 
     // Crisp floating label
     const lbl = isHerb ? 'Thảo Dược Ẩn' : 'Rương Ẩn';
     ctx.font = '800 9.5px Inter, system-ui, sans-serif';
     const bw = ctx.measureText(lbl).width + 12;
-    const by = -31 + Math.sin(now * 0.005 + tr.x) * 2;
+    const by = -44 + bob;
     ctx.fillStyle = 'rgba(18, 13, 9, 0.88)';
     ctx.strokeStyle = isHerb ? '#34d399' : '#fbbf24';
     ctx.lineWidth = 1.2;

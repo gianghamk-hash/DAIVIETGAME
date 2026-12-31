@@ -21,14 +21,16 @@ export const ENEMY_FACTIONS = deepFreeze({
     uniform: 'Áo gấm nâu đồng viền chỉ vàng, đai lưng thêu ấn đồng tiền cổ vuông lỗ; hộ vệ mang giáp da nạm đồng sáng.',
     leaders: 'Trịnh Nghiêm (chống lưng), Đỗ Mậu (quản sự), Hà Lập (đội trưởng tuần đinh)',
     doctrine: 'Lấy tiền mua đao khách và tuần đinh tinh nhuệ, đánh đội hình bảo vệ hàng hóa và áp đảo quân số.',
-    rosterPool: ['troop_heavy', 'troop_spear', 'troop_saber', 'troop_medic', 'troop_archer', 'troop_heavy', 'troop_duelist', 'troop_shadow'],
+    rosterPool: ['troop_heavy', 'troop_spear', 'troop_archer', 'troop_medic', 'troop_shadow', 'troop_saber', 'troop_heavy', 'troop_duelist'],
     mechPool: ['mech_automaton', 'mech_ballista'],
     combatTrait: {
       id: 'escort_ward',
       name: 'Hộ Hàng Kiên Cố',
-      desc: 'Tiền tuyến vào trận có sẵn khiên 10% sinh lực; tuyệt kỹ kèm giảm 12% công mục tiêu (3.5s).',
-      frontlineStartShieldRatio: 0.10,
-      ultimateEffect: { type: 'attack_down', ratio: 0.12, duration: 3.5 }
+      ultPrefix: 'Vạn Lợi · ',
+      desc: 'Tiền tuyến vào trận có sẵn khiên 12% sinh lực; tuyệt kỹ giảm 15% công & phá 12% giáp mục tiêu.',
+      frontlineStartShieldRatio: 0.12,
+      ultimateEffect: { type: 'attack_down', ratio: 0.15, duration: 4.0 },
+      secondaryEffect: { type: 'physical_defense_down', ratio: 0.12, duration: 3.5 }
     },
     troopNames: {
       troop_spear: 'Tuần Đinh Vạn Lợi',
@@ -56,15 +58,17 @@ export const ENEMY_FACTIONS = deepFreeze({
     uniform: 'Hắc y bó sát viền đỏ huyết nguyệt, khăn đen che nửa mặt, vai áo và lệnh bài sắt khắc dấu Trăng Khuyết Đỏ.',
     leaders: 'Thiết Diện Quỷ (đại hộ pháp), Độc Lệ (độc sư), các Ảnh Sứ giấu mặt',
     doctrine: 'Tập kích đêm, ám tiễn tẩm độc, cắt đứt hậu tuyến và rút nhanh không để lại nhân chứng.',
-    rosterPool: ['troop_shadow', 'troop_archer', 'troop_duelist', 'troop_medic', 'troop_heavy', 'troop_shadow', 'troop_raider', 'troop_saber'],
+    rosterPool: ['troop_heavy', 'troop_shadow', 'troop_archer', 'troop_medic', 'troop_raider', 'troop_shadow', 'troop_duelist', 'troop_saber'],
     mechPool: ['mech_ballista', 'mech_automaton'],
     combatTrait: {
       id: 'crescent_venom',
       name: 'Độc Ảnh Trăng Khuyết',
-      desc: 'Tăng 8% tốc độ ra đòn (giảm 4% sinh lực); tuyệt kỹ đính kèm 1 tầng Độc (4s) rút máu hậu tuyến.',
-      speedMult: 1.08,
+      ultPrefix: 'Hắc Ảnh · ',
+      desc: 'Tăng 9% tốc độ ra đòn; tuyệt kỹ đính kèm 2 tầng Độc (4s) và có 45% Câm Lặng mục tiêu 1,4s.',
+      speedMult: 1.09,
       hpMult: 0.96,
-      ultimateEffect: { type: 'poison', stacks: 1, duration: 4 }
+      ultimateEffect: { type: 'poison', stacks: 2, duration: 4 },
+      secondaryEffect: { type: 'silence', duration: 1.4, chance: 0.45 }
     },
     troopNames: {
       troop_spear: 'Hắc Ảnh Thương Sĩ',
@@ -92,16 +96,18 @@ export const ENEMY_FACTIONS = deepFreeze({
     uniform: 'Huyết bào đỏ sẫm thêu văn hỏa huyết, giáp vai sắt đen nạm phù ấn đỏ rực.',
     leaders: 'Huyết Sát Tôn Giả (giáo chủ), Thiết Diện Quỷ, Độc Lệ',
     doctrine: 'Cuồng sát áp đảo, gây chảy máu và sát thương diện rộng bất chấp sinh mạng giáo đồ.',
-    rosterPool: ['troop_saber', 'troop_raider', 'troop_heavy', 'troop_medic', 'troop_archer', 'troop_saber', 'troop_shadow', 'troop_spear'],
+    rosterPool: ['troop_heavy', 'troop_saber', 'troop_archer', 'troop_medic', 'troop_raider', 'troop_shadow', 'troop_spear', 'troop_saber'],
     mechPool: ['mech_firecart', 'mech_automaton'],
     combatTrait: {
       id: 'blood_frenzy',
       name: 'Huyết Sát Tâm Pháp',
-      desc: 'Tăng 6% công kích (giảm 5% giáp); tuyệt kỹ gây Chảy máu (4s) và tự tăng 10% bạo kích.',
-      atkMult: 1.06,
+      ultPrefix: 'Huyết Sát · ',
+      desc: 'Tăng 8% công kích; tuyệt kỹ gây Chảy Máu, Nội Thương giảm 35% hồi máu và tự nhận 18% Hút Máu.',
+      atkMult: 1.08,
       defMult: 0.95,
       ultimateEffect: { type: 'bleed', duration: 4 },
-      selfEffect: { type: 'crit_up', recipient: 'caster', ratio: 0.10, duration: 3.5 }
+      secondaryEffect: { type: 'internal_injury', ratio: 0.35, duration: 4 },
+      selfEffect: { type: 'lifesteal_up', recipient: 'caster', ratio: 0.18, duration: 4 }
     },
     troopNames: {
       troop_spear: 'Huyết Sát Giáo Đồ',
@@ -129,16 +135,18 @@ export const ENEMY_FACTIONS = deepFreeze({
     uniform: 'Giáp sắt xanh thép đồng bộ, mũ trụ có chóp sắt, áo choàng xanh thẫm viền bạc và cờ hiệu đầu lang.',
     leaders: 'Cao Lệ (Tổng soái Thiết Kỵ), các Hiệu úy tiền tuyến',
     doctrine: 'Kỷ luật thiết quân chặt chẽ, khiên binh dàn hàng trước bảo vệ nỏ liên châu và chiến xa công thành.',
-    rosterPool: ['troop_heavy', 'troop_spear', 'troop_archer', 'troop_medic', 'troop_raider', 'troop_heavy', 'troop_duelist', 'troop_shadow'],
+    rosterPool: ['troop_heavy', 'troop_spear', 'troop_archer', 'troop_medic', 'troop_raider', 'troop_heavy', 'troop_shadow', 'troop_duelist'],
     mechPool: ['mech_chariot', 'mech_ballista', 'mech_firecart'],
     combatTrait: {
       id: 'iron_discipline',
       name: 'Thiết Quân Kỷ Luật',
-      desc: 'Tăng 10% giáp vật lý và 5% sinh lực (giảm 4% tốc đánh); tuyệt kỹ kèm Phá giáp 14% (4s).',
-      defMult: 1.10,
-      hpMult: 1.05,
+      ultPrefix: 'Thiết Kỵ · ',
+      desc: 'Tăng 12% giáp vật lý và 6% sinh lực; tuyệt kỹ phá 18% giáp và có 40% Choáng mục tiêu 1 giây.',
+      defMult: 1.12,
+      hpMult: 1.06,
       speedMult: 0.96,
-      ultimateEffect: { type: 'physical_defense_down', ratio: 0.14, duration: 4 }
+      ultimateEffect: { type: 'physical_defense_down', ratio: 0.18, duration: 4 },
+      secondaryEffect: { type: 'stun', duration: 1.0, chance: 0.40 }
     },
     troopNames: {
       troop_spear: 'Thiết Kỵ Trường Thương',
@@ -166,15 +174,17 @@ export const ENEMY_FACTIONS = deepFreeze({
     uniform: 'Áo vải thô nâu đất, giáp da vá, khăn rằn đỏ nâu buộc trán hoặc cổ tay.',
     leaders: 'Các đầu lĩnh bến đò và trại cướp địa phương',
     doctrine: 'Phục kích bất ngờ ở đường hẹp, đánh nhanh cướp hàng rồi rút vào rừng núi.',
-    rosterPool: ['troop_saber', 'troop_raider', 'troop_archer', 'troop_heavy', 'troop_medic', 'troop_shadow', 'troop_spear', 'troop_saber'],
+    rosterPool: ['troop_heavy', 'troop_saber', 'troop_archer', 'troop_medic', 'troop_shadow', 'troop_raider', 'troop_spear', 'troop_saber'],
     mechPool: ['mech_firecart', 'mech_ballista'],
     combatTrait: {
       id: 'pass_ambush',
       name: 'Phục Kích Đường Đèo',
-      desc: 'Vào trận có sẵn +20 Nộ để tung đòn phủ đầu sớm (giảm 4% sinh lực); tuyệt kỹ kèm Làm chậm 18% (3s).',
-      startEnergy: 20,
+      ultPrefix: 'Lục Lâm · ',
+      desc: 'Vào trận sẵn +22 Nộ đánh phủ đầu; tuyệt kỹ Làm Chậm 22% và có 45% Trói Chân 1,5 giây.',
+      startEnergy: 22,
       hpMult: 0.96,
-      ultimateEffect: { type: 'slow', ratio: 0.18, duration: 3.0 }
+      ultimateEffect: { type: 'slow', ratio: 0.22, duration: 3.5 },
+      secondaryEffect: { type: 'root', duration: 1.5, chance: 0.45 }
     },
     troopNames: {
       troop_spear: 'Sơn Tặc Trường Thương',
@@ -202,13 +212,16 @@ export const ENEMY_FACTIONS = deepFreeze({
     uniform: 'Võ phục xanh ngọc viền trắng, đai lưng khắc ấn Ngũ Hành của võ viện.',
     leaders: 'Ngũ Vị Chưởng Môn và các Giám khảo võ viện',
     doctrine: 'Tỷ thí theo quy củ môn phái, rèn phối hợp ngũ hành và giữ chừng mực điểm đến là dừng.',
-    rosterPool: ['troop_duelist', 'troop_spear', 'troop_heavy', 'troop_medic', 'troop_archer', 'troop_saber', 'troop_shadow', 'troop_raider'],
+    rosterPool: ['troop_heavy', 'troop_duelist', 'troop_archer', 'troop_medic', 'troop_shadow', 'troop_spear', 'troop_saber', 'troop_raider'],
     mechPool: ['mech_automaton'],
     combatTrait: {
       id: 'sect_sparring',
       name: 'Quy Củ Võ Viện',
-      desc: 'Chỉ số cân bằng theo quy củ tỷ thí Ngũ Hành (+3% giáp), rèn phối hợp đội hình.',
-      defMult: 1.03
+      ultPrefix: 'Ngũ Viện · ',
+      desc: 'Tăng 6% giáp; tuyệt kỹ làm giảm 14% chính xác mục tiêu và dựng khiên 10% máu tự vệ.',
+      defMult: 1.06,
+      ultimateEffect: { type: 'accuracy_down', ratio: 0.14, duration: 3.5 },
+      selfEffect: { type: 'shield', recipient: 'caster', maxHpRatio: 0.10, duration: 4.0 }
     },
     troopNames: {
       troop_spear: 'Đệ Tử Thương Pháp',
