@@ -74,20 +74,27 @@ export function choiceEffectBadge(choiceId, hasEncounter = false) {
   return '';
 }
 
-export function applyKarmaBonusToBattle(battle, karmaScore = 0) {
+export function getKarmaStartEnergy(karmaScore = 0) {
   const tier = getKarmaTier(karmaScore);
-  if (!battle || (tier.combatStatRatio <= 0 && tier.heroStartEnergy <= 0)) return tier;
+  if (tier.heroStartEnergy > 0) return tier.heroStartEnergy;
+  return tier.tier >= 2 ? 8 : 0;
+}
+
+export function applyKarmaBonusToBattle(battle, karmaScore = 0, { statsOnlyEnergy = false } = {}) {
+  const tier = getKarmaTier(karmaScore);
+  const startEnergy = getKarmaStartEnergy(karmaScore);
+  if (!battle || (tier.combatStatRatio <= 0 && startEnergy <= 0)) return tier;
   const mult = 1 + tier.combatStatRatio;
   for (const u of battle.units) {
     if (u.team !== 'home') continue;
-    if (tier.combatStatRatio > 0) {
+    if (!statsOnlyEnergy && tier.combatStatRatio > 0) {
       u.stats.maxHp = Math.round(u.stats.maxHp * mult);
       u.stats.hp = Math.round(u.stats.hp * mult);
       u.stats.physicalAtk *= mult;
       u.stats.magicalAtk *= mult;
     }
-    if (u.id === 'hero' && tier.heroStartEnergy > 0) {
-      u.energy = Math.min(u.maxEnergy ?? 100, (u.energy ?? 0) + tier.heroStartEnergy);
+    if (u.id === 'hero' && startEnergy > 0 && u.stats) {
+      u.stats.energy = Math.min(u.stats.maxEnergy ?? 100, (u.stats.energy ?? 0) + startEnergy);
     }
   }
   return tier;

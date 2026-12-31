@@ -282,6 +282,20 @@ export class BattleRenderer {
         if (this.floating.length > 34) this.floating.shift();
       }
     }
+    if (event.type === 'zippo:grit' && enabled) {
+      this.hitPause = Math.max(this.hitPause ?? 0, 0.045);
+      this.shake = Math.max(this.shake, 0.18);
+      if (event.position) {
+        this.floating.push({
+          type: 'status',
+          text: 'NHỊP THỞ CASCADEUR!',
+          color: '#fb923c',
+          position: { ...event.position },
+          life: 1.35
+        });
+        if (this.floating.length > 34) this.floating.shift();
+      }
+    }
     if (event.type === 'bond:combo' && enabled) {
       this.hitPause = 0.065;
       this.shake = 0.4;
@@ -376,9 +390,15 @@ export class BattleRenderer {
         slow: ['LÀM CHẬM!', '#b89eff'],
         crit_up: ['TĂNG BẠO!', '#ffd86b'],
         lifesteal_up: ['HÚT MÁU!', '#ff738a'],
+        attack_up: ['TĂNG CÔNG!', '#fde047'],
         attack_down: ['GIẢM CÔNG!', '#d69eff'],
+        dodge_up: ['TĂNG NÉ!', '#93c5fd'],
+        accuracy_down: ['MÙ MỜ!', '#cbd5e1'],
         magical_defense_down: ['PHÁ NỘI PHÒNG!', '#c7a4ff'],
         physical_defense_down: ['PHÁ GIÁP!', '#ffad7d'],
+        internal_injury: ['NỘI THƯƠNG!', '#fb7185'],
+        regen: ['HỒI PHỤC!', '#6ee7b7'],
+        melee_reflect: ['PHẢN ĐÒN!', '#fdba74'],
         bleed: ['CHẢY MÁU!', '#ff5c7a'],
         cleanse: ['GIẢI HIỆU ỨNG!', '#b8ffdf']
       };

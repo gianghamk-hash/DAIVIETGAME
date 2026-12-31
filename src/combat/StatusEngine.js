@@ -38,6 +38,7 @@ export class StatusEngine {
     if (!unit.alive) return null;
     if (type === 'stun' || type === 'freeze' || type === 'silence') {
       duration *= 1 - (unit.controlResistance ?? 0);
+      if (!Number.isFinite(duration) || duration <= 0.05) return null;
     }
     let effect = {
       type,
@@ -164,6 +165,10 @@ export class StatusEngine {
           )
         )
       );
+      if (!Number.isFinite(step) || step <= 1e-9) {
+        unit.statusEffects = unit.statusEffects.filter((e) => e.remaining > 1e-9);
+        break;
+      }
       for (const effect of effects) {
         effect.remaining = Math.max(0, effect.remaining - step);
         if (

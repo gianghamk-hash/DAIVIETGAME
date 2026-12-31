@@ -1957,8 +1957,8 @@ const SUB_TO_PARENT = {
       if (!swTxtV260.includes('daivietgame-rpg-media-v10')) {
         fail('STUDIO_GOVERNANCE', 'sw.js MEDIA_CACHE was not bumped to v10 to bust stale pre-v2.42 map_ch1.webp!');
       }
-      if (!owTxtV260.includes('supply_chest.webp') || !owTxtV260.includes('loot_herb.webp') || !owTxtV260.includes("const MAP_VER = '2.60.0'") || !owTxtV260.includes('map_ch1.webp?v=${MAP_VER}')) {
-        fail('STUDIO_GOVERNANCE', 'OverworldEngine.js missing real treasure artwork (supply_chest/loot_herb) or ?v=2.60.0 map cache-buster!');
+      if (!owTxtV260.includes('supply_chest.webp') || !owTxtV260.includes('loot_herb.webp') || !/const MAP_VER = '\d+\.\d+\.\d+'/.test(owTxtV260) || !owTxtV260.includes('map_ch1.webp?v=${MAP_VER}')) {
+        fail('STUDIO_GOVERNANCE', 'OverworldEngine.js missing real treasure artwork (supply_chest/loot_herb) or ?v=MAP_VER map cache-buster!');
       }
       if (!SCENES.inn?.camBounds || SCENES.inn.camBounds.minX > 10 || SCENES.inn.camBounds.maxY < 1040) {
         fail('STUDIO_GOVERNANCE', `SCENES.inn.camBounds not expanded for widened Quán Rồng Lửa courtyard: ${JSON.stringify(SCENES.inn?.camBounds)}`);
@@ -2019,13 +2019,13 @@ const SUB_TO_PARENT = {
       if (lockedMeleeRange !== 1 || lockedRangedRange !== 4 || blinkFree !== 5 || blinkRooted !== 1) {
         fail('STUDIO_GOVERNANCE', `Strict attack range lock failed: melee=${lockedMeleeRange}, ranged=${lockedRangedRange}, blinkFree=${blinkFree}, blinkRooted=${blinkRooted}`);
       }
-      // Internal injury anti-heal check
-      meleeActor.statusEffects = [{ type: 'internal_injury', value: 0.45, remaining: 4 }];
+      // Internal injury anti-heal check (strict NaN-safe bounds check below 8%/s healing cap)
+      meleeActor.statusEffects = [{ type: 'internal_injury', ratio: 0.45, remaining: 4 }];
       meleeActor.heal = (amt) => { const before = meleeActor.stats.hp; meleeActor.stats.hp = Math.min(meleeActor.stats.maxHp, meleeActor.stats.hp + amt); return meleeActor.stats.hp - before; };
       testCombat.records.set(meleeActor.id, { healing: 0, attemptedHealing: 0 });
-      const actualHealed = testCombat.heal(meleeActor, meleeActor, 200, 'test_heal');
-      if (actualHealed > 115 || actualHealed < 100) {
-        fail('STUDIO_GOVERNANCE', `internal_injury anti-heal did not reduce healing accurately (expected ~110, got ${actualHealed})!`);
+      const actualHealed = testCombat.heal(meleeActor, meleeActor, 100, 'test_heal');
+      if (!(actualHealed >= 53 && actualHealed <= 57)) {
+        fail('STUDIO_GOVERNANCE', `internal_injury anti-heal did not reduce healing accurately (expected ~55, got ${actualHealed})!`);
       }
       const initCharge = engBond.bondCharge;
       const initMax = engBond.bondMaxCharge;
@@ -2036,12 +2036,58 @@ const SUB_TO_PARENT = {
       const cyc1 = engBond.cycleTacticalOrder();
       const cyc2 = engBond.cycleTacticalOrder();
       const ordAfterCycle = engBond.combat.tacticalOrder;
+
+      // v2.61.0 Regression Gate: StatusEngine Infinite-Loop Guard, HiDPI Overlay Coordinates, Campfire Spoiler Fix + Zippo Grit, Submap Return, Karma Energy & Pre-Battle Faction Intel
+      // 1) StatusEngine controlResistance >= 1 must return null and never freeze update()
+      const ccImmuneUnit = { id: 'immune_1', alive: true, controlResistance: 1.0, statusEffects: [] };
+      const immuneRes = testCombat.statuses.apply(ccImmuneUnit, { type: 'stun', duration: 2.0 });
+      testCombat.statuses.update(ccImmuneUnit, 0.5);
+      if (immuneRes !== null || ccImmuneUnit.statusEffects.length !== 0) {
+        fail('STUDIO_GOVERNANCE', 'StatusEngine failed controlResistance >= 1 guard (risk of infinite loop)!');
+      }
       engBond.stop();
       if (initMax < 120 || afterIdleCharge !== initCharge || cyc1 !== 'flank' || cyc2 !== 'protect' || ordAfterCycle !== 'protect') {
         fail('STUDIO_GOVERNANCE', `Bond rework or tactical cycle failed: max=${initMax}, initCharge=${initCharge}, afterIdle=${afterIdleCharge}, cyc=${cyc1}/${cyc2}, ord=${ordAfterCycle}`);
       }
 
+      // 2) Campfire dialogue must NOT spoil Bắc Triều or Hắc Ảnh Minh in Chapter 1, and MUST reference Zippo
+      const ch1Camp = buildCampfireDialogue(['kha_van', 'companion_01'], { chapter: 1, epTitle: 'Lò rèn', sceneName: 'Quán Rồng Lửa' });
+      const ch1CampText = ch1Camp.map((l) => l[1]).join(' ');
+      if (/Bắc Triều|Hắc Ảnh Minh|Huyết Sát/i.test(ch1CampText) || !/Zippo/i.test(ch1CampText)) {
+        fail('STUDIO_GOVERNANCE', `Chapter 1 campfire dialogue failed spoiler-free or Zippo check: ${ch1CampText}`);
+      }
+
+      // 3) Karma start energy & Campfire Warmth buff in BattleEngine (without breaking 1:1 stats)
+      const engKarma = new BattleEngine(mkCvV260, null, { playSfx(){}, playHit(){}, playSkill(){}, playVictory(){}, playDefeat(){} }, { onHudUpdate(){}, onBattleEnd(){}, onSkillBanner(){} });
+      engKarma.start(d01Bond.battlePack, 2, null, 'D01H19', () => {}, { includeKv: true, members: [], karmaScore: 60, campfireWarmth: true });
+      const heroK = engKarma.combat.units.find((u) => u.id === 'hero');
+      const kvK = engKarma.combat.units.find((u) => u.id === 'kv');
+      const heroStartEn = heroK?.stats?.energy || 0;
+      const kvStartEn = kvK?.stats?.energy || 0;
+      engKarma.stop();
+      if (heroStartEn < 25 || kvStartEn < 10) {
+        fail('STUDIO_GOVERNANCE', `Karma/Campfire starting energy failed: hero=${heroStartEn} (expected >=25), kv=${kvStartEn} (expected >=10)`);
+      }
+
+      // 4) HiDPI overlay logical dimensions, 6 newly added status callouts + zippo:grit, and main.js wiring
+      const beTxtV261 = fs.readFileSync(path.join(ROOT, 'src/engine/BattleEngine.js'), 'utf8');
+      const brTxtV261 = fs.readFileSync(path.join(ROOT, 'src/ui/BattleRenderer.js'), 'utf8');
+      if (!beTxtV261.includes('const W = this.renderer?.width || this.canvas.width')) {
+        fail('STUDIO_GOVERNANCE', 'BattleEngine._renderCombatOverlays not using CSS logical renderer width (HiDPI off-screen bug)!');
+      }
+      for (const stCall of ['internal_injury:', 'regen:', 'attack_up:', 'dodge_up:', 'accuracy_down:', 'melee_reflect:', 'zippo:grit']) {
+        if (!brTxtV261.includes(stCall)) {
+          fail('STUDIO_GOVERNANCE', `BattleRenderer.js missing v2.61.0 visual handler: ${stCall}`);
+        }
+      }
+      for (const hook of ['SUBMAP_PARENT_HUB', 'btn-submap-return', 'btn-campfire-talk', 'onCampfireState', 'Tình Báo Phe Địch', 'campfireWarmth']) {
+        if (!mainJsTxt.includes(hook)) {
+          fail('STUDIO_GOVERNANCE', `src/main.js missing v2.61.0 wiring hook: ${hook}`);
+        }
+      }
+
       stats.tacticalCombatV260Verified = true;
+      stats.polishAndDepthV261Verified = true;
     }
   }
 

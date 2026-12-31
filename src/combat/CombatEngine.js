@@ -222,9 +222,10 @@ export class CombatEngine {
       }
       for (const unit of members)
         if (
+          unit.element &&
           members.some(
             (ally) =>
-              ally !== unit && ELEMENTS[ally.element]?.feeds === unit.element
+              ally !== unit && ally.element && ELEMENTS[ally.element]?.feeds === unit.element
           )
         )
           unit.energyGainMultiplier += 0.08;
@@ -688,7 +689,7 @@ export class CombatEngine {
       window = this.healWindows.get(key) ?? 0,
       total = this.healTotals.get(target.id) ?? 0;
     const supported =
-      source && ELEMENTS[source.element]?.feeds === target.element ? 1.1 : 1;
+      source?.element && target?.element && ELEMENTS[source.element]?.feeds === target.element ? 1.1 : 1;
     // Accurate Nội Thương (internal_injury) anti-heal debuff reduction
     const antiHeal = Math.max(0.25, 1 - modifier(target, 'internal_injury'));
     const rawHeal = amount * (source?.healMultiplier ?? 1) * supported * antiHeal;
@@ -886,6 +887,16 @@ export class CombatEngine {
           sourceId: target.id
         });
       }
+    }
+    if (target.alive && target.id === 'hero' && target.team === 'home' && target.hpRatio < 0.35 && passive && !passive.zippoGritUsed) {
+      passive.zippoGritUsed = true;
+      this.statuses.cleanse(target, ['stun', 'root', 'slow', 'bleed', 'silence']);
+      target.gainEnergy(14);
+      this.emit({
+        type: 'zippo:grit',
+        actorId: target.id,
+        position
+      });
     }
     return result;
   }

@@ -140,17 +140,23 @@ export function buildCampfireDialogue(memberIds = [], { chapter = 1, epTitle = '
   const b = names[1] || 'Lôi Nam';
   const c = names[2] || null;
   const topic = epTitle ? `chuyện "${epTitle}"` : `chặng đường Chương ${chapter}`;
+  const foeLine =
+    chapter >= 14
+      ? 'dù phía trước là Vạn Lợi, Huyết Sát hay kỵ binh phương Bắc cũng không ngại'
+      : chapter >= 6
+        ? 'dù phía trước là thương hội Vạn Lợi hay thích khách Hắc Ảnh Minh cũng không ngại'
+        : 'dù phía trước là đám tay sai Vạn Lợi hay sơn tặc đường núi cũng không ngại';
 
   const lines = [
-    ['Người kể', `Ánh lửa trại tại ${sceneName} bập bùng, cả đội quây quần hong khô áo sương sau chặng đường dài.`],
+    ['Người kể', `Trần Phong bật tách chiếc bật lửa Zippo mồi vào đống củi khô tại ${sceneName}. Ánh lửa bập bùng lên, cả đội quây quần hong khô áo sương.`],
     [a, `Lửa ấm thật đấy. Nhắc lại ${topic}, ta vẫn thấy nhịp đi vừa rồi khá mạo hiểm nhưng lại gỡ được nút thắt lớn.`],
-    ['Trần Phong', `Hồi còn đóng thế ngoài phim trường, cảnh khó nhất bao giờ cũng phải tập phối hợp ăn ý với anh em trước. Ở đây cũng vậy thôi.`],
-    [b, `Nghe ngươi nói tuy lạ tai nhưng có lý. Chừng nào lưng còn có đồng đội che, dù phía trước là Vạn Lợi hay Bắc Triều cũng không ngại.`],
+    ['Trần Phong', `Hồi còn đóng thế ngoài phim trường, cảnh khó nhất bao giờ cũng phải tập phối hợp ăn ý với anh em trước — mẹ tôi vẫn nhắn đừng liều một mình. Ở đây cũng vậy thôi.`],
+    [b, `Nghe ngươi nói tuy lạ tai nhưng có lý. Chừng nào lưng còn có đồng đội che, ${foeLine}.`],
   ];
   if (c) {
     lines.push([c, `Uống nốt chén trà nóng này đi, mai lên đường ta sẽ đi trước dò góc khuất cho cả đội.`]);
   }
-  lines.push(['Người kể', `Cả đội trò chuyện tới khuya bên ánh lửa. Độ thân mật giữa các thành viên đều tăng thêm!`]);
+  lines.push(['Người kể', `Cả đội trò chuyện tới khuya bên ánh lửa. Độ thân mật giữa các thành viên tăng thêm và tinh thần cả đội lên cao (+10 Nộ đầu trận kế tiếp)!`]);
   return lines;
 }
 

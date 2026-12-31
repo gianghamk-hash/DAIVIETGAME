@@ -2,9 +2,9 @@ import { LIMITS, elementMultiplier } from '../data/StrategyData.js';
 import { AGILITY_TEMPO } from '../data/ProgressionBalance.js';
 import { CONFIG } from '../config.js';
 export function modifier(unit, type) {
-  return unit.statusEffects
+  return (unit?.statusEffects || [])
     .filter((e) => e.type === type && e.remaining > 0)
-    .reduce((sum, e) => sum + e.ratio, 0);
+    .reduce((sum, e) => sum + (Number.isFinite(e.ratio) ? e.ratio : Number.isFinite(e.value) ? e.value : 0), 0);
 }
 export function attackInterval(unit) {
   const agility = unit.attributes?.thanPhap ?? 0;

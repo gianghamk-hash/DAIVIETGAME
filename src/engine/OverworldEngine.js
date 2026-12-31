@@ -173,7 +173,7 @@ export class OverworldEngine {
     this.portalTransition = { alpha: 0, hold: 0, label: '' };
     this._nearCampfire = null;
 
-    const MAP_VER = '2.60.0';
+    const MAP_VER = '2.61.0';
     this._mapUrls = {
       ch1: `./assets/images/maps/map_ch1.webp?v=${MAP_VER}`,
       filmset: `./assets/images/maps/map_ch1_filmset.webp?v=${MAP_VER}`,
@@ -1649,7 +1649,7 @@ export class OverworldEngine {
         if (this._stepAccum >= 0.16) {
           this._stepAccum = 0;
           const isWater =
-            (scNow?.id === 'inn' && this.player.x >= 200 && this.player.x <= 380 && this.player.y >= 730 && this.player.y <= 865) ||
+            (scNow?.id === 'inn' && this.player.x >= 305 && this.player.x <= 455 && this.player.y >= 895 && this.player.y <= 1005) ||
             (scNow?.id === 'region4' && this.player.x >= 470 && this.player.y >= 820) ||
             (scNow?.id === 'region3_dock' && this.player.y >= 980);
           this.footParticles.push({
@@ -1710,10 +1710,13 @@ export class OverworldEngine {
     this.cam.x += (clamped.x - this.cam.x) * Math.min(1, dt * 7);
     this.cam.y += (clamped.y - this.cam.y) * Math.min(1, dt * 7);
 
-    const zLabel = this.getActiveScene().label;
-    if (zLabel !== this._lastZoneLabel) {
+    const activeSc = this.getActiveScene();
+    const zLabel = activeSc.label;
+    const scId = activeSc.id;
+    if (zLabel !== this._lastZoneLabel || scId !== this._lastSceneId) {
       this._lastZoneLabel = zLabel;
-      this.cb.onZoneChange?.(zLabel);
+      this._lastSceneId = scId;
+      this.cb.onZoneChange?.(zLabel, scId);
     }
     const near = (inCutscene || this.paused) ? null : this.findNearestTarget(124);
     const nearKey = near ? `${near.kind}:${near.item.id}` : '';
@@ -2603,10 +2606,6 @@ export class OverworldEngine {
 
   _renderMiniMap(ctx, sc, ep, now) {
     if (!sc || sc.id === 'filmset' || this.paused || this.director.isCutsceneActive()) {
-      this._miniMapRect = null;
-      return;
-    }
-    if (typeof document !== 'undefined' && document.body?.classList?.contains('clean-hud')) {
       this._miniMapRect = null;
       return;
     }

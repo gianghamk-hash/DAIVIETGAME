@@ -21,6 +21,7 @@ import { DAI_VIET_BY_ID } from '../data/DaiVietStoryData.js';
 import { HERO_MMA_UNTRAINED_SKILL } from '../data/HeroSkillsData.js';
 import { companionStarMultiplier } from '../data/rpgSystems.js';
 import { applyAffinityMilestones } from '../data/AffinityMilestones.js';
+import { getKarmaTier, getKarmaStartEnergy } from '../data/KarmaTiersData.js';
 import { pickCombatCallout } from './directors/CompanionSoulDirector.js';
 
 export const GRID_COLS = CONFIG.GRID.COLS; // 8
@@ -908,7 +909,11 @@ export class BattleEngine {
       });
     }
     if (this.ui.resultEl) this.ui.resultEl.hidden = true;
-    this._renderBattleBuffs(homeUnits, squadExtra?.synergies);
+    const karmaScore = Math.max(0, Number(squadExtra?.karmaScore || 0));
+    const karmaTier = getKarmaTier(karmaScore);
+    const karmaStartEn = getKarmaStartEnergy(karmaScore);
+    const hasCampfireWarmth = Boolean(squadExtra?.campfireWarmth);
+    this._renderBattleBuffs(homeUnits, squadExtra?.synergies, { karmaTier, karmaStartEn, hasCampfireWarmth });
     this._buildSkillBar(homeUnits);
 
     this.renderer.resize();
@@ -920,6 +925,19 @@ export class BattleEngine {
     }
 
     combat.start();
+    if (karmaStartEn > 0) {
+      const heroU = homeUnits.find((u) => u.id === 'hero' && u.alive);
+      if (heroU?.stats) {
+        heroU.stats.energy = Math.min(heroU.stats.maxEnergy ?? 100, (heroU.stats.energy ?? 0) + karmaStartEn);
+      }
+    }
+    if (hasCampfireWarmth) {
+      for (const u of homeUnits) {
+        if (u.alive && u.stats) {
+          u.stats.energy = Math.min(u.stats.maxEnergy ?? 100, (u.stats.energy ?? 0) + 10);
+        }
+      }
+    }
     const minELv = Math.min(...enemyUnits.map((u) => u.level || 1));
     const maxELv = Math.max(...enemyUnits.map((u) => u.level || 1));
     const lvTag = minELv === maxELv ? `Cấp ${minELv}` : `Cấp ${minELv}–${maxELv}`;
@@ -927,7 +945,7 @@ export class BattleEngine {
     this.syncButtons();
   }
 
-  _renderBattleBuffs(homeUnits, synergies) {
+  _renderBattleBuffs(homeUnits, synergies, extra = {}) {
     const el = this.ui.buffsEl;
     if (!el) return;
     el.replaceChildren();
@@ -935,6 +953,7 @@ export class BattleEngine {
 
     const active = Array.isArray(synergies?.active) ? synergies.active : [];
     const starred = homeUnits.filter((u) => (u.stars || 1) > 1);
+    let extraCount = 0;
 
     if (active.length) {
       for (const s of active) {
@@ -957,8 +976,24 @@ export class BattleEngine {
       el.appendChild(chip);
     }
 
+    if (extra.karmaStartEn > 0 && extra.karmaTier) {
+      extraCount++;
+      const chip = document.createElement('span');
+      chip.className = 'buff-chip';
+      chip.textContent = `Nhân Nghĩa · ${extra.karmaTier.name}: Trần Phong +${extra.karmaStartEn} Nộ đầu trận`;
+      el.appendChild(chip);
+    }
+
+    if (extra.hasCampfireWarmth) {
+      extraCount++;
+      const chip = document.createElement('span');
+      chip.className = 'buff-chip star';
+      chip.textContent = 'Hơi Ấm Lửa Trại (Zippo): Toàn đội +10 Nộ đầu trận';
+      el.appendChild(chip);
+    }
+
     if (this.ui.buffsBtn) {
-      const count = active.length + (starred.length ? 1 : 0);
+      const count = active.length + (starred.length ? 1 : 0) + extraCount;
       this.ui.buffsBtn.textContent = count > 0 ? `Buff (${count})` : 'Buff';
       this.ui.buffsBtn.classList.remove('open');
     }
@@ -1078,6 +1113,9 @@ export class BattleEngine {
       if (src && tgt) {
         this._setLog(`[Ngũ Hành Phá Thế] ${src.name} phá thế ${tgt.name} (Choáng + Phá 18% Giáp)!`);
       }
+    } else if (ev.type === 'zippo:grit') {
+      this._setLog('[Bản Năng Cascadeur] Trần Phong bật tách Zippo giữ nhịp thở — giũ sạch khống chế & +14 Nộ!');
+      this._callout = { text: 'Trần Phong: Giữ nhịp thở — cảnh khó tới đâu cũng chưa gục được!', t: 0, dur: 2.3 };
     } else if (ev.type === 'death') {
       const killerM = this.metrics.get(ev.actorId);
       if (killerM && !this.metrics.has(ev.targetId)) killerM.kills += 1;
@@ -1390,13 +1428,28 @@ export class BattleEngine {
     const atk = Math.round(Math.max(st.physicalAtk || 0, st.magicalAtk || 0));
     const def = Math.round(((st.physicalDef || 0) + (st.magicalDef || 0)) * 0.5);
     const critPct = Math.round((st.critRate || 0) * 100);
+    const rangeCells = Math.max(1, Math.round(st.attackRange || 1));
+    const ROLE_VN = {
+      Tanker: 'Đỡ Đòn',
+      Fighter: 'Đấu Sĩ',
+      Assassin: 'Sát Thủ',
+      Marksman: 'Xạ Thủ',
+      Healer: 'Hỗ Trợ',
+    };
+    const rawRole = u.combatRole || u.role || 'Fighter';
+    const roleLabel = ROLE_VN[rawRole] || rawRole;
     const teamTag = u.team === 'home' ? 'Phe Ta' : (u.isBoss ? 'BOSS' : 'Phe Địch');
     const elemTag = u.element ? ` · Hệ ${u.element}` : '';
     const STATUS_VN = {
-      stun: 'Choáng', slow: 'Làm Chậm', bleed: 'Chảy Máu', poison: 'Trúng Độc',
-      burn: 'Thiêu Đốt', shield: 'Khiên', atk_up: 'Tăng Công', def_up: 'Tăng Thủ',
-      atk_down: 'Giảm Công', def_down: 'Giảm Thủ', crit_up: 'Tăng Bạo', regen: 'Hồi Máu',
-      silence: 'Câm Lặng', taunt: 'Khiêu Khích', invincible: 'Bất Tử',
+      stun: 'Choáng', freeze: 'Đóng Băng', slow: 'Làm Chậm', haste: 'Tăng Tốc',
+      bleed: 'Chảy Máu', poison: 'Trúng Độc', burn: 'Thiêu Đốt',
+      internal_injury: 'Nội Thương (-Hồi)', shield: 'Khiên',
+      attack_up: 'Tăng Công', attack_down: 'Giảm Công',
+      physical_defense_down: 'Phá Giáp', magical_defense_down: 'Phá Nội Phòng',
+      dodge_up: 'Tăng Né', accuracy_down: 'Giảm Chính Xác',
+      crit_up: 'Tăng Bạo', lifesteal_up: 'Hút Máu', melee_reflect: 'Phản Đòn',
+      regen: 'Hồi Phục', root: 'Trói Chân', silence: 'Câm Lặng',
+      taunt: 'Khiêu Khích', charm: 'Mê Hoặc',
     };
     const activeFx = (u.statusEffects || [])
       .filter((s) => (s.remaining ?? 0) > 0)
@@ -1407,13 +1460,13 @@ export class BattleEngine {
       <div class="inspect-head">
         <div>
           <strong>${u.name}</strong>
-          <span class="inspect-tag ${u.team === 'home' ? 'ally' : (u.isBoss ? 'boss' : 'enemy')}">${teamTag}${elemTag}</span>
+          <span class="inspect-tag ${u.team === 'home' ? 'ally' : (u.isBoss ? 'boss' : 'enemy')}">${teamTag} · ${roleLabel}${elemTag}</span>
         </div>
         <button type="button" class="inspect-close-btn" id="btn-inspect-close" aria-label="Đóng">Đóng</button>
       </div>
       <div class="inspect-stats">
         <span>HP: <b>${hp.toLocaleString('vi-VN')}/${maxHp.toLocaleString('vi-VN')}</b>${shield > 0 ? ` (+${shield} Khiên)` : ''}</span>
-        <span>Nộ: <b>${mp}/${maxMp}</b></span>
+        <span>Nộ: <b>${mp}/${maxMp}</b> · Tầm: <b>${rangeCells} ô</b></span>
         <span>Công: <b>${atk}</b> · Thủ: <b>${def}</b> · Bạo: <b>${critPct}%</b></span>
       </div>
       <div class="inspect-fx">${activeFx.length ? `Hiệu ứng: ${activeFx.join(' · ')}` : 'Hiệu ứng: Chưa có buff/debuff đặc biệt'}</div>
@@ -1660,11 +1713,11 @@ export class BattleEngine {
   _renderCombatOverlays() {
     const ctx = this.canvas?.getContext?.('2d');
     if (!ctx) return;
-    const W = this.canvas.width || 756;
-    const H = this.canvas.height || 1344;
+    const W = this.renderer?.width || this.canvas.width || 756;
+    const H = this.renderer?.height || this.canvas.height || 1344;
 
-    // 1. Dual-Portrait Bond Combo Cut-In Splash
-    if (this._cutIn) {
+    // 1. Dual-Portrait Bond Combo Cut-In Splash (skip if BattleRenderer already draws rich diagonal Bond VFX)
+    if (this._cutIn && !this.renderer?.bondEffects?.length) {
       const c = this._cutIn;
       const p = c.t / c.dur;
       const alpha = p < 0.16 ? p / 0.16 : p > 0.8 ? (1 - p) / 0.2 : 1;
@@ -1673,42 +1726,43 @@ export class BattleEngine {
       ctx.save();
       ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
       ctx.fillStyle = 'rgba(12, 8, 6, 0.72)';
-      ctx.fillRect(0, cy - 66, W, 132);
-      const grad = ctx.createLinearGradient(0, cy - 66, W, cy + 66);
+      ctx.fillRect(0, cy - 58, W, 116);
+      const grad = ctx.createLinearGradient(0, cy - 58, W, cy + 58);
       grad.addColorStop(0, 'rgba(180, 118, 28, 0.25)');
       grad.addColorStop(0.5, 'rgba(245, 200, 102, 0.42)');
       grad.addColorStop(1, 'rgba(180, 118, 28, 0.25)');
       ctx.fillStyle = grad;
-      ctx.fillRect(0, cy - 62, W, 124);
+      ctx.fillRect(0, cy - 54, W, 108);
       ctx.strokeStyle = '#f5d07a';
       ctx.lineWidth = 2.5;
       ctx.beginPath();
-      ctx.moveTo(0, cy - 64); ctx.lineTo(W, cy - 64);
-      ctx.moveTo(0, cy + 64); ctx.lineTo(W, cy + 64);
+      ctx.moveTo(0, cy - 56); ctx.lineTo(W, cy - 56);
+      ctx.moveTo(0, cy + 56); ctx.lineTo(W, cy + 56);
       ctx.stroke();
 
       const imgA = this._getOverlayImg(c.portraitA);
       const imgB = this._getOverlayImg(c.portraitB);
+      const rPort = Math.min(40, W * 0.09);
       if (imgA) {
         ctx.save();
-        ctx.beginPath(); ctx.arc(82 - slide, cy, 46, 0, Math.PI * 2); ctx.clip();
-        ctx.drawImage(imgA, 36 - slide, cy - 46, 92, 92);
+        ctx.beginPath(); ctx.arc(rPort + 18 - slide, cy, rPort, 0, Math.PI * 2); ctx.clip();
+        ctx.drawImage(imgA, 18 - slide, cy - rPort, rPort * 2, rPort * 2);
         ctx.restore();
       }
       if (imgB) {
         ctx.save();
-        ctx.beginPath(); ctx.arc(W - 82 + slide, cy, 46, 0, Math.PI * 2); ctx.clip();
-        ctx.drawImage(imgB, W - 128 + slide, cy - 46, 92, 92);
+        ctx.beginPath(); ctx.arc(W - rPort - 18 + slide, cy, rPort, 0, Math.PI * 2); ctx.clip();
+        ctx.drawImage(imgB, W - rPort * 2 - 18 + slide, cy - rPort, rPort * 2, rPort * 2);
         ctx.restore();
       }
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.font = '800 22px "Noto Serif", Georgia, serif';
+      ctx.font = `800 ${Math.max(15, Math.min(20, Math.round(W * 0.042)))}px "Noto Serif", Georgia, serif`;
       ctx.fillStyle = '#fff3d1';
-      ctx.fillText(c.title, W / 2, cy - 12);
-      ctx.font = '600 13px sans-serif';
+      ctx.fillText(c.title, W / 2, cy - 11);
+      ctx.font = '600 12px sans-serif';
       ctx.fillStyle = '#f8d27d';
-      ctx.fillText(c.sub, W / 2, cy + 20);
+      ctx.fillText(c.sub, W / 2, cy + 16);
       ctx.restore();
     }
 
@@ -1721,21 +1775,21 @@ export class BattleEngine {
       ctx.save();
       ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
       ctx.fillStyle = 'rgba(72, 12, 12, 0.86)';
-      ctx.fillRect(0, cy - 36, W, 72);
+      ctx.fillRect(0, cy - 34, W, 68);
       ctx.strokeStyle = '#f87171';
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.moveTo(0, cy - 36); ctx.lineTo(W, cy - 36);
-      ctx.moveTo(0, cy + 36); ctx.lineTo(W, cy + 36);
+      ctx.moveTo(0, cy - 34); ctx.lineTo(W, cy - 34);
+      ctx.moveTo(0, cy + 34); ctx.lineTo(W, cy + 34);
       ctx.stroke();
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.font = '800 18px "Noto Serif", Georgia, serif';
+      ctx.font = `800 ${Math.max(14, Math.min(18, Math.round(W * 0.04)))}px "Noto Serif", Georgia, serif`;
       ctx.fillStyle = '#fee2e2';
       ctx.fillText(b.title, W / 2, cy - 9);
       ctx.font = '500 12px sans-serif';
       ctx.fillStyle = '#fca5a5';
-      ctx.fillText(b.sub, W / 2, cy + 15);
+      ctx.fillText(b.sub, W / 2, cy + 14);
       ctx.restore();
     }
 
@@ -1746,34 +1800,32 @@ export class BattleEngine {
       const alpha = p < 0.12 ? p / 0.12 : p > 0.82 ? (1 - p) / 0.18 : 1;
       ctx.save();
       ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
-      ctx.font = '700 13px sans-serif';
-      const tw = Math.min(W - 48, Math.max(180, ctx.measureText(co.text).width + 32));
+      ctx.font = '700 12.5px sans-serif';
+      const tw = Math.min(W - 32, Math.max(170, ctx.measureText(co.text).width + 28));
       const bx = (W - tw) / 2;
       const by = H * 0.16;
       ctx.fillStyle = 'rgba(22, 17, 13, 0.88)';
       ctx.strokeStyle = 'rgba(245, 206, 120, 0.85)';
       ctx.lineWidth = 1.5;
       ctx.beginPath();
-      if (ctx.roundRect) ctx.roundRect(bx, by, tw, 32, 16); else ctx.rect(bx, by, tw, 32);
+      if (ctx.roundRect) ctx.roundRect(bx, by, tw, 30, 15); else ctx.rect(bx, by, tw, 30);
       ctx.fill();
       ctx.stroke();
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillStyle = '#fef3c7';
-      ctx.fillText(co.text, W / 2, by + 16);
+      ctx.fillText(co.text, W / 2, by + 15, tw - 16);
       ctx.restore();
     }
 
     // 4. Crisp Pause Banner
     if (this.paused && !this.state?.over) {
-      const lW = this.renderer?.width || W;
-      const lH = this.renderer?.height || H;
       ctx.save();
       const label = 'TẠM DỪNG · Chạm tướng hoặc Boss để xem chỉ số';
-      ctx.font = '700 15px system-ui, sans-serif';
-      const tw = Math.min(lW - 40, ctx.measureText(label).width + 34);
-      const bx = (lW - tw) / 2;
-      const by = lH * 0.14;
+      ctx.font = '700 14px system-ui, sans-serif';
+      const tw = Math.min(W - 32, ctx.measureText(label).width + 30);
+      const bx = (W - tw) / 2;
+      const by = H * 0.14;
       ctx.fillStyle = 'rgba(15, 11, 8, 0.88)';
       ctx.strokeStyle = 'rgba(250, 204, 21, 0.85)';
       ctx.lineWidth = 1.8;
@@ -1784,7 +1836,7 @@ export class BattleEngine {
       ctx.fillStyle = '#fef08a';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(label, lW / 2, by + 17);
+      ctx.fillText(label, W / 2, by + 17, tw - 16);
       ctx.restore();
     }
   }

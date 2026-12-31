@@ -85,8 +85,11 @@ import {
   TOWER_MAX_FLOOR, TOWER_MILESTONES, buildTowerBattlePack,
   ELEMENTAL_TOWERS, isElementalTowerOpen, buildElemTowerBattlePack,
 } from './data/expandedActivities.js';
+import { buildCampfireDialogue } from './engine/directors/CompanionSoulDirector.js';
+import { ENEMY_FACTIONS, resolveEnemyFactionId } from './data/EnemyFactionsData.js';
+import { getKarmaTier } from './data/KarmaTiersData.js';
 
-const APP_VERSION = '2.60.0';
+const APP_VERSION = '2.61.0';
 const SAVE_KEY = 'daivietgame_save_v1';
 const SAVE_BACKUP_KEY = 'daivietgame_save_backup_v1';
 const CINEMATIC_EP_IDS = new Set(['D01H01', 'D01H04', 'D01H06', 'D01H10', 'D01H12', 'D01H14', 'D01H17', 'D01H19', 'D06H18', 'D10H19', 'D15H19', 'D20H19', 'D23H14', 'D28H08']);
@@ -690,6 +693,11 @@ function startNewGamePlus() {
   save.ngPlusMaxEp = 0;
   save.decisions = {};
   save.karma = 0;
+  save.openedTreasures = [];
+  if (save.sideStats) {
+    save.sideStats.campfireWarmth = false;
+    save.sideStats.campfireDays = {};
+  }
   writeSave(save);
   closeDrawer();
   overworld.syncEpisode(currentEpisode(), { reposition: true, snapCamera: true, forceBanner: true });
@@ -1496,16 +1504,97 @@ function renderFormationBoard(containerEl, ep = null) {
   }
 }
 
+// === SUB-MAP QUICK RETURN & CAMPFIRE GATHERING (v2.61.0) ===
+const SUBMAP_PARENT_HUB = Object.freeze({
+  forge: 'inn',
+  arena: 'inn',
+  bamboo: 'inn',
+  east_pass: 'inn',
+  region2_hall: 'region2',
+  region2_mountain: 'region2',
+  region3_vault: 'region3',
+  region3_dock: 'region3',
+  region3_prison: 'region3',
+  region4_haivan: 'region4',
+  region4_bacgiang: 'region4',
+  region5_refuge: 'region5',
+  region5_supply: 'region5',
+  region6_command: 'region6',
+  region7_dawn: 'region7',
+});
+const btnSubmapReturn = el('btn-submap-return');
+const btnCampfireTalk = el('btn-campfire-talk');
+let activeNearCampfire = null;
+let activeSubmapParent = null;
+
+function syncFloatingMapBtns(sceneId) {
+  activeSubmapParent = SUBMAP_PARENT_HUB[sceneId] || null;
+  if (btnSubmapReturn) {
+    const busy = Boolean(activeDialogue || !battleOverlay.hidden || !prepOverlay.hidden || !drawerBackdrop.hidden || overworld?.director?.isCutsceneActive?.());
+    btnSubmapReturn.hidden = !activeSubmapParent || busy;
+  }
+  if (btnCampfireTalk) {
+    const busy = Boolean(activeDialogue || !battleOverlay.hidden || !prepOverlay.hidden || !drawerBackdrop.hidden || overworld?.director?.isCutsceneActive?.());
+    btnCampfireTalk.hidden = !activeNearCampfire || busy;
+  }
+}
+
+btnSubmapReturn?.addEventListener('click', () => {
+  if (!activeSubmapParent) return;
+  overworld.teleportToScene(activeSubmapParent);
+  syncFollowers();
+  syncHud();
+  showToast(`Đã quay về khu vực chính: ${REGION_NAMES[activeSubmapParent] || 'Bản đồ chính'}.`);
+});
+
+btnCampfireTalk?.addEventListener('click', () => {
+  if (!activeNearCampfire || activeDialogue) return;
+  const ep = currentEpisode();
+  const sc = overworld.getActiveScene();
+  const activeIds = ['kha_van', ...(save.battleSquad || []).slice(0, 3)].filter((id) => id && id !== 'hero');
+  const lines = buildCampfireDialogue(activeIds, {
+    chapter: ep?.chapter || 1,
+    epTitle: ep?.title || '',
+    sceneName: sc?.label || activeNearCampfire.label || 'Lửa Trại',
+  });
+  const sceneKey = `${sc?.id || 'inn'}_${getVnDayKey()}`;
+  openDialogue(lines, () => {
+    if (!save.sideStats) save.sideStats = {};
+    if (!save.sideStats.campfireDays || typeof save.sideStats.campfireDays !== 'object') {
+      save.sideStats.campfireDays = {};
+    }
+    const firstToday = !save.sideStats.campfireDays[sceneKey];
+    save.sideStats.campfireDays[sceneKey] = true;
+    save.sideStats.campfireWarmth = true;
+    if (firstToday) {
+      const affTargets = activeIds.slice(0, 3);
+      for (const cid of affTargets) addPairAffinity(save, 'hero', cid, 3);
+      writeSave(save);
+      showToast('Họp Lửa Trại: +3 Hữu Hảo đồng hành & Hơi Ấm Zippo (+10 Nộ đầu trận kế tiếp)!');
+    } else {
+      writeSave(save);
+      showToast('Hơi Ấm Lửa Trại (Zippo) đã sẵn sàng: Toàn đội +10 Nộ đầu trận kế tiếp!');
+    }
+    syncHud();
+  }, 'Đứng dậy lên đường', false, null);
+});
+
 // === OVERWORLD ENGINE ===
 const overworld = new OverworldEngine(el('world-canvas'), audio, {
   getEpisode: () => getActiveOverworldEpisode(),
   isRegionUnlocked: (rid) => isRegionUnlocked(rid),
   getTreasures: (sid) => getTreasuresForScene(sid, save.openedTreasures),
-  onZoneChange: (label) => {
+  onZoneChange: (label, sceneId) => {
     if (hudZone.textContent !== label) hudZone.textContent = label;
+    syncFloatingMapBtns(sceneId || overworld.getActiveScene()?.id);
+  },
+  onCampfireState: (nearCf) => {
+    activeNearCampfire = nearCf || null;
+    syncFloatingMapBtns(overworld.getActiveScene()?.id);
   },
   onCutsceneChange: (active) => {
     appRoot.classList.toggle('cutscene-mode', active);
+    syncFloatingMapBtns(overworld.getActiveScene()?.id);
   },
   onTriggerEpisode: () => triggerEpisodeNow(),
   onRequestBanter: (memberIds, recentIds) => pickPartyBanter(memberIds, save, recentIds),
@@ -1890,6 +1979,37 @@ function openBattlePrep(ep) {
     prepEnemies.appendChild(intel);
   }
 
+  // Sổ Tay Phá Trận: Tình Báo Bang Phái Địch & Gợi Ý Khắc Chế (v2.61.0)
+  const factionId = resolveEnemyFactionId({
+    chapter: ch,
+    questId: ep.id,
+    regionId: ep.regionId || overworld.currentMapId || null,
+    enemies,
+    isDrill: Boolean(ep.isArena || ep.isTower || ep.isElemTower),
+  });
+  const fDef = ENEMY_FACTIONS[factionId];
+  if (fDef?.combatTrait) {
+    const tacticHints = {
+      van_loi: 'Hộ vệ có Khiên đầu trận & phá giáp — mang tướng khắc hệ Ngũ Hành kích Phá Thế để bẻ khiên nhanh.',
+      hac_anh: 'Sát thủ bọc hậu & gây Độc/Nội Thương — bật [Lệnh: Hộ Vệ] che hàng sau và mang tướng Giải Hiệu Ứng.',
+      huyet_sat: 'Hút máu & Chảy máu mạnh — tập trung dồn sát thương [Lệnh: Đột Kích] hạ nguồn hồi phục trước.',
+      bac_trieu: 'Thiết kỵ giáp dày + Choáng — ghép khắc hệ Ngũ Hành kích Phá Thế (-18% Giáp) và tách dàn sau khỏi tiền tuyến.',
+      son_tac: 'Đánh nhanh & gây Chảy máu — đặt Tanker Khiêu khích hút đòn đầu và giữ nhịp hồi phục Nga Mi.',
+      ngu_vien: 'Đội hình chuẩn 5 vai trò có giảm chính xác & tự dựng khiên — cân bằng công thủ hoặc [Lệnh: Đột Kích] Y sư địch.',
+    };
+    const fIntel = document.createElement('div');
+    fIntel.className = 'enemy-pill';
+    fIntel.style.borderColor = fDef.primary || '#d4a24c';
+    fIntel.style.background = 'rgba(24, 18, 14, 0.72)';
+    fIntel.innerHTML = `
+      <div>
+        <h4 style="color:${fDef.accent || '#fde68a'}">Tình Báo Phe Địch · ${fDef.name} (${fDef.combatTrait.name})</h4>
+        <p style="color:#e7dcc6">${fDef.combatTrait.desc} <strong>Khắc chế:</strong> ${tacticHints[factionId] || 'Dùng Lệnh Kỳ Chiến Trận & Ngũ Hành Phá Thế để nắm thế chủ động.'}</p>
+      </div>
+    `;
+    prepEnemies.appendChild(fIntel);
+  }
+
   for (const [idx, e] of enemies.entries()) {
     const isThisBoss = Boolean(e.isBoss || (isWeekly && idx === 0));
     const eLv = storyEnemyLevel(ch, epNum, isThisBoss, isWeekly);
@@ -1905,12 +2025,14 @@ function openBattlePrep(ep) {
     prepEnemies.appendChild(row);
   }
   prepOverlay.hidden = false;
+  syncFloatingMapBtns(overworld.getActiveScene()?.id);
 }
 
 function closeBattlePrep() {
   prepOverlay.hidden = true;
   pendingPrepEp = null;
   overworld.paused = false;
+  syncFloatingMapBtns(overworld.getActiveScene()?.id);
 }
 
 function openBattle(ep) {
@@ -1919,6 +2041,7 @@ function openBattle(ep) {
   overworld.paused = true;
   battleTitle.textContent = ep.battlePack.title;
   battleOverlay.hidden = false;
+  syncFloatingMapBtns(overworld.getActiveScene()?.id);
 
   const squad = buildActiveSquadDescriptors(ep);
   const includeKv = squad._partyMeta ? squad._partyMeta.includeKv : true;
@@ -1953,6 +2076,8 @@ function openBattle(ep) {
     isMazeBattle: Boolean(ep.isMazeBattle),
     formationBuff: computeActiveFormationBuff(save.sideStats),
     mealBuff: save.sideStats?.activeMeal || null,
+    karmaScore: Number(save.karma || 0),
+    campfireWarmth: Boolean(save.sideStats?.campfireWarmth),
     battleModifiers: ep.battleModifiers || null,
     ngPlusCycle: Math.max(0, Number(save.ngPlusCycle || 0)),
   });
@@ -1964,10 +2089,12 @@ function closeBattle(advanceStory) {
   battle.stop();
   battleOverlay.hidden = true;
   activeBattleEp = null;
-  if (save.sideStats?.activeMeal) {
+  if (save.sideStats?.activeMeal || save.sideStats?.campfireWarmth) {
     save.sideStats.activeMeal = null;
+    save.sideStats.campfireWarmth = false;
     writeSave(save);
   }
+  syncFloatingMapBtns(overworld.getActiveScene()?.id);
   if (won) {
     recordDailyProgress(save, 'battle', 1);
     if (ep?.isArena || ep?.isTower || ep?.isElemTower) {
