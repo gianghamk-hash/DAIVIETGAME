@@ -111,7 +111,7 @@ const EPISODES = [
       ['Minh Khuê Kiếm Sử', 'Trong tập này không chỉ có tên tướng lĩnh — trang nào cũng có tên Mộng Cô, Sáu Chén, Mận Chua, Cúc Mộc, Tùng Gầy và từng người giữ cầu, giữ đò. Chỉ có một chỗ ta muốn hỏi ý huynh: lệnh đẩy quân sớm ở sườn Đông ngày ấy, có nên lược nhẹ cho khỏi tổn hại uy tín Thiết Giáp Quân không?'],
       ['Ngô Sách', 'Thiên văn chuyển vần, sử sách lưu đời. Người chép sử chỉ sợ nhất hai chữ nể nang.'],
       ['Trần Phong', '(Chạm tay lên bìa cuốn sổ chép tên các thương binh, giọng bình thản) Sai ở đâu thì để nguyên ở đó. Che đi vết sẹo của mình thì đời sau lại vấp đúng cái hố cũ thôi.'],
-      ['Kha Vân', 'Nghe câu đó của cậu, ta thấy năm vị Chưởng môn không chọn nhầm người giữ cờ.']
+      ['Kha Vân', 'Nghe câu đó của ngươi, ta thấy năm vị Chưởng môn không chọn nhầm người giữ cờ.']
     ],
     choices: [
       { id: 'ch25_honest_history', text: 'Chép nguyên văn cả sai lầm ở sườn Đông để đời sau lấy làm bài học xương máu.', karma: 2 },

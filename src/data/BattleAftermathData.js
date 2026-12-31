@@ -161,6 +161,47 @@ export const BESPOKE_AFTERMATH = Object.freeze({
     ['Truy Phong', 'Sạch bóng tàn quân rồi. Toàn bộ khe núi phía Tây đã khóa kín.'],
     ['Trần Phong', '(Tra thanh binh khí vào vỏ, hít sâu luồng gió núi lành lạnh lần đầu tiên không còn mùi khói lửa) ...Xong thật rồi. Chi Lăng đã giữ được, Đại Việt đã bình yên rồi.'],
     ['Mai Tước', '(Bước tới đứng cạnh anh giữa ánh chiều tà, khẽ chạm vai) Chúng ta đã sống sót đi tới tận đây rồi, Phong ơi.']
+  ],
+  // === v2.62.0: HẬU TRẬN CHO CÁC HỒI BỔ SUNG TRẬN CHIẾN ĐÚNG PHE ĐỊCH ===
+  D02H09: [
+    ['Người kể', 'Hai tên đệ tử gây sự bị Kha Vân và Trần Phong gạt gọn đòn, đành ôm tay lùi về hàng trong ánh mắt nể phục của đám tân môn sinh đứng quanh sân.'],
+    ['Kha Vân', 'Muốn tỷ thí thì lên đài theo quy củ, đừng bao giờ ỷ đông bắt nạt người mới. Giải tán đi!'],
+    ['Mộc An', '(Vỗ vai Phong cười sảng khoái) Đẹp mắt thật đấy huynh! Cứ giữ nhịp bước vững như vừa rồi thì vào môn phái nào cũng tiến nhanh.']
+  ],
+  D07H14: [
+    ['Người kể', 'Toán sát thủ áo đen của Huyết Sát bị Lôi Nam và Trần Phong chặn đứng ngay khúc cua dốc hẹp, không một mũi phi tiêu bột đỏ nào lọt lên được phía tường miếu nơi bà con đang trú.'],
+    ['Lôi Nam', '(Vẩy sạch khói trên sống kiếm) Đám chuột cống này chỉ quen đánh lén — đẩy được đợt đầu rồi, giữ chặt sườn đồi đón đợt áp sát tiếp theo!'],
+    ['Mai Tước', 'Túi da mật đồ vẫn nguyên vẹn. Bà con đã lùi hết lên đỉnh gò an toàn rồi!']
+  ],
+  D15H12: [
+    ['Người kể', 'Nhờ Đại Lực Kim Cang ghì vững tuyến đầu giữa màn Huyết Vụ, cả đội chém vỡ vòng vây của đám Huyết Sát Cuồng Đồ, mở được một khe thoát hướng thẳng về trạm thuốc Nga Mi.'],
+    ['Đại Lực Kim Cang', 'Đường rút đã thông! Đưa cáng thương binh đi trước, lão tăng cùng các vị đoạn hậu!'],
+    ['Mai Tước', 'Gửi ngay pháo hiệu khẩn về năm cửa ải — tuyệt đối không để các vị Chưởng môn bị cô lập!']
+  ],
+  D18H03: [
+    ['Người kể', 'Dưới đường song kiếm sắc lạnh của Bất Khắc Kiếm Khách mở cánh phải, nhóm Trần Phong đánh bật vòng vây đầu tiên của Thiết Kỵ Cao Lệ trước khi đá tảng lăn kín miệng Hẻm Núi Đỏ.'],
+    ['Bất Khắc Kiếm Khách', 'Khe đá bên phải đã mở! Nhanh chân rút ra khỏi tầm lửa dầu!'],
+    ['Trần Phong', 'Đa tạ Bất Khắc huynh đã bọc hậu kịp nhịp — cả đội rút có trật tự, không bỏ sót ai!']
+  ],
+  D19H03: [
+    ['Người kể', 'Bị dây mây của bà Vân Rổ quật ngã ngựa ngay đầu dốc, đội hộ vệ Thiết Kỵ đi trước tan vỡ nhanh chóng. Thiết Giáp Quân lập tức thu gọn toàn bộ nửa đoàn xe lương mà hầu như không chịu tổn thất.'],
+    ['Lôi Nam', 'Gọn gàng hơn cả dự tính! Đẩy hết xe thóc vào đường rừng giấu kín ngay!'],
+    ['Vân Rổ Đan Bẫy', 'Lần sau chúng có đổi giờ sang canh ba lão bà này vẫn bắt gọn cả mẻ!']
+  ],
+  D19H16: [
+    ['Người kể', 'Lôi Nam và Trần Phong đánh bật mũi kỵ binh Cao Lệ áp sát, trong khi loạt phi tiêu sáng của Hải Âu cắt ngang tầm nhìn đám ngựa phía sau, mở trọn đường rút cho đội chiêng của Cẩm Tú và cụ già.'],
+    ['Lôi Nam', 'Mở được đường rồi! Chị Cẩm Tú dìu cụ già rút trước vào bìa rừng, bọn ta khóa đuôi!'],
+    ['Cẩm Tú', 'Rõ rồi! Anh em gánh hát bám sát vệt sáng phi tiêu rút về trại ngay!']
+  ],
+  D20H18: [
+    ['Người kể', 'Mũi đột kích lúc rạng sáng của Đại Hộ Pháp Huyết Sát bị đập tan ngay trước cửa lều chỉ huy; một đường kiếm lạnh của Vô Cực Kiếm Thần từ mỏm đá cao cắt đứt cờ hiệu tiếp viện khiến tàn quân áo đỏ tháo chạy tán loạn.'],
+    ['Kha Vân', 'Bản đồ Chi Lăng vẫn nguyên vẹn. Sĩ khí toàn quân đã lên tới đỉnh điểm rồi!'],
+    ['Trần Phong', 'Đa tạ Vô Cực tiền bối tương trợ — giờ là lúc mở cánh cửa Chi Lăng!']
+  ],
+  D21H05: [
+    ['Người kể', 'Sau ba nhịp chịu đòn giữ khiên cùng Bất Khắc Kiếm Khách, nhóm Trần Phong phản công dồn dập khiến Huyết Sát Tôn Giả bị phản phệ tà công phải tung màn huyết vụ rút lùi về sâu trung lộ.'],
+    ['Bất Khắc Kiếm Khách', 'Hắn hở sườn rồi! Đài tín hiệu nối ba mũi vẫn nguyên vẹn không hề hấn gì!'],
+    ['Trần Phong', 'Truyền tin sang đèo Bắc và tuyến sông ngay — cánh trung lộ vẫn đứng vững!']
   ]
 });
 

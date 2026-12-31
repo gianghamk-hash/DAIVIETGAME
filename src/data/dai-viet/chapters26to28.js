@@ -361,7 +361,7 @@ const CHAPTER_DEFS = [
           ['Minh Khuê Kiếm Sử', 'Tất cả điều khoản về y quán, đường thư, cấm độc quyền thương mại đã thông qua. Chỉ còn mục cuối cùng: võ lâm thời bình nên lập Hội Đồng năm viện luân phiên có dân biểu giám sát, hay giữ một vị Tổng Điều Phối đứng đầu trong năm năm đầu tiên?'],
           ['Hùng Côn Đại Hiệp', '(Gõ nhẹ tay xuống bàn, giọng trầm ấm) Lão nói thật: nếu anh em bầu cậu làm Minh Chủ thì lão cũng bỏ phiếu thuận. Nhưng cậu là người hiểu rõ nhất cái giá của quyền lực tập trung.'],
           ['Trần Phong', '(Đứng dậy, giọng không cao nhưng rõ từng chữ) Chiến tranh cần một người hô lệnh để khỏi chậm nhịp. Nhưng thời bình mà để một người nắm hết cờ lệnh, ba mươi năm sau lại sinh ra một Trịnh Nghiêm khác thôi.'],
-          ['Kha Vân', 'Vậy xin cậu tự tay ký vào phương án cuối cùng của bản Hiến Chương này.']
+          ['Kha Vân', 'Vậy xin ngươi tự tay ký vào phương án cuối cùng của bản Hiến Chương này.']
         ],
         choices: [
           { id: 'ch28_council_rule', text: 'Bỏ hẳn ngôi Minh Chủ, lập Hội Đồng luân phiên năm viện có dân biểu giám sát.', karma: 2 },
@@ -405,7 +405,7 @@ const CHAPTER_DEFS = [
         enemyId: 'tay_sai',
         lines: [
           ['Người kể', 'Chiều xuống, tiếng trống hội vang rền quanh võ đài trung tâm. Thay vì những trận đấu loại khốc liệt tranh ngôi như năm trước, đại hội năm nay mở đài luận võ giao lưu giữa các viện — và Quy Tức Lão Nhân đích thân điểm tên Trần Phong lên mở màn.'],
-          ['Quy Tức Lão Nhân', 'Nào tiểu tử, mấy tháng nay mải đi phá án với ký giấy tờ, để lão xem bộ pháp MMA trộn nội công của cậu có bị gỉ sét đi chút nào chưa.'],
+          ['Quy Tức Lão Nhân', 'Nào tiểu tử, mấy tháng nay mải đi phá án với ký giấy tờ, để lão xem bộ pháp quyền cước thực chiến trộn nội công của cậu có bị gỉ sét đi chút nào chưa.'],
           ['Trần Phong', '(Nhảy gọn lên đài, cúi chào rồi đứng vào thế thủ quen thuộc) Cháu không dám khinh địch đâu tiền bối. Mời tiền bối chỉ giáo vài chiêu!'],
           ['Mai Tước', '(Đứng dưới đài khoanh tay cười khẽ) Đánh cho đẹp mắt vào nhé Phong, cả kinh thành đang xem đấy.'],
           ['Người kể', 'Tiếng trống khai đài vang dội, mở ra màn luận võ sảng khoái giữa hai thế hệ võ lâm.']
@@ -463,7 +463,7 @@ const CHAPTER_DEFS = [
         battle: false,
         lines: [
           ['Người kể', 'Đêm bế mạc, khi phố xá đã vãn người, cả nhóm tụ lại sân sau quán Rồng Lửa. Mộc An cẩn thận trải cuộn giấy lớn vẽ tay chân dung cả sáu mươi mốt người — nét vẽ còn hơi vụng nhưng gương mặt ai cũng có thần.'],
-          ['Mộc An', '(Chỉ vào góc bức họa) Hồi mới theo ông từ Ngũ Viện xuống kinh, tôi chỉ mong sống sót qua vụ án kho Vạn Lợi. Chẳng ngờ đi một vòng lại vẽ đủ cả sáu mươi mốt gương mặt thế này.'],
+          ['Mộc An', '(Chỉ vào góc bức họa) Hồi mới theo huynh từ Ngũ Viện xuống kinh, ta chỉ mong sống sót qua vụ án kho Vạn Lợi. Chẳng ngờ đi một vòng lại vẽ đủ cả sáu mươi mốt gương mặt thế này.'],
           ['Lôi Nam', '(Nghiêng đầu nhìn bức vẽ rồi bật cười) Này, sao vẽ bụng ta hơi to hơn ngoài đời thế Mộc An?'],
           ['Trần Phong', '(Rút chiếc bật lửa Zippo đồng đã móp sườn đặt nhẹ lên lòng bàn tay, ánh đèn lồng hắt lên lớp đồng cũ bóng mịn theo năm tháng) Chiếc bật lửa này đi cùng tôi từ vách núi Tây Bắc tới tận đêm nay. Có lúc nó là thứ duy nhất kéo tôi nhớ về thế giới cũ...'],
           ['Mai Tước', '(Khẽ đặt tay lên mu bàn tay Phong, giọng dịu hẳn) Bây giờ thì sao, Phong?']

@@ -89,20 +89,20 @@ import { buildCampfireDialogue } from './engine/directors/CompanionSoulDirector.
 import { ENEMY_FACTIONS, resolveEnemyFactionId } from './data/EnemyFactionsData.js';
 import { getKarmaTier } from './data/KarmaTiersData.js';
 
-const APP_VERSION = '2.61.0';
+const APP_VERSION = '2.62.0';
 const SAVE_KEY = 'daivietgame_save_v1';
 const SAVE_BACKUP_KEY = 'daivietgame_save_backup_v1';
 const CINEMATIC_EP_IDS = new Set(['D01H01', 'D01H04', 'D01H06', 'D01H10', 'D01H12', 'D01H14', 'D01H17', 'D01H19', 'D06H18', 'D10H19', 'D15H19', 'D20H19', 'D23H14', 'D28H08']);
 
 const PORTAL_REGIONS = [
   { id: 'story', name: 'Quay về Hồi đang chơi', sub: 'Tự động đưa về đúng vùng cốt truyện hiện tại' },
-  { id: 'inn', name: 'Vùng 1 · Quán Rồng Lửa & Tây Bắc', sub: 'NPC: Quán Chủ (Bầu Cua), Thợ Bảy (Lò Rèn), Chú Tễu (Vòng Quay)' },
-  { id: 'region2', name: 'Vùng 2 · Ngũ Đại Võ Viện & Thất Sơn', sub: 'NPC: Sơn Quân (Tâm Pháp), Thợ Bảy (Lò Rèn), Vũ Bình (Sổ Án)' },
-  { id: 'region3', name: 'Vùng 3 · Kinh Thành Thăng Long', sub: 'NPC: Chú Tễu (Vòng Quay), Quán Chủ (Bầu Cua), Sứ Giả (Sổ Án)' },
-  { id: 'region4', name: 'Vùng 4 · Sông Hồng & Đèo Hải Vân', sub: 'NPC: Lão Ngư (Câu Cá), Vân Khách (Mê Cung), Thợ Bảy (Lò Rèn)' },
-  { id: 'region5', name: 'Vùng 5 · Biên Ải & Thiết Giáp Quân', sub: 'NPC: Tướng Quân (Boss Tuần), Liên Sư (Tâm Pháp), Thợ Bảy (Lò Rèn)' },
-  { id: 'region6', name: 'Vùng 6 · Hẻm Núi Đỏ Chi Lăng', sub: 'NPC: Đạo Tĩnh (Mê Cung), Đài Boss Tuần' },
-  { id: 'region7', name: 'Vùng 7 · Đỉnh Tây Bắc Trăng Máu', sub: 'NPC: Huyền Cơ (Sổ Án), Thợ Bảy (Thần Binh), Đài Boss Tuần' },
+  { id: 'inn', name: 'Vùng 1 · Quán Rồng Lửa & Tây Bắc', sub: 'NPC: Quán Chủ (Bầu Cua), Bà Tư (Lửa Trại), Thợ Bảy (Lò Rèn), Bảng Truy Nã' },
+  { id: 'region2', name: 'Vùng 2 · Ngũ Đại Võ Viện & Thất Sơn', sub: 'NPC: Võ Viện (Tâm Pháp), Lôi Đài Võ Lâm, Sổ Án & Bảo Tàng' },
+  { id: 'region3', name: 'Vùng 3 · Kinh Thành Thăng Long', sub: 'NPC: Chú Tễu (Vòng Quay), Tiêu Sư (Áp Tiêu Đường Dài)' },
+  { id: 'region4', name: 'Vùng 4 · Sông Hồng & Đèo Hải Vân', sub: 'NPC: Lão Ngư (Câu Cá), Đường Môn Thủ Vệ (Mê Cung Mật Khố)' },
+  { id: 'region5', name: 'Vùng 5 · Biên Ải Chi Lăng', sub: 'NPC: Tướng Quân (Đài Boss Tuần)' },
+  { id: 'region6', name: 'Vùng 6 · Hẻm Núi Đỏ', sub: 'NPC: Hùng Côn Đại Hiệp (Tháp Thí Luyện 100 Tầng)' },
+  { id: 'region7', name: 'Vùng 7 · Đỉnh Tây Bắc Trăng Máu', sub: 'NPC: Nguyệt Linh (Ngũ Hành Các 5 Hệ)' },
 ];
 
 const CHIBI_POOL_BY_SECT = {
@@ -1597,7 +1597,7 @@ const overworld = new OverworldEngine(el('world-canvas'), audio, {
     syncFloatingMapBtns(overworld.getActiveScene()?.id);
   },
   onTriggerEpisode: () => triggerEpisodeNow(),
-  onRequestBanter: (memberIds, recentIds) => pickPartyBanter(memberIds, save, recentIds),
+  onRequestBanter: (memberIds, recentIds) => pickPartyBanter(memberIds, save, recentIds, currentEpisode()?.chapter || 1),
   onBanterComplete: (banter) => {
     if (!banter?.idA || !banter?.idB) return;
     const res = addPairAffinity(save, banter.idA, banter.idB, 2);

@@ -803,7 +803,7 @@ function tierIndexForScore(score) {
  * Picks a natural, personality- & affinity-matched 2-3 turn banter exchange
  * between two currently visible party members (including 'hero' and active followers).
  */
-export function pickPartyBanter(memberIds, save, recentIds = []) {
+export function pickPartyBanter(memberIds, save, recentIds = [], chapterHint = null) {
   const unique = Array.from(new Set(memberIds || [])).filter(Boolean);
   if (unique.length < 2) return null;
 
@@ -820,7 +820,10 @@ export function pickPartyBanter(memberIds, save, recentIds = []) {
     [pairs[i], pairs[j]] = [pairs[j], pairs[i]];
   }
 
-  const curCh = Math.max(1, Number(save?.chapter) || 1);
+  const inferredCh = Number.isFinite(Number(save?.epIndex))
+    ? Math.min(28, Math.max(1, Math.floor(Number(save.epIndex) / 20) + 1))
+    : 1;
+  const curCh = Math.max(1, Number(chapterHint) || Number(save?.chapter) || inferredCh);
 
   // 0. Main Trio 3-way story-progressive banter when Trần Phong + Lôi Nam + Mai Tước travel together
   if (unique.includes('hero') && unique.includes('companion_01') && unique.includes('companion_08') && Math.random() < 0.42) {

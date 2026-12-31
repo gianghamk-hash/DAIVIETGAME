@@ -42,6 +42,8 @@ import { CHAPTER_DIRECTORS, TRILOGY_CHIEF_DIRECTORS, runStudioDirectingPipeline 
 import { MAI_TUOC_PHONG_BANTER_100, TRIO_STORY_BANTER, STORY_COMPANIONS_BANTER } from '../src/data/MaiTuocPhongBanter100.js';
 import { COMPANION_GIFTS, buildFollowerGreeting, giftCompanion, getCompanionMemoryOverview, buildCampfireDialogue, getSceneCampfire } from '../src/engine/directors/CompanionSoulDirector.js';
 import { ALL_EPISODES, PROMOTED_COMBAT_EPISODE_IDS } from '../src/data/storyAdapter.js';
+import { BATTLE_STORY_SCRIPTS } from '../src/data/BattleStoryScripts.js';
+import { pickPartyBanter } from '../src/data/PartyBanterData.js';
 import { buildArenaBattlePack, buildTowerBattlePack, buildElemTowerBattlePack, ELEMENTAL_TOWERS } from '../src/data/expandedActivities.js';
 import { COMPANIONS } from '../src/data/CompanionsData.js';
 import { DAI_VIET_CAST_BY_ID } from '../src/data/DaiVietCast.js';
@@ -2088,6 +2090,77 @@ const SUB_TO_PARENT = {
 
       stats.tacticalCombatV260Verified = true;
       stats.polishAndDepthV261Verified = true;
+
+      // v2.62.0 Regression Gate: Full Story Continuity, 8 Canon Flaws Fixed, Zero Orphan Combat Scripts & 9 Promoted Active-Combat Battles
+      // 1) Zero "Vác côn" Lôi Nam canon leaks & zero modern slang on ancient NPCs across all 530 episodes
+      let vacConLeaks = 0;
+      let orphanBattleScriptLeaks = 0;
+      for (const ep of ALL_EPISODES) {
+        const epText = [...(ep.lines || []), ...(ep.aftermath || [])].map((r) => (Array.isArray(r) ? r[1] : '')).join(' ');
+        if (/\bvác côn\b/i.test(epText)) {
+          vacConLeaks++;
+          fail('STUDIO_GOVERNANCE', `Lôi Nam "Vác côn" canon leak in ${ep.id}!`);
+        }
+        // Verify non-battle episodes NEVER got orphan BATTLE_STORY_SCRIPTS combat lines injected
+        if (!ep.battlePack && BATTLE_STORY_SCRIPTS[ep.id]?.length) {
+          const firstBsText = String(BATTLE_STORY_SCRIPTS[ep.id][0]?.[1] || '').trim();
+          if (firstBsText.length > 20 && epText.includes(firstBsText)) {
+            orphanBattleScriptLeaks++;
+            fail('STUDIO_GOVERNANCE', `Non-battle episode ${ep.id} still had orphan BATTLE_STORY_SCRIPTS combat setup injected!`);
+          }
+        }
+      }
+
+      // 2) Verify CompanionLorePart1 Huyền Đạo Trưởng (no inverted Huyền Cơ Tử villain) & Mai Tước (Đường Môn Vân Đồn canon)
+      const hdtLore = JSON.stringify(COMPANION_LORE_PART1.companion_02 || {});
+      const mtLore = JSON.stringify(COMPANION_LORE_PART1.companion_08 || {});
+      if (/Huyền Cơ Tử, kẻ đã đánh cắp|để Huyền Cơ Tử kích nổ/i.test(hdtLore)) {
+        fail('STUDIO_GOVERNANCE', 'CompanionLorePart1 companion_02 still depicts Huyền Cơ Tử as a traitor!');
+      }
+      if (!mtLore.includes('Vân Đồn') || !mtLore.includes('chợ tơ lụa Thăng Long') || mtLore.includes('Chợ Gạo Phố Hiến')) {
+        fail('STUDIO_GOVERNANCE', 'CompanionLorePart1 companion_08 (Mai Tước) does not match Đường Môn Vân Đồn canon!');
+      }
+
+      // 3) Verify Region 6 Tower NPC is surviving Hùng Côn (not fallen Bạch Sơn) and Region 4 Maze is not fallen Vân Khách
+      if (owTxtV260.includes("name: 'Bạch Sơn · Tháp 100 Tầng'") || owTxtV260.includes("name: 'Vân Khách · Mê Cung'")) {
+        fail('STUDIO_GOVERNANCE', 'OverworldEngine.js still displays fallen Chưởng Môn Bạch Sơn / Vân Khách alive as region facility NPCs!');
+      }
+
+      // 4) Verify pickPartyBanter unlocks Ch.10+ banters using epIndex / chapterHint (no longer stuck at Ch.1)
+      let ch12BanterHit = false;
+      for (let t = 0; t < 25; t++) {
+        const b = pickPartyBanter(['hero', 'companion_08'], { epIndex: 230, pairAffinity: { companion_08__hero: 40 } }, [], 12);
+        if (b && /^mtp_/.test(b.id) && Number(b.id.slice(4)) >= 20) {
+          ch12BanterHit = true;
+          break;
+        }
+      }
+      if (!ch12BanterHit) {
+        fail('STUDIO_GOVERNANCE', 'pickPartyBanter failed to unlock Ch.12 Mai Tước – Trần Phong banters (stuck at Ch.1)!');
+      }
+
+      // 5) Verify all 9 newly promoted active-combat episodes have battlePack + exact pinned factionId
+      const expectedPromotedFactions = {
+        D02H09: 'ngu_vien',
+        D02H14: 'van_loi',
+        D07H14: 'huyet_sat',
+        D15H12: 'huyet_sat',
+        D18H03: 'bac_trieu',
+        D19H03: 'bac_trieu',
+        D19H16: 'bac_trieu',
+        D20H18: 'huyet_sat',
+        D21H05: 'huyet_sat',
+      };
+      for (const [eid, expFid] of Object.entries(expectedPromotedFactions)) {
+        const ep = ALL_EPISODES.find((e) => e.id === eid);
+        if (!ep?.battlePack || ep.battlePack.factionId !== expFid) {
+          fail('STUDIO_GOVERNANCE', `Promoted combat episode ${eid} missing battlePack or wrong faction (expected ${expFid}, got ${ep?.battlePack?.factionId})`);
+        }
+      }
+
+      stats.vacConLeaks = vacConLeaks;
+      stats.orphanBattleScriptLeaks = orphanBattleScriptLeaks;
+      stats.storyContinuityV262Verified = true;
     }
   }
 

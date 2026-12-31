@@ -60,10 +60,10 @@ export const SCENE_FACILITIES = {
   region3_prison: [
     { id: 'fac_portal', name: 'Cổng Ra Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 205, y: 935 },
   ],
-  // VÙNG 4: Sông Hồng & Đèo (Độc quyền: Lão Ngư Câu Cá · Vân Khách Mê Cung)
+  // VÙNG 4: Sông Hồng & Đèo (Độc quyền: Lão Ngư Câu Cá · Đường Môn Mê Cung Mật Khố)
   region4: [
     { id: 'npc_fishing', sprite: 'bau_rach', name: 'Lão Ngư · Câu Cá', badge: 'CÂU CÁ', cta: 'Gặp Lão Ngư · Câu Cá Sông Hồng', action: 'view:fishing', color: '#38bdf8', x: 475, y: 525 },
-    { id: 'npc_maze', sprite: 'van_khach', name: 'Vân Khách · Mê Cung', badge: 'MÊ CUNG', cta: 'Gặp Vân Khách · Mê Cung Mật Khố', action: 'view:maze', color: '#c084fc', x: 255, y: 475 },
+    { id: 'npc_maze', sprite: 'ngu_vien', name: 'Mật Khố Vân Đồn · Mê Cung', badge: 'MÊ CUNG', cta: 'Gặp Đường Môn Thủ Vệ · Mê Cung Mật Khố', action: 'view:maze', color: '#c084fc', x: 255, y: 475 },
     { id: 'fac_portal', name: 'Bến Đá Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 355, y: 705 },
   ],
   region4_haivan: [
@@ -83,9 +83,9 @@ export const SCENE_FACILITIES = {
   region5_supply: [
     { id: 'fac_portal', name: 'Cổng Ra Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 365, y: 1255 },
   ],
-  // VÙNG 6: Hẻm Núi Đỏ (Độc quyền: Bạch Sơn Tháp 100 Tầng)
+  // VÙNG 6: Hẻm Núi Đỏ (Độc quyền: Hùng Côn Đại Hiệp · Tháp Thí Luyện 100 Tầng tưởng nhớ Bạch Sơn)
   region6: [
-    { id: 'npc_tower', sprite: 'bach_son', name: 'Bạch Sơn · Tháp 100 Tầng', badge: 'THÁP 100', cta: 'Leo Tháp Thí Luyện 100 Tầng', action: 'view:tower', color: '#c084fc', x: 501, y: 581 },
+    { id: 'npc_tower', sprite: 'companion_58', name: 'Hùng Côn · Tháp 100 Tầng', badge: 'THÁP 100', cta: 'Gặp Hùng Côn · Tháp Thí Luyện 100 Tầng', action: 'view:tower', color: '#c084fc', x: 501, y: 581 },
     { id: 'fac_portal', name: 'Cổng Ra Thế Giới', badge: 'THẾ GIỚI', cta: 'Ra Đại Bản Đồ Thế Giới', action: 'portal', color: '#a78bfa', x: 485, y: 975 },
   ],
   region6_command: [
@@ -173,7 +173,7 @@ export class OverworldEngine {
     this.portalTransition = { alpha: 0, hold: 0, label: '' };
     this._nearCampfire = null;
 
-    const MAP_VER = '2.61.0';
+    const MAP_VER = '2.62.0';
     this._mapUrls = {
       ch1: `./assets/images/maps/map_ch1.webp?v=${MAP_VER}`,
       filmset: `./assets/images/maps/map_ch1_filmset.webp?v=${MAP_VER}`,

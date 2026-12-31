@@ -548,7 +548,7 @@ export const CHAPTER_1_EPISODES = [
       ],
       [
         "Kha Vân",
-        "(Đi ngang đầu dốc nhắc gọn) Lấy đủ đinh sửa mái rồi thì về quán trước khi trời sập tối, tối nay đường núi ít người qua lại lắm."
+        "(Đi ngang đầu dốc nhắc gọn) Lấy đủ đinh sửa mái rồi thì về quán trước khi trời sập tối, đêm nay đường núi ít người qua lại lắm."
       ]
     ],
     "aftermath": []

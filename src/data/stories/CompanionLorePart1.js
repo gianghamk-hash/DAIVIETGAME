@@ -17,12 +17,12 @@ export const COMPANION_LORE_PART1 = {
       {
         title: 'Hồi II · Nửa Mảnh Mật Đồ Lục Thư & Lệnh Bắt Giả Vạn Lợi',
         subtitle: 'Biến cố hậu trường Thăng Long · Bến Chương Dương',
-        text: 'Trước khi bị sát hại tại Thăng Long, ông chú Lục Thư đã bí mật gửi nửa mảnh mật đồ Ngũ Hành xuống Bến Chương Dương nhờ Lôi Nam cất giữ. Anh giấu cuộn da thuộc ngay trong chốt rỗng nơi chuôi trường kiếm, kiên quyết không giao cho bất kỳ ai chưa chứng minh được chính nghĩa. Nhận ra manh mối chảy về bến sông, Trịnh Nghiêm cùng tay chân Vạn Lợi liền dựng lệnh bắt giả vu oan Lôi Nam cướp lương công để ép dân bến quay lưng và tạo cớ đánh úp. Dù vết thương Hắc Lôi trên vai trái gió vẫn nhức buốt, người kiếm khách trung niên ấy vẫn một mình giữ cầu gỗ, không lùi nửa bước trước áp lực của cả thương hội.'
+        text: 'Trước khi bị sát hại tại Thăng Long, ông chú Lục Thư đã bí mật gửi nửa mảnh mật đồ Ngũ Hành xuống Bến Chương Dương nhờ Lôi Nam cất giữ. Anh giấu cuộn da thuộc ngay trong chốt rỗng nơi chuôi trường kiếm, kiên quyết không giao cho bất kỳ ai chưa chứng minh được chính nghĩa. Nhận ra manh mối chảy về bến sông, Trịnh Nghiêm cùng tay chân Vạn Lợi liền dựng lệnh bắt giả vu oan Lôi Nam cướp lương công để ép dân bến quay lưng và tạo cớ đánh úp. Dù vết thương Hắc Lôi trên vai phải mỗi khi trái gió vẫn nhức buốt, người kiếm khách trung niên ấy vẫn một mình giữ cầu gỗ, không lùi nửa bước trước áp lực của cả thương hội.'
       },
       {
         title: 'Hồi III · Bến Chương Dương, Chi Lăng & Lôi Minh Trường Kiếm',
         subtitle: 'Trần Phong · Mai Tước · Bản Mệnh Trường Kiếm',
-        text: 'Ngày Trần Phong và Mai Tước mang lá thư của Lục Thư xuống tận Bến Chương Dương, Lôi Nam từng lạnh mặt rút kiếm đòi thử bản lĩnh trên cầu gỗ vì nỗi ám ảnh cũ với nhà họ Mai. Chỉ khi thấy Trần Phong giữ đúng lời hẹn không đánh hiểm, lại dùng luồng Lôi Quang xoa dịu vết sẹo Hắc Lôi trên vai và cùng anh liều mình giữ cầu cứu dân chài trong đêm hỏa công của Huyết Sát Tôn Giả, Lôi Nam mới thực sự mở lòng kết nghĩa huynh đệ. Cùng Thiết Giáp Quân đánh vỡ mặt nạ sắt của Thiết Diện Quỷ trên đèo Bắc rồi dứt điểm món nợ máu ba năm tại vách đá Chi Lăng, thanh «Lôi Minh Trường Kiếm» trên tay anh rũ sạch oán hận, hòa cùng song đoản đao của Mai Tước tạo nên tuyệt kỹ «Hành Đường Đồng Tâm» bảo vệ bình yên cho bến Chương Dương và đất Đại Việt.'
+        text: 'Ngày Trần Phong và Mai Tước mang lá thư của Lục Thư xuống tận Bến Chương Dương, Lôi Nam từng lạnh mặt rút kiếm đòi thử bản lĩnh trên cầu gỗ vì nỗi ám ảnh cũ sau đêm bị phản bội ba năm trước. Chỉ khi thấy Trần Phong giữ đúng lời hẹn không đánh hiểm, lại dùng luồng Lôi Quang xoa dịu vết sẹo Hắc Lôi trên vai và cùng anh liều mình giữ cầu cứu dân chài trong đêm hỏa công của Huyết Sát Tôn Giả, Lôi Nam mới thực sự mở lòng kết nghĩa huynh đệ. Cùng Thiết Giáp Quân đánh vỡ mặt nạ sắt của Thiết Diện Quỷ trên đèo Bắc rồi dứt điểm món nợ máu ba năm tại vách đá Chi Lăng, thanh «Lôi Minh Trường Kiếm» trên tay anh rũ sạch oán hận, hòa cùng song đoản đao của Mai Tước tạo nên tuyệt kỹ «Hành Đường Đồng Tâm» bảo vệ bình yên cho bến Chương Dương và đất Đại Việt.'
       }
     ]
   },
@@ -32,17 +32,17 @@ export const COMPANION_LORE_PART1 = {
       {
         title: 'Hồi I · Đạo Quán Sương Mù Trên Đỉnh Tản Viên',
         subtitle: 'Xuất xứ Sơn Tây',
-        text: 'Huyền Đạo Trưởng vốn là con thứ một nhà nho nghèo ở vùng Sơn Tây, từ nhỏ ốm yếu nên được cha gửi lên Thanh Vân Quán trên sườn núi Tản Viên làm tiểu đồng quét lá. Sư phụ thấy cậu có tĩnh khí hiếm gặp, bèn truyền cho bộ Thái Cực dưỡng sinh và phép điều tức. Mãi tới năm ba mươi tuổi, khi sư phụ viên tịch để lại bức thư mật dặn xuống núi tìm dấu tích một đạo sĩ phản đồ đang khuấy đục kinh thành, Huyền Đạo Trưởng mới lần đầu rời khỏi màn sương Tản Viên.'
+        text: 'Huyền Đạo Trưởng vốn là con thứ một nhà nho nghèo ở vùng Sơn Tây, từ nhỏ ốm yếu nên được cha gửi lên Thanh Vân Quán trên sườn núi Tản Viên làm tiểu đồng quét lá. Sư phụ thấy cậu có tĩnh khí hiếm gặp, bèn truyền cho bộ Thái Cực dưỡng sinh và phép điều tức. Mãi tới năm ba mươi tuổi, khi sư phụ viên tịch để lại bức thư mật dặn xuống núi tìm dấu tích một tà đạo sĩ phản đồ đang khuấy đục kinh thành, Huyền Đạo Trưởng mới lần đầu rời khỏi màn sương Tản Viên.'
       },
       {
-        title: 'Hồi II · Cuộc Gặp Chớp Nhoáng Với Huyền Cơ Tử',
+        title: 'Hồi II · Cuộc Chạm Trán Với Huyết Sát Tôn Giả',
         subtitle: 'Biến cố hậu trường Hoa Lư',
-        text: 'Người phản đồ trong di thư không ai khác chính là đồng môn năm xưa — Huyền Cơ Tử, kẻ đã đánh cắp nửa cuốn Bát Quái Trận Đồ rồi đầu quân làm quân sư cho thế lực ngầm sau lưng Trịnh Nghiêm. Trong lần chạm mặt ngoài thành cổ Hoa Lư, Huyền Đạo Trưởng vì niệm tình sư huynh đệ nên chần chừ nửa nhịp, để Huyền Cơ Tử kích nổ trận hàn sương làm thương nặng cả một đội dân binh đi cùng. Nỗi day dứt vì "lòng nhân đặt sai chỗ" khiến ông trở nên trầm mặc, luôn đứng tuyến trước đỡ đòn thay đồng đội.'
+        text: 'Kẻ phản đồ trong di thư không ai khác chính là tà đạo sĩ Huyết Sát Tôn Giả — kẻ từng phản bội chính đạo đánh cắp nửa cuốn Bát Quái Trận Đồ rồi bắt tay làm hậu thuẫn tà công cho Trịnh Nghiêm. Trong lần chạm mặt ngoài thành cổ Hoa Lư, Huyền Đạo Trưởng vì chần chừ nửa nhịp trước chiêu thức giống đồng môn năm xưa nên để Huyết Sát kích nổ trận hàn sương làm thương nặng cả một đội dân binh đi cùng. Nỗi day dứt vì "lòng nhân đặt sai chỗ" khiến ông trở nên trầm mặc, luôn đứng tuyến trước đỡ đòn thay đồng đội.'
       },
       {
         title: 'Hồi III · Thái Cực Y Tâm & Huyền Hư Phất Trần',
         subtitle: 'Trần Phong · Thanh Lan · Bản Mệnh',
-        text: 'Chính Thanh Lan là người đã thức trắng ba đêm dùng ngân châm bức hàn độc từ trận Hoa Lư ra khỏi kinh mạch ông, từ đó hai người lập nên thế phối hợp «Thái Cực Y Tâm» — ông mượn lực đánh lực ghìm địch, nàng giữ nhịp sinh khí cho cả đội. Dưới sự dẫn dắt quyết đoán của Trần Phong và lời khuyên tỉnh táo từ Đạo Tĩnh, Huyền Đạo Trưởng không còn do dự trước tà đạo nữa; cây «Huyền Hư Thái Cực Phất Trần» kết bằng tơ bạch mã của sư phụ nhờ vậy mà rũ sạch bụi trần, phát trọn uy lực.'
+        text: 'Chính Thanh Lan là người đã thức trắng ba đêm dùng ngân châm bức hàn độc từ trận Hoa Lư ra khỏi kinh mạch ông, từ đó hai người lập nên thế phối hợp «Thái Cực Y Tâm» — ông mượn lực đánh lực ghìm địch, nàng giữ nhịp sinh khí cho cả đội. Dưới sự dẫn dắt quyết đoán của Trần Phong cùng lời chỉ điểm của Huyền Cơ Tử và Đạo Tĩnh, Huyền Đạo Trưởng không còn do dự trước tà đạo nữa; cây «Huyền Hư Thái Cực Phất Trần» kết bằng tơ bạch mã của sư phụ nhờ vậy mà rũ sạch bụi trần, phát trọn uy lực.'
       }
     ]
   },
@@ -147,22 +147,22 @@ export const COMPANION_LORE_PART1 = {
     ]
   },
   companion_08: {
-    hometown: 'Chợ Gạo Phố Hiến · Hưng Yên',
+    hometown: 'Thương Cảng Vân Đồn · Đường Môn',
     chapters: [
       {
-        title: 'Hồi I · Chim Sẻ Áo Đỏ Trên Mái Ngói Phố Hiến',
-        subtitle: 'Xuất xứ Bến Chợ Gạo Phố Hiến',
-        text: 'Mai Tước mất cha mẹ trong trận vỡ đê năm lên sáu, lớn lên giữa đám trẻ bụi đời quanh bến chợ Gạo Phố Hiến, sống qua ngày nhờ những ổ bánh nguội và những buổi lượn lờ trên mái ngói nghe ngóng tin thương thuyền. Nhờ thân thủ nhanh nhẹn như chim sẻ và đôi mắt tinh tường không bỏ sót một ánh nhìn gian trá nào, cô bé được một nữ tiền bối ẩn danh của Cái Bang nhận làm đồ đệ, truyền cho bộ khinh công lướt nóc nhà và cặp song đoản đao sắc lạnh. Năm mười bảy tuổi, băng cướp sông nhận bạc từ thương hội Vạn Lợi phóng hỏa đốt sạch dãy nhà trọ ven bến để cướp đất dựng kho bí mật; Mai Tước liều mình cõng từng đứa trẻ gửi vào chùa rồi khoác chiếc áo đỏ thẫm, đeo bầu rượu ngang hông một mình ngược lên Thăng Long truy tìm kẻ chủ mưu.'
+        title: 'Hồi I · Nữ Hiệp Áo Đỏ Của Tuyến Vân Đồn',
+        subtitle: 'Xuất xứ Vân Đồn · Đệ tử Chưởng môn Vân Khách',
+        text: 'Mai Tước lớn lên nơi thương cảng Vân Đồn sầm uất, từ nhỏ đã theo học khinh công, ám khí và thuật mật báo dưới trướng Chưởng môn Vân Khách của Đường Môn. Cha nàng vốn là thương nhân lương thiện nắm tuyến hàng đường sông, còn chú Lục Thư là người giữ sổ đối chiếu mật đồ của thương đội. Khi thương hội Vạn Lợi dùng thủ đoạn bẩn ép cha nàng ký khế ước độc quyền và vu oan cho nhà họ Mai, Mai Tước khoác chiếc áo đỏ thẫm, đeo cặp song đoản đao cùng ống ám khí lên kinh thành Thăng Long theo lời hẹn của chú Lục Thư để thu thập bằng chứng rửa oan cho gia đình.'
       },
       {
-        title: 'Hồi II · Bẫy Tơ Thép Của Trịnh Nghiêm & Mối Duyên Quán Rồng Lửa',
+        title: 'Hồi II · Bẫy Tơ Thép Của Trịnh Nghiêm & Mạng Lưới Tin Ngầm Thăng Long',
         subtitle: 'Biến cố tại Ngõ Trúc Thăng Long',
-        text: 'Lần theo con dấu vận chuyển từ bến Phố Hiến lên Thăng Long, Mai Tước phát hiện kẻ giật dây đứng sau vụ đốt bến chợ chính là Trịnh Nghiêm — bộ não của mạng lưới Vạn Lợi đang bí mật tuồn quân khí cho quân Bắc Triều. Nóng lòng báo thù, nàng liều lĩnh đột nhập hậu viện phủ họ Trịnh giữa đêm không trăng và sập bẫy tơ thép chăng kín sân. Đúng lúc hàng chục mũi đao hộ vệ ập tới, Quán Chủ Quán Rồng Lửa kịp ném pháo khói cắt lưới cứu nàng thoát thân. Vết tơ thép cứa ngang cổ chân đã lành nhưng để lại cho Mai Tước tính khí sắc sảo, miệng luôn châm chọc để giấu nỗi lo cho đồng đội, hễ ngửi thấy mùi lừa lọc là cặp song đoản đao đã nằm gọn trong tay.'
+        text: 'Vừa lên tới kinh thành chưa kịp hội ngộ thì chú Lục Thư bị thích khách sát hại để bịt đầu mối, còn kho hồ sơ bị tay chân Trịnh Nghiêm đốt sạch trong đêm. Nóng lòng truy tìm kẻ chủ mưu, nàng liều lĩnh đột nhập hậu viện phủ họ Trịnh giữa đêm không trăng và sập bẫy tơ thép chăng kín sân. Vượt qua vòng vây với vết cứa ngang cổ chân, Mai Tước lập nên mạng lưới tin báo ngầm từ đám tiểu nhị và phu bến Thăng Long, giữ vẻ sắc sảo hay châm chọc để giấu nỗi lo cho đồng đội.'
       },
       {
         title: 'Hồi III · Song Đoản Đao Khóa Hậu & Ngọn Lửa Bên Trần Phong',
         subtitle: 'Trần Phong · Lôi Nam · Bản Mệnh',
-        text: 'Ở Quán Rồng Lửa, Mai Tước gặp Trần Phong — người đàn ông xa lạ chẳng màng danh lợi giang hồ, chịu nghe nàng cằn nhằn đủ điều nhưng trước mọi hiểm nguy đều đứng ra gánh vác đến cùng. Nàng cùng người kiếm khách trung niên trầm lặng Lôi Nam trở thành cặp bài trùng khét tiếng khắp Đại Việt với chiêu «Hành Đường Đồng Tâm»: Mai Tước phóng người áp sát xé toạc hậu tuyến địch bằng song đoản đao lóe ánh đỏ, còn Lôi Nam giữ vững chính diện khóa chết đường lui. Cặp song đao cùng bầu rượu cũ theo nàng từ Phố Hiến tới Thăng Long, Sông Hồng rồi Đỉnh Tây Bắc không còn chỉ để trả thù riêng, mà để giữ cho những mái nhà bình yên không bao giờ phải chìm trong lửa đạn một lần nữa.'
+        text: 'Tại chợ tơ lụa Thăng Long, Mai Tước gặp Trần Phong — chàng trai kỳ lạ chẳng màng danh lợi giang hồ, chịu nghe nàng cằn nhằn đủ điều nhưng trước mọi hiểm nguy đều đứng ra gánh vác đến cùng. Sau khi xuống Bến Chương Dương mở lòng cùng kiếm khách trung niên trầm lặng Lôi Nam rồi ghé Quán Rồng Lửa gắn kết thành bộ ba sinh tử, nàng và Lôi Nam trở thành cặp bài trùng khét tiếng khắp Đại Việt với chiêu «Hành Đường Đồng Tâm»: Mai Tước phóng người áp sát xé toạc hậu tuyến địch bằng song đoản đao lóe ánh đỏ, còn Lôi Nam giữ vững chính diện khóa chết đường lui. Từ Thăng Long, Sông Hồng, Chi Lăng cho tới Đỉnh Tây Bắc, cặp song đao theo nàng tiếp nối di nguyện sư phụ Vân Khách để giữ bình yên cho mọi mái nhà Đại Việt.'
       }
     ]
   },
