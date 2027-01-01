@@ -173,7 +173,7 @@ export class OverworldEngine {
     this.portalTransition = { alpha: 0, hold: 0, label: '' };
     this._nearCampfire = null;
 
-    const MAP_VER = '2.62.0';
+    const MAP_VER = '2.63.0';
     this._mapUrls = {
       ch1: `./assets/images/maps/map_ch1.webp?v=${MAP_VER}`,
       filmset: `./assets/images/maps/map_ch1_filmset.webp?v=${MAP_VER}`,

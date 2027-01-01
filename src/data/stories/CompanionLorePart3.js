@@ -31,9 +31,9 @@ export const COMPANION_LORE_PART3 = {
         text: 'Đỗ Quyên lớn lên giữa thung lũng hoa đỗ quyên đỏ rực dưới chân dãy Hoàng Liên Sơn, nơi bà ngoại nàng nổi tiếng khắp vùng nhờ phép dùng phấn hoa rừng trị độc côn trùng và vết thương rắn cắn. Sớm được một nữ cao thủ Đường Môn thu nhận, nàng biến kỹ nghệ chiết xuất tinh hoa thảo mộc thành bộ Huyền Châm Độc Pháp tinh tế. Khi những toán người lạ mặt từ phương Bắc kéo vào rừng khai thác khoáng sản độc hại làm ô nhiễm dòng suối bản làng, nàng rời núi đi tìm nguồn cơn.'
       },
       {
-        title: 'Hồi II · Thung Lũng Chết & Cuộc Chạm Trán Độc Lê',
+        title: 'Hồi II · Thung Lũng Chết & Cuộc Chạm Trán Độc Lệ',
         subtitle: 'Biến cố tại Hẻm Núi Tây Bắc',
-        text: 'Lần theo dấu vết nguồn nước nhiễm độc, Đỗ Quyên phát hiện chính tay chân của Độc Lê đã thử nghiệm loại độc thảo ăn mòn đất đá ngay thượng nguồn bản nàng. Nàng liều mình phóng châm phá hủy ba thùng thuốc độc nhưng bị màn sương tím của Độc Lê phản kích làm tổn thương giọng nói, từ đó nàng ít nói chuyện hẳn, chỉ dùng ánh mắt sắc lạnh và những mũi kim mảnh như sợi tóc để trả lời kẻ thù.'
+        text: 'Lần theo dấu vết nguồn nước nhiễm độc, Đỗ Quyên phát hiện chính tay chân của Độc Lệ đã thử nghiệm loại độc thảo ăn mòn đất đá ngay thượng nguồn bản nàng. Nàng liều mình phóng châm phá hủy ba thùng thuốc độc nhưng bị màn sương tím của Độc Lệ phản kích làm tổn thương giọng nói, từ đó nàng ít nói chuyện hẳn, chỉ dùng ánh mắt sắc lạnh và những mũi kim mảnh như sợi tóc để trả lời kẻ thù.'
       },
       {
         title: 'Hồi III · Độc Ảnh Huyền Châm & Đỗ Quyên Huyền Độc Châm',
@@ -51,9 +51,9 @@ export const COMPANION_LORE_PART3 = {
         text: 'Nguyệt Cầm Chưởng Môn xuất thân từ một chi nhánh Võ Đang lấy âm luật nhập kiếm đạo, lập am nhỏ bên núi Non Nước soi bóng xuống sông Đáy. Suốt mười năm giữ chức chưởng môn, bà nổi tiếng khắp giới võ lâm bởi chín dây đàn cổ có thể gảy ra kiếm khí sắc như dao cạo mà không cần chạm vào vỏ kiếm. Khi biến cố thành cổ Hoa Lư lan rộng đe dọa sự yên bình của cả vùng Ninh Bình, bà đích thân ôm đàn xuống núi bảo vệ đệ tử và dân chúng.'
       },
       {
-        title: 'Hồi II · Khúc Đàn Đứt Dây Trước Bóng Trăng Nguyệt Linh',
+        title: 'Hồi II · Khúc Đàn Đứt Dây Trước Tà Trận Huyết Nguyệt',
         subtitle: 'Biến cố tại Thành Cổ Hoa Lư',
-        text: 'Trong một đêm trăng tròn gần cửa thành cổ Hoa Lư, Nguyệt Cầm Chưởng Môn từng đối mặt với Nguyệt Linh — nữ trấn thủ bí cảnh bị hàn khí và chấp niệm cũ chi phối. Cuộc đấu nội lực giữa tiếng đàn và hàn nguyệt kéo dài suốt một canh giờ làm đứt phăng ba sợi dây tơ cổ, khiến bà phải rút lui trong tiếc nuối vì chưa thể đánh thức phần nhân tính còn sót lại trong đối thủ. Từ đêm ấy, bà luôn tìm kiếm một người có đủ chính khí để cùng mình phá giải lời nguyền Hoa Lư.'
+        text: 'Trong một đêm trăng tròn gần cửa thành cổ Hoa Lư, Nguyệt Cầm Chưởng Môn từng đối mặt toán hộ pháp Huyết Sát Giáo giăng tà trận Huyết Nguyệt hòng khống chế tinh thần dân làng quanh bến. Cuộc đấu nội lực giữa tiếng đàn chính khí và tà âm Huyết Vụ kéo dài suốt một canh giờ làm đứt phăng ba sợi dây tơ cổ, đổi lại bà giữ trọn sự tỉnh táo cho cả trăm người dân thoát khỏi vòng vây. Từ đêm ấy, bà luôn tìm kiếm những hậu bối đủ chính khí để cùng mình nhổ tận gốc họa Huyết Sát.'
       },
       {
         title: 'Hồi III · Minh Nguyệt Kiếm Cầm & Nguyệt Hạ Cửu Huyền Cầm',
@@ -71,9 +71,9 @@ export const COMPANION_LORE_PART3 = {
         text: 'Lôi Chấn Thiền Sư xuất gia từ năm mười bốn tuổi tại chùa Dâu — ngôi cổ tự gắn liền với tín ngưỡng Tứ Pháp và thần sấm Pháp Lôi vùng Kinh Bắc. Giọng niệm kinh của ông vang rền như sấm động giữa trời quang, kết hợp cùng Thiếu Lâm Sư Tử Hống tạo thành nội lực chấn nhiếp tà ma. Khi chiến loạn khiến dân vùng sông Đuống phải bỏ nhà đi lánh nạn, ông mang theo cây kim cang chử rời chùa đi mở đường hộ tống bà con.'
       },
       {
-        title: 'Hồi II · Tiếng Sấm Phá Vỡ Trận Pháp Huyền Cơ Tử',
+        title: 'Hồi II · Tiếng Sấm Phá Vỡ Huyễn Trận Huyết Sát',
         subtitle: 'Biến cố tại Bãi Sông Đuống',
-        text: 'Giữa màn sương ảo giác do Huyền Cơ Tử giăng ra để cô lập đoàn dân tị nạn, Lôi Chấn Thiền Sư ngồi kiết già ngay tâm trận, dồn toàn bộ chân khí hét lên một tiếng Sư Tử Hống làm vỡ tan ảo ảnh nhưng cũng khiến cổ họng ông bật máu và mất giọng suốt nửa tháng. Từ sau trận đó, ông nói năng cực kỳ kiệm lời, nhưng mỗi lần vung chử gầm vang giữa chiến trận đều khiến tinh thần quân địch rúng động.'
+        text: 'Giữa màn sương ảo giác Huyết Vụ do Huyết Sát Giáo giăng ra để cô lập đoàn dân tị nạn, Lôi Chấn Thiền Sư ngồi kiết già ngay tâm trận, dồn toàn bộ chân khí hét lên một tiếng Sư Tử Hống làm vỡ tan ảo ảnh nhưng cũng khiến cổ họng ông bật máu và mất giọng suốt nửa tháng. Từ sau trận đó, ông nói năng cực kỳ kiệm lời, nhưng mỗi lần vung chử gầm vang giữa chiến trận đều khiến tinh thần quân địch rúng động.'
       },
       {
         title: 'Hồi III · Lôi Âm Tịnh Liên & Lôi Công Kim Cang Hàng Ma Chử',
@@ -293,7 +293,7 @@ export const COMPANION_LORE_PART3 = {
       {
         title: 'Hồi II · Cơn Sốt Độc Trong Trại Tị Nạn',
         subtitle: 'Biến cố tại Bờ Sông Đà',
-        text: 'Trong đợt dịch độc do tàn quân Độc Lê gây ra ở trại tị nạn ven sông Đà, nhiều thầy lang sợ lây nhiễm mà bỏ đi, chỉ có Thanh Tâm kiên trì ở lại nấu thuốc và truyền nội lực điều hòa thân nhiệt cho từng đứa trẻ. Đích thân nàng bị nhiễm độc nhẹ đến mức sốt li bì hai ngày liền, nhưng vừa tỉnh dậy việc đầu tiên nàng làm vẫn là kiểm tra mạch cho bệnh nhân bên cạnh. Chính sự tận tụy không màng thân mình ấy đã khiến tiếng lành của nàng truyền khắp doanh trại.'
+        text: 'Trong đợt dịch độc do tàn quân Độc Lệ gây ra ở trại tị nạn ven sông Đà, nhiều thầy lang sợ lây nhiễm mà bỏ đi, chỉ có Thanh Tâm kiên trì ở lại nấu thuốc và truyền nội lực điều hòa thân nhiệt cho từng đứa trẻ. Đích thân nàng bị nhiễm độc nhẹ đến mức sốt li bì hai ngày liền, nhưng vừa tỉnh dậy việc đầu tiên nàng làm vẫn là kiểm tra mạch cho bệnh nhân bên cạnh. Chính sự tận tụy không màng thân mình ấy đã khiến tiếng lành của nàng truyền khắp doanh trại.'
       },
       {
         title: 'Hồi III · Bạch Liên Tịnh Thủy & Thanh Tâm Lưu Ly Phất',
@@ -393,7 +393,7 @@ export const COMPANION_LORE_PART3 = {
       {
         title: 'Hồi II · Bản Nhạc Hóa Giải Sát Khí Thành Cổ Hoa Lư',
         subtitle: 'Biến cố tại Thành Cổ Hoa Lư',
-        text: 'Khi đội tiền trạm của nghĩa quân bị hàn khí của Nguyệt Linh và ảo trận của Huyền Cơ Tử làm rối loạn tâm trí gần thành cổ Hoa Lư, Thiên Âm Thánh Sứ đã ngồi giữa làn mưa tên gảy trọn khúc Phượng Hoàng Khúc để kéo mọi người tỉnh lại. Mười đầu ngón tay ông rớm máu vì gảy dây đàn quá gấp, nhưng đổi lại cả trăm chiến binh đã thoát khỏi cảnh tự tương tàn. Trận ấy khắc sâu trong ông niềm tin rằng âm nhạc chính khí mạnh hơn mọi phép mê hoặc.'
+        text: 'Khi đội tiền trạm của nghĩa quân bị tà khí của Huyết Sát Giáo và ảo trận Huyết Vụ làm rối loạn tâm trí gần thành cổ Hoa Lư, Thiên Âm Thánh Sứ đã ngồi giữa làn mưa tên gảy trọn khúc Phượng Hoàng Khúc để kéo mọi người tỉnh lại. Mười đầu ngón tay ông rớm máu vì gảy dây đàn quá gấp, nhưng đổi lại cả trăm chiến binh đã thoát khỏi cảnh tự tương tàn. Trận ấy khắc sâu trong ông niềm tin rằng âm nhạc chính khí mạnh hơn mọi phép mê hoặc.'
       },
       {
         title: 'Hồi III · Kim Cang Thiên Âm & Thiên Âm Phượng Hoàng Cầm',

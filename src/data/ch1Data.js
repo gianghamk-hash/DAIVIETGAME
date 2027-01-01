@@ -678,7 +678,7 @@ export const CHAPTER_1_EPISODES = [
     "lines": [
       [
         "Người kể",
-        "Đánh lui toán sát thủ áo đen do Hà Lập dẫn tới xong, sáng sớm vài người dân hiếu kỳ kéo tới xì xào gọi Phong là 'Lôi Công hạ phàm', thậm chí có kẻ quay sang chất vấn người giữ miếu vì sao không lập bàn thờ. Phong đang buộc lại dây giày liền đứng dậy, bước thẳng ra giữa sân."
+        "Đánh lui toán mật thám áo đen Hắc Ảnh Minh xong, sáng sớm vài người dân hiếu kỳ kéo tới xì xào gọi Phong là 'Lôi Công hạ phàm', thậm chí có kẻ quay sang chất vấn người giữ miếu vì sao không lập bàn thờ. Phong đang buộc lại dây giày liền đứng dậy, bước thẳng ra giữa sân."
       ],
       [
         "Trần Phong",

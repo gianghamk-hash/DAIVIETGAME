@@ -4,7 +4,10 @@
  * và lỗi lặp thoại trước/sau trận.
  */
 
+import { BESPOKE_AFTERMATH_EXPANDED } from './BattleAftermathExpanded.js';
+
 export const BESPOKE_AFTERMATH = Object.freeze({
+  ...BESPOKE_AFTERMATH_EXPANDED,
   // === CHƯƠNG 1 (8 trận) ===
   D01H04: [
     ['Người kể', 'Đám tuần đinh Vạn Lợi bị quầng lửa xanh cùng mũi kiếm lạnh băng của Kha Vân dọa cho lùi bước tán loạn. Vũng dầu dần tắt, nhưng những lời xì xào về "Đại Tiên tay không gọi lửa" đã bắt đầu lan nhanh khắp sân hội.'],

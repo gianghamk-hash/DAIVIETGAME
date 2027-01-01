@@ -2,7 +2,7 @@
  * 20 nhân vật đầu tiên (companion_01 -> companion_20): 60 Hồi viết riêng 100%.
  * Mỗi nhân vật gồm đủ:
  *  - Hồi I: Xuất xứ Đại Việt, gia cảnh/thân nhân, lý do rời quê.
- *  - Hồi II: Biến cố cuộc đời gắn chặt hậu trường chính truyện (Đỗ Mậu, Cao Lệ, Trịnh Nghiêm, Độc Lê, Hoa Lư, Chi Lăng...).
+ *  - Hồi II: Biến cố cuộc đời gắn chặt hậu trường chính truyện (Đỗ Mậu, Cao Lệ, Trịnh Nghiêm, Độc Lệ, Hoa Lư, Chi Lăng...).
  *  - Hồi III: Liên kết Trần Phong + đồng đội Hợp kích + NPC chủ chốt + nguồn gốc Bản Mệnh Thần Binh.
  */
 export const COMPANION_LORE_PART1 = {
@@ -55,9 +55,9 @@ export const COMPANION_LORE_PART1 = {
         text: 'Thanh Lan sinh ra trong y quán nhỏ ven sông Đáy, cha là thầy lang nổi tiếng mát tay chữa bệnh cho dân chài không lấy tiền, còn mẹ sớm mất vì dịch sốt rừng. Từ bé nàng đã thuộc mùi cam thảo, xuyên khung trước khi thuộc mặt chữ, rồi được một vị sư cô Nga Mi ghé trú mưa thu nhận truyền dạy y võ. Khi quân triều đình và bọn thu tô kéo về vơ vét sạch kho dược liệu trong vùng, cha nàng ngã bệnh không thuốc cứu, Thanh Lan buộc phải gói gém hộp châm rời quê đi tìm nguồn thuốc và lẽ phải.'
       },
       {
-        title: 'Hồi II · Ba Đêm Cứu Người Trước Lồng Dây Độc Lê',
+        title: 'Hồi II · Ba Đêm Cứu Người Trước Lồng Dây Độc Lệ',
         subtitle: 'Biến cố tại Cửa Rừng U Minh',
-        text: 'Trên đường tìm thảo dược quý gần cửa rừng U Minh, đoàn người tị nạn đi cùng Thanh Lan lọt vào ổ phục kích dây leo tẩm độc của Độc Lê. Nàng liều mình ở lại giải độc cho bảy đứa trẻ, bị gai độc quẹt rách cổ tay trái khiến đến giờ mỗi khi trở trời bàn tay vẫn run nhẹ nếu vận nội lực quá lâu. Biến cố ấy dạy Thanh Lan rằng y thuật chỉ cứu được người đã ngã, muốn giữ họ sống sót phải có người đủ sức chém đứt bàn tay gieo độc.'
+        text: 'Trên đường tìm thảo dược quý gần cửa rừng U Minh, đoàn người tị nạn đi cùng Thanh Lan lọt vào ổ phục kích dây leo tẩm độc của Độc Lệ. Nàng liều mình ở lại giải độc cho bảy đứa trẻ, bị gai độc quẹt rách cổ tay trái khiến đến giờ mỗi khi trở trời bàn tay vẫn run nhẹ nếu vận nội lực quá lâu. Biến cố ấy dạy Thanh Lan rằng y thuật chỉ cứu được người đã ngã, muốn giữ họ sống sót phải có người đủ sức chém đứt bàn tay gieo độc.'
       },
       {
         title: 'Hồi III · Thanh Liên Ngọc Địch & Nhịp Thở Đồng Hành',
@@ -115,14 +115,14 @@ export const COMPANION_LORE_PART1 = {
         text: 'Lý Độc Thủ sinh ra trong gia đình ba đời sống bằng nghề bắt rắn lấy mật và bào chế thuốc giải nọc giữa rừng tràm U Minh. Người làng vừa cần thuốc của cha con hắn vừa sợ mùi thảo dược tanh nồng quanh nhà nên luôn giữ khoảng cách. Sau khi cha bị rắn chúa cắn mất vì cứu một đoàn thương lái lạc rừng mà họ chẳng thèm ngoái lại cảm ơn, Lý Độc Thủ bỏ rừng lên Bắc, mang theo tâm niệm lạnh băng rằng chỉ có độc dược mới không biết phản bội.'
       },
       {
-        title: 'Hồi II · Mối Thù Nghề Độc Với Độc Lê',
+        title: 'Hồi II · Mối Thù Nghề Độc Với Độc Lệ',
         subtitle: 'Biến cố tại Bến Đò Xương Rồng',
-        text: 'Lên tới miền Bắc, Lý Độc Thủ từng bị Độc Lê mời hợp tác điều chế thứ phấn độc làm tê liệt dân phu công trường. Khi hắn thẳng thừng từ chối vì trái lời thề của cha ("dùng độc trị kẻ ác, không hạ độc kẻ yếu"), Độc Lê sai người phóng hỏa đốt sạch dược phòng và hạ độc ngược lên hai bàn tay hắn. Hắn phải tự trích máu giải độc suốt bảy ngày, khiến mười đầu ngón tay tím thẫm vĩnh viễn và tính khí càng thêm cay nghiệt, khó gần.'
+        text: 'Lên tới miền Bắc, Lý Độc Thủ từng bị Độc Lệ mời hợp tác điều chế thứ phấn độc làm tê liệt dân phu công trường. Khi hắn thẳng thừng từ chối vì trái lời thề của cha ("dùng độc trị kẻ ác, không hạ độc kẻ yếu"), Độc Lệ sai người phóng hỏa đốt sạch dược phòng và hạ độc ngược lên hai bàn tay hắn. Hắn phải tự trích máu giải độc suốt bảy ngày, khiến mười đầu ngón tay tím thẫm vĩnh viễn và tính khí càng thêm cay nghiệt, khó gần.'
       },
       {
         title: 'Hồi III · Độc Ảnh Huyền Châm & Ngũ Độc Bích Xà Trảo',
         subtitle: 'Trần Phong · Đỗ Quyên · Bản Mệnh',
-        text: 'Giữa lúc tưởng mình mãi là kẻ bị giang hồ xa lánh, Lý Độc Thủ lại được Trần Phong tin tưởng giao trọn việc giải độc nước giếng cho quân doanh, còn Đỗ Quyên Huyền Châm thì chẳng hề ngại đôi bàn tay tím ngắt của hắn. Hai người phối hợp «Độc Ảnh Huyền Châm» ăn ý đến mức kẻ địch chưa kịp trở tay đã mất sạch sức chiến đấu. Đôi «Ngũ Độc Bích Xà Trảo» đúc từ nanh rắn chúa U Minh cha để lại cuối cùng cũng tìm được mục tiêu xứng đáng: xóa sạch tàn dư của Độc Lê.'
+        text: 'Giữa lúc tưởng mình mãi là kẻ bị giang hồ xa lánh, Lý Độc Thủ lại được Trần Phong tin tưởng giao trọn việc giải độc nước giếng cho quân doanh, còn Đỗ Quyên Huyền Châm thì chẳng hề ngại đôi bàn tay tím ngắt của hắn. Hai người phối hợp «Độc Ảnh Huyền Châm» ăn ý đến mức kẻ địch chưa kịp trở tay đã mất sạch sức chiến đấu. Đôi «Ngũ Độc Bích Xà Trảo» đúc từ nanh rắn chúa U Minh cha để lại cuối cùng cũng tìm được mục tiêu xứng đáng: xóa sạch tàn dư của Độc Lệ.'
       }
     ]
   },
@@ -237,7 +237,7 @@ export const COMPANION_LORE_PART1 = {
       {
         title: 'Hồi II · Trận Thua Mất Tiếng Trước Thiết Diện Quỷ',
         subtitle: 'Biến cố tại Bãi Đá Sông Nhuệ',
-        text: 'Vừa xuống núi với lòng kiêu ngạo tuổi trẻ, Trọng thách đấu Thiết Diện Quỷ khi thấy gã cướp ngựa của dân làng. Vì chỉ biết dồn sức chém thẳng mà thiếu biến hóa, thanh kiếm sắt của chàng bị chùy Thiết Diện Quỷ đập gãy làm đôi, bản thân chàng bị đánh văng xuống bãi đá bất tỉnh. Chàng lấy biệt hiệu "Bất Khắc" để tự nhắc mình về nỗi nhục bại trận ấy — không phải vì chưa từng thua, mà vì tuyệt đối không chịu khuất phục sau thất bại.'
+        text: 'Vừa xuống núi với lòng kiêu ngạo tuổi trẻ, Trọng thách đấu Thiết Diện Quỷ khi thấy gã cướp ngựa của dân làng. Vì chỉ biết dồn sức chém thẳng mà thiếu biến hóa, thanh kiếm sắt của chàng bị trọng đao Hắc Lôi của Thiết Diện Quỷ đập gãy làm đôi, bản thân chàng bị đánh văng xuống bãi đá bất tỉnh. Chàng lấy biệt hiệu "Bất Khắc" để tự nhắc mình về nỗi nhục bại trận ấy — không phải vì chưa từng thua, mà vì tuyệt đối không chịu khuất phục sau thất bại.'
       },
       {
         title: 'Hồi III · Bất Khắc Huyền Thiết Trọng Kiếm & Đôi Cánh Văn Võ',

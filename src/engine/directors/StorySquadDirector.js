@@ -40,6 +40,7 @@ export const STRICT_STORY_SQUADS = {
 const FORBIDDEN_STORY_ALLIES = {
   D07H03: ['companion_01'],
   D07H05: ['companion_01'],
+  D17H16: ['companion_10'],
   D24H14: ['companion_58', 'companion_10', 'companion_56', 'companion_59'],
   D28H05: ['companion_13'],
   D28H08: ['companion_19'],
@@ -58,6 +59,8 @@ const KV_ABSENT_EPISODES = new Set([
 
 // Curated mandatory story combat allies per episode (exact verified companion_XX IDs)
 const CURATED_STORY_ALLIES = {
+  // Ch.2: Khảo sát cuối tuần nhập môn — Mộc An & Thanh Lan phối hợp đội hình cùng Trần Phong
+  D02H18: ['companion_23', 'companion_03'],
   // Ch.3: Ngũ Viện — Thiết Yến & Mộc An đồng hành khảo hạch
   D03H18: ['companion_53', 'companion_23'],
   // Ch.4: Đường núi Tây Bắc — Mộc An

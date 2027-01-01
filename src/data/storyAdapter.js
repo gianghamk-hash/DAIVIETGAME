@@ -324,6 +324,113 @@ const CANONICAL_BATTLE_OVERRIDES = {
       { name: 'Truy Phong', sprite: 'companion_56', templateId: 'companion_56', hp: Math.round(hp * 0.92), atk: Math.round(atk * 0.96), def, x: 3, y: 2 },
     ],
   },
+  D06H10: {
+    factionId: 'hac_anh',
+    factionName: 'Thích Khách Phóng Hỏa Kho Cổ Thư',
+    enemies: (hp, atk, def) => [
+      { name: 'Thích Khách Phóng Hỏa', sprite: 'hac_anh', hp: Math.round(hp * 1.02), atk: Math.round(atk * 0.96), def: def + 2, x: 2, y: 1 },
+      { name: 'Sát Thủ Hắc Ảnh', sprite: 'hac_anh', hp: Math.round(hp * 0.84), atk: Math.round(atk * 0.92), def, x: 1, y: 2 },
+    ],
+  },
+  D10H02: {
+    factionId: 'van_loi',
+    factionName: 'Côn Đồ Vạn Lợi Quán Bến Lục Đầu',
+    enemies: (hp, atk, def) => [
+      { name: 'Đầu Mục Áo Nâu Vạn Lợi', sprite: 'van_loi', hp: Math.round(hp * 1.04), atk: Math.round(atk * 0.96), def: def + 2, x: 2, y: 1 },
+      { name: 'Đao Thủ Vạn Lợi', sprite: 'van_loi', hp: Math.round(hp * 0.84), atk: Math.round(atk * 0.92), def, x: 1, y: 2 },
+      { name: 'Tuần Đinh Vạn Lợi', sprite: 'van_loi', hp: Math.round(hp * 0.8), atk: Math.round(atk * 0.9), def, x: 3, y: 2 },
+    ],
+  },
+  D20H17: {
+    factionId: 'bac_trieu',
+    factionName: 'Toán Cảm Tử Phá Cầu Gỗ Bắc Triều',
+    enemies: (hp, atk, def) => [
+      { name: 'Đội Trưởng Phá Cầu Bắc Triều', sprite: 'thiet_ky', hp: Math.round(hp * 1.08), atk: Math.round(atk * 1.02), def: def + 4, x: 2, y: 1 },
+      { name: 'Thiết Kỵ Tiền Phong', sprite: 'thiet_ky', hp: Math.round(hp * 0.84), atk: Math.round(atk * 0.95), def, x: 1, y: 2 },
+      { name: 'Cung Thủ Bắc Triều', sprite: 'thiet_ky', hp: Math.round(hp * 0.8), atk: Math.round(atk * 0.96), def: Math.max(18, def - 3), x: 3, y: 2 },
+    ],
+  },
+  D12H09: {
+    factionId: 'van_loi',
+    factionName: 'Lính Đánh Thuê Phá Cầu Vạn Lợi',
+    enemies: (hp, atk, def) => [
+      { name: 'Đội Trưởng Lính Đánh Thuê', sprite: 'van_loi', hp: Math.round(hp * 1.05), atk: Math.round(atk * 0.98), def: def + 3, x: 2, y: 1 },
+      { name: 'Đao Thủ Vạn Lợi', sprite: 'van_loi', hp: Math.round(hp * 0.86), atk: Math.round(atk * 0.94), def, x: 1, y: 2 },
+      { name: 'Hộ Vệ Thương Hội', sprite: 'van_loi', hp: Math.round(hp * 0.82), atk: Math.round(atk * 0.9), def, x: 3, y: 2 },
+    ],
+  },
+  D12H19: {
+    factionId: 'huyet_sat',
+    factionName: 'Chốt Chặn Hộ Pháp Áo Đỏ · Đèo Hải Vân',
+    enemies: (hp, atk, def) => [
+      { name: 'Hộ Pháp Áo Đỏ Huyết Sát', sprite: 'huyet_sat_linh', hp: Math.round(hp * 1.38), atk: Math.round(atk * 1.12), def: def + 7, isBoss: true, x: 2, y: 1 },
+      { name: 'Huyết Vụ Thích Khách', sprite: 'huyet_sat_linh', hp: Math.round(hp * 0.65), atk: Math.round(atk * 0.86), def, x: 1, y: 2 },
+      { name: 'Huyết Độc Sứ', sprite: 'huyet_sat_linh', hp: Math.round(hp * 0.58), atk: Math.round(atk * 0.88), def: Math.max(18, def - 3), x: 3, y: 2 },
+    ],
+  },
+  D13H02: {
+    factionId: 'hac_anh',
+    factionName: 'Sát Thủ Giả Dạng Thương Nhân · Miếu Cổ',
+    enemies: (hp, atk, def) => [
+      { name: 'Ám Sứ Giả Thương Nhân', sprite: 'hac_anh', hp: Math.round(hp * 1.08), atk: Math.round(atk * 1.0), def: def + 3, x: 2, y: 1 },
+      { name: 'Sát Thủ Hắc Ảnh', sprite: 'hac_anh', hp: Math.round(hp * 0.84), atk: Math.round(atk * 0.94), def, x: 1, y: 2 },
+      { name: 'Ám Tiêu Hắc Ảnh', sprite: 'hac_anh', hp: Math.round(hp * 0.8), atk: Math.round(atk * 0.96), def: Math.max(18, def - 3), x: 3, y: 2 },
+    ],
+  },
+  D17H16: {
+    factionId: 'ngu_vien',
+    factionName: 'Đối Luyện Mưa Phùn · Thần Cung Bách Bộ',
+    exactEnemies: true,
+    isDuel: true,
+    enemies: (hp, atk, def) => [
+      { name: 'Bách Bộ · Thần Cung Đối Luyện', sprite: 'companion_10', templateId: 'companion_10', hp: Math.round(hp * 1.25), atk: Math.round(atk * 1.0), def: def + 5, isBoss: true, x: 2, y: 1 },
+    ],
+  },
+  D18H18: {
+    factionId: 'huyet_sat',
+    factionName: 'Đoàn Xe Vật Liệu Huyết Đàn',
+    enemies: (hp, atk, def) => [
+      { name: 'Hộ Pháp Áp Tải Huyết Đàn', sprite: 'huyet_sat_linh', hp: Math.round(hp * 1.08), atk: Math.round(atk * 1.0), def: def + 4, x: 2, y: 1 },
+      { name: 'Huyết Sát Cuồng Đồ', sprite: 'huyet_sat_linh', hp: Math.round(hp * 0.85), atk: Math.round(atk * 0.95), def, x: 1, y: 2 },
+      { name: 'Huyết Độc Sứ', sprite: 'huyet_sat_linh', hp: Math.round(hp * 0.8), atk: Math.round(atk * 0.94), def: Math.max(18, def - 3), x: 3, y: 2 },
+    ],
+  },
+  D19H09: {
+    factionId: 'bac_trieu',
+    factionName: 'Toán Kỵ Binh Truy Kích Rừng Đêm',
+    enemies: (hp, atk, def) => [
+      { name: 'Thiết Kỵ Truy Kích', sprite: 'thiet_ky', hp: Math.round(hp * 1.05), atk: Math.round(atk * 1.0), def: def + 3, x: 2, y: 1 },
+      { name: 'Cung Thủ Bắc Triều', sprite: 'thiet_ky', hp: Math.round(hp * 0.84), atk: Math.round(atk * 0.96), def, x: 1, y: 2 },
+      { name: 'Trọng Giáp Kỵ Binh', sprite: 'thiet_ky', hp: Math.round(hp * 0.88), atk: Math.round(atk * 0.94), def: def + 2, x: 3, y: 2 },
+    ],
+  },
+  D20H15: {
+    factionId: 'huyet_sat',
+    factionName: 'Cuồng Đồ Huyết Sát · Tháp Chỉ Huy',
+    enemies: (hp, atk, def) => [
+      { name: 'Hộ Pháp Giữ Tháp Huyết Sát', sprite: 'huyet_sat_linh', hp: Math.round(hp * 1.12), atk: Math.round(atk * 1.04), def: def + 4, x: 2, y: 1 },
+      { name: 'Huyết Sát Cuồng Đồ', sprite: 'huyet_sat_linh', hp: Math.round(hp * 0.85), atk: Math.round(atk * 0.96), def, x: 1, y: 2 },
+      { name: 'Huyết Độc Sứ', sprite: 'huyet_sat_linh', hp: Math.round(hp * 0.8), atk: Math.round(atk * 0.95), def: Math.max(18, def - 3), x: 3, y: 2 },
+    ],
+  },
+  D23H14: {
+    factionId: 'bac_trieu',
+    factionName: 'Tàn Quân Cuồng Tín · Sườn Núi Tây Bắc',
+    enemies: (hp, atk, def) => [
+      { name: 'Thủ Lĩnh Tàn Quân Bắc Triều', sprite: 'thiet_ky', hp: Math.round(hp * 1.38), atk: Math.round(atk * 1.1), def: def + 7, isBoss: true, x: 2, y: 1 },
+      { name: 'Thiết Kỵ Tiền Phong', sprite: 'thiet_ky', hp: Math.round(hp * 0.68), atk: Math.round(atk * 0.88), def, x: 1, y: 2 },
+      { name: 'Cung Thủ Bắc Triều', sprite: 'thiet_ky', hp: Math.round(hp * 0.6), atk: Math.round(atk * 0.9), def: Math.max(18, def - 3), x: 3, y: 2 },
+    ],
+  },
+  D26H08: {
+    factionId: 'ngu_vien',
+    factionName: 'Đỉnh Hải Vân · Khảo Nghiệm Lõi Cổ Trận',
+    enemies: (hp, atk, def) => [
+      { name: 'Huyễn Ảnh Cổ Trận Hải Vân', sprite: 'ngu_vien', hp: Math.round(hp * 1.48), atk: Math.round(atk * 1.08), def: def + 8, isBoss: true, x: 2, y: 1 },
+      { name: 'Hộ Vệ Cổ Trận', sprite: 'ngu_vien', hp: Math.round(hp * 0.65), atk: Math.round(atk * 0.86), def, x: 1, y: 2 },
+      { name: 'Linh Ảnh Cổ Trận', sprite: 'ngu_vien', hp: Math.round(hp * 0.6), atk: Math.round(atk * 0.88), def: Math.max(18, def - 3), x: 3, y: 2 },
+    ],
+  },
   D28H05: {
     factionId: 'ngu_vien',
     factionName: 'Đài Luận Võ · Hoa Lư & Trúc Lâm',
@@ -370,10 +477,13 @@ function buildScaledBattlePack(q) {
   const hay = `${q.title || ''} ${q.objectiveText || ''}`.toLowerCase();
   let bossName = roster.bossTitle;
   let bossSprite = roster.bossSprite;
-  if (hay.includes('cao lệ')) { bossName = 'Cao Lệ · Bắc Triều Tướng Quân'; bossSprite = 'cao_le'; }
-  else if (hay.includes('trịnh nghiêm')) { bossName = 'Trịnh Nghiêm · Tổng Quản Vạn Lợi'; bossSprite = 'trinh_nghiem'; }
-  else if (hay.includes('hà lập')) { bossName = 'Hà Lập · Vạn Lợi Hội'; bossSprite = 'ha_lap'; }
-  else if (hay.includes('huyết sát tôn giả') || (ch >= 7 && hay.includes('huyết nguyệt'))) { bossName = 'Huyết Sát Tôn Giả'; bossSprite = 'huyet_sat_ton_gia'; }
+  // Dead-boss canon guards: Cao Lệ (captured D22H16), Trịnh Nghiêm (captured D22H12), Huyết Sát Tôn Giả (slain D22H13) never resurrect in Ch.23+
+  if (ch <= 22 && hay.includes('cao lệ')) { bossName = 'Cao Lệ · Bắc Triều Tướng Quân'; bossSprite = 'cao_le'; }
+  else if (ch <= 22 && hay.includes('trịnh nghiêm')) { bossName = 'Trịnh Nghiêm · Tổng Quản Vạn Lợi'; bossSprite = 'trinh_nghiem'; }
+  else if (ch <= 22 && hay.includes('hà lập')) { bossName = 'Hà Lập · Vạn Lợi Hội'; bossSprite = 'ha_lap'; }
+  else if (ch <= 22 && (hay.includes('huyết sát tôn giả') || (ch >= 7 && hay.includes('huyết nguyệt')))) { bossName = 'Huyết Sát Tôn Giả'; bossSprite = 'huyet_sat_ton_gia'; }
+  else if (ch >= 23 && bossSprite === 'huyet_sat_ton_gia') { bossName = 'Hộ Pháp Tàn Dư Huyết Sát'; bossSprite = 'huyet_sat_linh'; }
+  else if (ch >= 23 && bossSprite === 'cao_le') { bossName = 'Thủ Lĩnh Tàn Quân Bắc Triều'; bossSprite = 'thiet_ky'; }
 
   const enemies = isBoss
     ? [
@@ -444,42 +554,46 @@ function buildScaledBattlePack(q) {
   };
 }
 
+const GENERIC_AFTERMATH_RE = /Trận giao tranh khép lại\. Nhóm Trần Phong giữ vững thế trận|Trận giao tranh khép lại, đối thủ bị đẩy lùi/;
+
 function enrichEpisodeScripts(ep, isBattle = false) {
   const extraPre = [];
-  const compScene = ALL_COMPANIONS_SCENES[ep.id];
-  if (Array.isArray(compScene) && compScene.length) {
-    extraPre.push(...compScene);
-  }
-  const hasBattle = Boolean(isBattle || ep.battlePack || ep.kind === 'battle' || ep.kind === 'boss');
-  if (hasBattle) {
-    const approach = COMBAT_APPROACHES[ep.id];
-    if (approach) {
-      if (approach.setup) extraPre.push(['Người kể', approach.setup]);
-      if (approach.quote) extraPre.push([approach.speaker || 'Kha Vân', approach.quote]);
-    }
-    const extraC = EXTRA_COMBAT[ep.id];
-    if (extraC) {
-      if (extraC.setup) extraPre.push(['Người kể', extraC.setup]);
-      if (extraC.quote) extraPre.push([extraC.speaker || 'Kha Vân', extraC.quote]);
-    }
-    const bScript = BATTLE_STORY_SCRIPTS[ep.id];
-    if (Array.isArray(bScript) && bScript.length) {
-      extraPre.push(...bScript);
+  // Ch.2-24 & Ch.21B already received ALL_COMPANIONS_SCENES via enrichAllCompanions() in DaiVietStoryData.js.
+  // Only inject here for Ch.1 (which comes from ch1Data.js) so we NEVER double-append companion cameos!
+  if (ep.chapter === 1) {
+    const compScene = ALL_COMPANIONS_SCENES[ep.id];
+    if (Array.isArray(compScene) && compScene.length) {
+      extraPre.push(...compScene);
     }
   }
 
-  const extraAfter = [];
+  const hasBattle = Boolean(isBattle || ep.battlePack || ep.kind === 'battle' || ep.kind === 'boss');
+  const atKey = `${ep.chapter}.${ep.episode}`;
   if (hasBattle) {
-    const extraC = EXTRA_COMBAT[ep.id];
-    if (extraC?.after) extraAfter.push(['Người kể', extraC.after]);
-    const aScript = BESPOKE_AFTERMATH[ep.id];
-    if (Array.isArray(aScript) && aScript.length) {
-      extraAfter.push(...aScript);
+    // Only inject BATTLE_STORY_SCRIPTS / COMBAT_APPROACHES if DaiVietStoryData.js did NOT already stage them
+    // (i.e. Ch.1 or promoted combat episodes not in COMBAT_APPROACHES/EXTRA_COMBAT).
+    const alreadyStagedInDaiViet = ep.chapter >= 2 && ep.chapter <= 24 && (Boolean(COMBAT_APPROACHES[atKey]) || Boolean(EXTRA_COMBAT[atKey]));
+    if (!alreadyStagedInDaiViet) {
+      const bScript = BATTLE_STORY_SCRIPTS[ep.id];
+      if (Array.isArray(bScript) && bScript.length) {
+        extraPre.push(...bScript);
+      }
     }
   }
 
   const mergedLines = extraPre.length ? mergeUniqueLines(ep.lines, extraPre) : ep.lines;
-  const mergedAftermath = extraAfter.length ? mergeUniqueLines(ep.aftermath, extraAfter) : ep.aftermath;
+
+  let mergedAftermath = ep.aftermath;
+  if (hasBattle) {
+    const aScript = BESPOKE_AFTERMATH[ep.id];
+    if (Array.isArray(aScript) && aScript.length) {
+      // Bespoke aftermath ALWAYS replaces generic boilerplate or duplicate aftermath cleanly!
+      mergedAftermath = aScript.map(normalizeLineEntry);
+    } else if (Array.isArray(mergedAftermath) && mergedAftermath.length) {
+      const cleaned = mergedAftermath.filter((row) => !GENERIC_AFTERMATH_RE.test(row?.[1] || ''));
+      mergedAftermath = cleaned.length ? cleaned : mergedAftermath;
+    }
+  }
 
   return {
     ...ep,
@@ -488,11 +602,11 @@ function enrichEpisodeScripts(ep, isBattle = false) {
   };
 }
 
-// Verified active-combat story scenes promoted to real playable battles (v2.47.0 + v2.62.0 full 530-episode audit)
+// Verified active-combat story scenes promoted to real playable battles (v2.47.0 + v2.62.0 + v2.63.0 full 530-episode audit)
 export const PROMOTED_COMBAT_EPISODE_IDS = Object.freeze([
-  'D02H09', 'D02H14', 'D05H08', 'D07H14', 'D09H05', 'D10H18',
-  'D14H16', 'D15H12', 'D16H03', 'D18H03', 'D18H13', 'D19H03',
-  'D19H08', 'D19H16', 'D20H15', 'D20H18', 'D21H05', 'D21H07', 'D27H03',
+  'D02H09', 'D02H14', 'D05H08', 'D06H10', 'D07H14', 'D09H05', 'D10H02', 'D10H18',
+  'D13H02', 'D14H16', 'D15H12', 'D16H03', 'D18H03', 'D18H13', 'D18H18',
+  'D19H03', 'D19H08', 'D19H16', 'D20H15', 'D20H17', 'D20H18', 'D21H05', 'D21H07',
 ]);
 const PROMOTED_COMBAT_SET = new Set(PROMOTED_COMBAT_EPISODE_IDS);
 

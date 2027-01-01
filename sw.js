@@ -1,7 +1,7 @@
-/* DAIVIETGAME v2.62.0 — Clean Full-Screen 2D Top-Down RPG Service Worker
+/* DAIVIETGAME v2.63.0 — Clean Full-Screen 2D Top-Down RPG Service Worker
  * Dual-cache: SHELL_CACHE (Network-First) + MEDIA_CACHE (Cache-First for WebP/SVG)
  */
-const SHELL_CACHE = 'daivietgame-rpg-shell-v2.62.0';
+const SHELL_CACHE = 'daivietgame-rpg-shell-v2.63.0';
 const MEDIA_CACHE = 'daivietgame-rpg-media-v10';
 const ACTIVE = new Set([SHELL_CACHE, MEDIA_CACHE]);
 
@@ -36,6 +36,7 @@ const CORE_SHELL = [
   './src/data/AmbientNpcData.js',
   './src/data/ArtURLs.js',
   './src/data/BattleAftermathData.js',
+  './src/data/BattleAftermathExpanded.js',
   './src/data/BattleScriptsPart1.js',
   './src/data/BattleScriptsPart2.js',
   './src/data/BattleStoryScripts.js',

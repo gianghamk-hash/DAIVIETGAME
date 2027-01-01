@@ -89,7 +89,7 @@ import { buildCampfireDialogue } from './engine/directors/CompanionSoulDirector.
 import { ENEMY_FACTIONS, resolveEnemyFactionId } from './data/EnemyFactionsData.js';
 import { getKarmaTier } from './data/KarmaTiersData.js';
 
-const APP_VERSION = '2.62.0';
+const APP_VERSION = '2.63.0';
 const SAVE_KEY = 'daivietgame_save_v1';
 const SAVE_BACKUP_KEY = 'daivietgame_save_backup_v1';
 const CINEMATIC_EP_IDS = new Set(['D01H01', 'D01H04', 'D01H06', 'D01H10', 'D01H12', 'D01H14', 'D01H17', 'D01H19', 'D06H18', 'D10H19', 'D15H19', 'D20H19', 'D23H14', 'D28H08']);

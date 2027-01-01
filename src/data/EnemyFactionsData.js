@@ -266,13 +266,13 @@ export function resolveEnemyFactionId({
   const qid = String(quest?.id ?? '');
   if (qid === 'D01H17') return 'ngu_vien';
   if (qid === 'D01H10') return 'son_tac';
-  // v2.51.0 + v2.62.0: Exact canonical episode faction pins (100% match story dialogue -> overworld chibi -> battle!)
-  if (qid === 'D06H06' || qid === 'D06H18' || qid === 'D14H19' || qid === 'D16H16' || qid === 'D19H19') return 'hac_anh';
+  // v2.51.0 + v2.62.0 + v2.63.0: Exact canonical episode faction pins (100% match story dialogue -> overworld chibi -> battle!)
+  if (qid === 'D06H06' || qid === 'D06H10' || qid === 'D06H18' || qid === 'D13H02' || qid === 'D14H19' || qid === 'D16H16' || qid === 'D19H19') return 'hac_anh';
   if (qid === 'D11H04') return 'son_tac';
-  if (qid === 'D02H09') return 'ngu_vien';
-  if (qid === 'D02H14') return 'van_loi';
-  if (qid === 'D07H14' || qid === 'D15H12' || qid === 'D20H18' || qid === 'D21H05') return 'huyet_sat';
-  if (qid === 'D17H04' || qid === 'D18H03' || qid === 'D19H03' || qid === 'D19H16') return 'bac_trieu';
+  if (qid === 'D02H09' || qid === 'D07H03' || qid === 'D08H04' || qid === 'D17H06' || qid === 'D17H16' || qid === 'D26H08') return 'ngu_vien';
+  if (qid === 'D02H14' || qid === 'D10H02' || qid === 'D12H09') return 'van_loi';
+  if (qid === 'D07H14' || qid === 'D11H07' || qid === 'D12H19' || qid === 'D15H12' || qid === 'D18H18' || qid === 'D20H15' || qid === 'D20H18' || qid === 'D21H05') return 'huyet_sat';
+  if (qid === 'D17H04' || qid === 'D18H03' || qid === 'D19H03' || qid === 'D19H09' || qid === 'D19H16' || qid === 'D20H17' || qid === 'D23H14') return 'bac_trieu';
   if (drill) return 'ngu_vien';
 
   // 3. Dungeon-specific factions

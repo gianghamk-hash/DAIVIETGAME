@@ -122,7 +122,7 @@ export const CHARACTER_4CO_PROFILES = Object.freeze({
     aftermath: 'Cho thấy guồng máy quan lại sợ trách nhiệm còn nguy hiểm không kém sát thủ, thúc đẩy Phong đòi cơ chế kiểm tra công khai.',
     friction: 'Luôn viện dẫn phép công và lệnh trên để chối bỏ sai phạm, chỉ chịu cúi đầu khi phiếu gốc của Bà Tư được bày ra.'
   },
-  'Độc Lê': {
+  'Độc Lệ': {
     reason: 'Đầu lĩnh chuyên dùng độc chướng và dây trói U Minh dưới trướng Hắc Ảnh Minh từ bến Chương Dương (Ch 7) tới hang sâu.',
     goal: 'Bịt miệng mọi nhân chứng nắm bản sao sổ nợ và thử nghiệm độc dược mới lên tuyến vận lương.',
     action: 'Phóng hỏa thuyền dân, gài bẫy khóa tuyến trước bằng Lồng dây U Minh và rút lui khi mất lợi thế địa hình.',
@@ -300,7 +300,7 @@ export const CHAPTER_BIBLE = Object.freeze({
     tonalPhase: 'late_tragic',
     tonalLabel: 'Cuối game (30%) · Chiến tranh du kích căng thẳng, kỷ luật sắt',
     heroArcStage: 'Chặng 3 (Kiên định): Đặt tính mạng đội trinh sát và người bỏ trại địch lên trên chiến công đẹp mắt.',
-    foreshadowing: 'Gieo hạt: Hàng binh khai ra vị trí ba chốt khóa thủy lộ chuẩn bị cho chiến dịch Ch 17.',
+    foreshadowing: 'Gieo hạt: Hàng binh khai ra vị trí ba chốt khóa thủy lộ chuẩn bị cho chiến dịch Ch 21.',
     breathingScene: 'D19H13 (Đọc thư nhà trong ca nghỉ đêm) & D19H20 (Hội ý chia 3 mũi tiến công).'
   },
   20: {
@@ -318,7 +318,7 @@ export const CHAPTER_BIBLE = Object.freeze({
     tonalPhase: 'late_tragic',
     tonalLabel: 'Cuối game (30%) · Bi tráng, tin tưởng tuyệt đối vào đồng đội',
     heroArcStage: 'Chặng 3 (Trưởng thành): Tin tưởng giao quyền độc lập cho Mai và Lôi, không ôm đồm gọi cả 3 tuyến về cứu mình.',
-    foreshadowing: 'Thu hoạch Ch 17: Huyết Sát Tôn Giả bị đánh bại tại trạm trung lộ; lối hẹp Chi Lăng khép chặt buộc Cao Lệ, Thiết Diện Quỷ và Trịnh Nghiêm dồn vào trận cuối Ch 18.',
+    foreshadowing: 'Thu hoạch Ch 19–20: Huyết Sát Tôn Giả bị đánh trọng thương tại trạm trung lộ; lối hẹp Chi Lăng khép chặt buộc Cao Lệ, Thiết Diện Quỷ và Trịnh Nghiêm dồn vào trận cuối Ch 22.',
     breathingScene: 'D21H12 (Trao lá thư gửi gia đình Lục Thư) & D21H20 (Đêm trước giờ công ải Chi Lăng).'
   },
   '21.5': {

@@ -65,7 +65,7 @@ const CHAPTER_DEFS = [
         enemyId: 'tay_sai',
         lines: [
           ['Người kể', 'Vừa rẽ vào hẻm đá sườn Bắc, hai mũi tên bắn chặn bất ngờ cắm phập xuống đất ngay trước mũi giày Trần Phong. Trên gờ đá cao, hơn chục tên võ sĩ đánh thuê mặc áo tơi đen đang đứng canh mấy lò đốt lưu huỳnh cháy âm ỉ.'],
-          ['Bách Bộ', '(Kéo căng dây cung tre, mắt nheo lại xuyên qua lớp sương) Ba tên nỏ thủ trên mỏm đá trái, sáu tên đao phủ dưới hẻm. Trần Phong cứ ép sát vào vách, tôi khóa sạch tầm bắn trên cao cho.'],
+          ['Bách Bộ', '(Kéo căng dây cung tre, mắt nheo lại xuyên qua lớp sương) Ba tên nỏ thủ trên mỏm đá trái, sáu tên đao phủ dưới hẻm. Trần Phong cứ ép sát vào vách, ta khóa sạch tầm bắn trên cao cho.'],
           ['Trần Phong', '(Hạ thấp trọng tâm bám sát gờ đá, giọng lạnh) Bắt sống ít nhất một tên để khai ra kẻ đứng sau. Đừng để chúng đập vỡ hũ diêm sinh!'],
           ['Lôi Nam', 'Để ta chặn lối rút phía sau hẻm. Hôm nay xem chúng chạy đường nào.'],
           ['Người kể', 'Tiếng dây cung bật rít giữa khe núi, mở màn trận đánh dọn sạch ổ đốt khói độc trên sườn Bắc.']
@@ -361,7 +361,7 @@ const CHAPTER_DEFS = [
           ['Minh Khuê Kiếm Sử', 'Tất cả điều khoản về y quán, đường thư, cấm độc quyền thương mại đã thông qua. Chỉ còn mục cuối cùng: võ lâm thời bình nên lập Hội Đồng năm viện luân phiên có dân biểu giám sát, hay giữ một vị Tổng Điều Phối đứng đầu trong năm năm đầu tiên?'],
           ['Hùng Côn Đại Hiệp', '(Gõ nhẹ tay xuống bàn, giọng trầm ấm) Lão nói thật: nếu anh em bầu cậu làm Minh Chủ thì lão cũng bỏ phiếu thuận. Nhưng cậu là người hiểu rõ nhất cái giá của quyền lực tập trung.'],
           ['Trần Phong', '(Đứng dậy, giọng không cao nhưng rõ từng chữ) Chiến tranh cần một người hô lệnh để khỏi chậm nhịp. Nhưng thời bình mà để một người nắm hết cờ lệnh, ba mươi năm sau lại sinh ra một Trịnh Nghiêm khác thôi.'],
-          ['Kha Vân', 'Vậy xin ngươi tự tay ký vào phương án cuối cùng của bản Hiến Chương này.']
+          ['Kha Vân', 'Vậy xin huynh tự tay ký vào phương án cuối cùng của bản Hiến Chương này.']
         ],
         choices: [
           { id: 'ch28_council_rule', text: 'Bỏ hẳn ngôi Minh Chủ, lập Hội Đồng luân phiên năm viện có dân biểu giám sát.', karma: 2 },

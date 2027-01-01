@@ -2161,6 +2161,54 @@ const SUB_TO_PARENT = {
       stats.vacConLeaks = vacConLeaks;
       stats.orphanBattleScriptLeaks = orphanBattleScriptLeaks;
       stats.storyContinuityV262Verified = true;
+
+      // v2.63.0 Final Definitive Story Overhaul Regression Gate:
+      // 1) All 5 newly promoted active-combat episodes + 10 faction-corrected battles have exact pinned factions
+      const expectedV263Factions = {
+        D04H14: 'van_loi',
+        D06H10: 'hac_anh',
+        D07H03: 'ngu_vien',
+        D08H04: 'ngu_vien',
+        D09H03: 'hac_anh',
+        D10H02: 'van_loi',
+        D11H07: 'huyet_sat',
+        D12H09: 'van_loi',
+        D12H19: 'huyet_sat',
+        D13H02: 'hac_anh',
+        D17H06: 'ngu_vien',
+        D17H16: 'ngu_vien',
+        D18H18: 'huyet_sat',
+        D19H09: 'bac_trieu',
+        D20H15: 'huyet_sat',
+        D20H17: 'bac_trieu',
+        D23H14: 'bac_trieu',
+        D26H08: 'ngu_vien',
+      };
+      for (const [eid, expFid] of Object.entries(expectedV263Factions)) {
+        const ep = ALL_EPISODES.find((e) => e.id === eid);
+        if (!ep?.battlePack || ep.battlePack.factionId !== expFid) {
+          fail('STUDIO_GOVERNANCE', `v2.63.0 battle ${eid} missing battlePack or wrong faction (expected ${expFid}, got ${ep?.battlePack?.factionId})`);
+        }
+      }
+      // 2) Verify D27H03 is restored to peaceful tactical-choice story scene (no false-positive battle)
+      const ep2703 = ALL_EPISODES.find((e) => e.id === 'D27H03');
+      if (ep2703?.battlePack) {
+        fail('STUDIO_GOVERNANCE', 'D27H03 should be a tactical-choice story scene, not a battle!');
+      }
+      // 3) Verify D17H16 is canonical sparring duel with Bách Bộ (companion_10), not Huyết Sát
+      const ep1716 = ALL_EPISODES.find((e) => e.id === 'D17H16');
+      if (!ep1716?.battlePack?.isDuel || !ep1716.battlePack.enemies.some((u) => u.templateId === 'companion_10')) {
+        fail('STUDIO_GOVERNANCE', 'D17H16 must be a canonical sparring duel against Bách Bộ (companion_10)!');
+      }
+      // 4) Verify 100% of battle episodes have non-empty, non-generic aftermath
+      const battleEpsV263 = ALL_EPISODES.filter((e) => Boolean(e.battlePack));
+      const badAfterV263 = battleEpsV263.filter((e) => !Array.isArray(e.aftermath) || e.aftermath.length === 0 || e.aftermath.some((l) => /Trận giao tranh khép lại\. Nhóm Trần Phong giữ vững thế trận/.test(l[1] || '')));
+      if (badAfterV263.length > 0) {
+        fail('STUDIO_GOVERNANCE', `${badAfterV263.length} battle episodes still have null or generic aftermath: ${badAfterV263.map((e) => e.id).slice(0, 6).join(', ')}`);
+      }
+      stats.totalBattleEpisodesV263 = battleEpsV263.length;
+      stats.bespokeAftermathCoveragePct = 100;
+      stats.storyOverhaulV263Verified = true;
     }
   }
 

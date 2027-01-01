@@ -33,7 +33,7 @@ export const COMPANION_LORE_PART2 = {
       {
         title: 'Hồi II · Cơn Sốt Rừng & Kho Thuốc Bị Cướp Sạch',
         subtitle: 'Biến cố tại Trạm Dừng U Minh',
-        text: 'Vừa đặt chân lên cửa rừng U Minh, đoàn gánh thuốc của Sen Non bị đám tay chân Độc Lê chặn cướp sạch những bọc thảo dược giải độc quý giá nhất. Nàng liều mình giằng lại chiếc túi thuốc cấp cứu duy nhất cho một bà cụ đang lên cơn sốt, bị tên lính đẩy ngã lăn xuống bờ mương rách cả vạt áo nâu. Trận ấy khiến nàng hiểu sự hiền lành giữa thời loạn phải đi kèm bản lĩnh tự vệ, nên nàng ngày đêm theo Nga Mi luyện thêm thân pháp tránh đòn.'
+        text: 'Vừa đặt chân lên cửa rừng U Minh, đoàn gánh thuốc của Sen Non bị đám tay chân Độc Lệ chặn cướp sạch những bọc thảo dược giải độc quý giá nhất. Nàng liều mình giằng lại chiếc túi thuốc cấp cứu duy nhất cho một bà cụ đang lên cơn sốt, bị tên lính đẩy ngã lăn xuống bờ mương rách cả vạt áo nâu. Trận ấy khiến nàng hiểu sự hiền lành giữa thời loạn phải đi kèm bản lĩnh tự vệ, nên nàng ngày đêm theo Nga Mi luyện thêm thân pháp tránh đòn.'
       },
       {
         title: 'Hồi III · Hương Sen Hộ Mệnh & Bách Thảo Trúc Quả Gánh',
@@ -311,9 +311,9 @@ export const COMPANION_LORE_PART2 = {
         text: 'Hạc Nâu Tĩnh Tọa vốn là con gái một thầy đồ thanh liêm ở vùng Mỹ Đức, từ nhỏ đã thích ngắm đàn hạc trời sải cánh trên dòng suối Yến mỗi độ thu về. Bà sớm xuất gia vào đạo quán Võ Đang chuyên tu phép tĩnh tọa dưỡng khí, luyện được thân pháp nhẹ nhàng mà vững chãi như cánh hạc đứng một chân giữa gió núi. Qua mấy chục năm tu hành mái tóc đã bạc trắng, bà vẫn giữ chiếc đạo bào nâu xanh giản dị cùng cây trượng đầu hạc; cho tới ngày khói lửa chiến tranh lan tới vùng núi đá vôi và dân hành hương bị cướp bóc dọc đường, vị đạo cô cao niên mới đứng dậy khỏi tảng đá rêu, lần đầu xuống núi nhập thế.'
       },
       {
-        title: 'Hồi II · Buổi Tĩnh Tọa Bị Phá Vỡ Bởi Trận Đồ Huyền Cơ Tử',
+        title: 'Hồi II · Buổi Tĩnh Tọa Bị Phá Vỡ Bởi Trận Đồ Huyết Sát',
         subtitle: 'Biến cố tại Thung Lũng Đá Vôi',
-        text: 'Trên đường xuống núi hộ tống dân lành, đạo cô Hạc Nâu bắt gặp một toán đệ tử của Huyền Cơ Tử đang bày huyễn trận cướp bóc đoàn thuyền chở gạo trên suối Yến. Bà vận nội công Thái Cực dùng trượng đầu hạc phá giải hai mắt trận, cứu trọn đoàn thuyền nhưng bị hàn khí phản phệ làm tổn thương phế mạch, phải ẩn mình dưỡng thương suốt hai tháng. Biến cố ấy giúp bà ngộ ra đạo tâm đích thực không nằm ở việc lánh đời trên núi cao, mà ở chỗ giữ được sự tĩnh tại để che chở bách tính ngay giữa tâm bão.'
+        text: 'Trên đường xuống núi hộ tống dân lành, đạo cô Hạc Nâu bắt gặp một toán đồ đệ của Huyết Sát Giáo đang bày huyễn trận cướp bóc đoàn thuyền chở gạo trên suối Yến. Bà vận nội công Thái Cực dùng trượng đầu hạc phá giải hai mắt trận, cứu trọn đoàn thuyền nhưng bị tà khí phản phệ làm tổn thương phế mạch, phải ẩn mình dưỡng thương suốt hai tháng. Biến cố ấy giúp bà ngộ ra đạo tâm đích thực không nằm ở việc lánh đời trên núi cao, mà ở chỗ giữ được sự tĩnh tại để che chở bách tính ngay giữa tâm bão.'
       },
       {
         title: 'Hồi III · Hạc Ảnh Thái Cực & Bạch Hạc Tĩnh Khí Trượng',
@@ -331,14 +331,14 @@ export const COMPANION_LORE_PART2 = {
         text: 'Bạch Liên Châm Sư sinh ra trong gia tộc năm đời hành nghề châm cứu ở đất Thiên Trường, Nam Định. Nàng nổi tiếng với đôi mắt tinh tường chỉ cần nhìn sắc mặt đã đoán trúng tám phần bệnh tình, rồi sớm bái nhập Nga Mi kết hợp y lý gia truyền với nội lực thanh lọc kinh mạch. Khi dịch độc bí ẩn lan dọc các bến thuyền sông Hồng khiến nhiều thầy lang địa phương bó tay, nàng khăn gói rời quê đi tìm nguồn gốc thứ độc khí lạ ấy.'
       },
       {
-        title: 'Hồi II · Lần Giải Độc Nguy Hiểm Trước Ám Chiêu Độc Lê',
+        title: 'Hồi II · Lần Giải Độc Nguy Hiểm Trước Ám Chiêu Độc Lệ',
         subtitle: 'Biến cố tại Bến Đò Vị Hoàng',
-        text: 'Tại bến Vị Hoàng, Bạch Liên phát hiện nguồn nước bị hạ độc bởi một loại phấn lạ mang dấu ấn của Độc Lê. Để kịp cứu hơn chục dân chài đang nguy kịch, nàng phải tự thử liều thuốc giải lên mạch tay mình trước khi châm cứu cho họ, suýt nữa mất mạng vì độc tính phát tán quá nhanh. Dù qua khỏi cửa tử nhưng từ đó nàng luôn giữ vẻ mặt nghiêm nghị, tuyệt đối không cho phép bất kỳ sự cẩu thả nào trong việc chăm sóc thương binh.'
+        text: 'Tại bến Vị Hoàng, Bạch Liên phát hiện nguồn nước bị hạ độc bởi một loại phấn lạ mang dấu ấn của Độc Lệ. Để kịp cứu hơn chục dân chài đang nguy kịch, nàng phải tự thử liều thuốc giải lên mạch tay mình trước khi châm cứu cho họ, suýt nữa mất mạng vì độc tính phát tán quá nhanh. Dù qua khỏi cửa tử nhưng từ đó nàng luôn giữ vẻ mặt nghiêm nghị, tuyệt đối không cho phép bất kỳ sự cẩu thả nào trong việc chăm sóc thương binh.'
       },
       {
         title: 'Hồi III · Bạch Liên Tịnh Thủy & Bạch Liên Cửu Chuyển Châm',
         subtitle: 'Trần Phong · Thanh Tâm · Bản Mệnh',
-        text: 'Về dưới trướng Trần Phong, Bạch Liên gặp người đồng môn Thanh Tâm — hai người một chuyên châm cứu kích huyệt, một chuyên tịnh hóa giải độc, phối hợp ăn ý thành chiêu «Bạch Liên Tịnh Thủy» giữ mạng cho cả đội hình. Bộ «Bạch Liên Cửu Chuyển Châm» gồm chín cây kim bạc pha bạch kim gia truyền của dòng họ nay không chỉ chữa bệnh cứu người, mà còn là lưỡi dao sắc bén cắt đứt mọi độc kế của Độc Lê.'
+        text: 'Về dưới trướng Trần Phong, Bạch Liên gặp người đồng môn Thanh Tâm — hai người một chuyên châm cứu kích huyệt, một chuyên tịnh hóa giải độc, phối hợp ăn ý thành chiêu «Bạch Liên Tịnh Thủy» giữ mạng cho cả đội hình. Bộ «Bạch Liên Cửu Chuyển Châm» gồm chín cây kim bạc pha bạch kim gia truyền của dòng họ nay không chỉ chữa bệnh cứu người, mà còn là lưỡi dao sắc bén cắt đứt mọi độc kế của Độc Lệ.'
       }
     ]
   },
