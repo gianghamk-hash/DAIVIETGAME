@@ -101,9 +101,9 @@ export const SCENE_FACILITIES = {
   ],
   world: [
     { id: 'gate_r1', name: 'Quán Rồng Lửa · Lò Rèn · Lửa Trại · Bầu Cua · Truy Nã', badge: 'VÙNG 1 · CH.1', cta: 'Vào Vùng 1 (Lò Rèn · Bầu Cua · Lửa Trại · Truy Nã)', action: 'enter:inn', regionId: 'inn', color: '#f59e0b', x: 238, y: 1632 },
-    { id: 'gate_r2', name: 'Ngũ Đại Võ Viện · Tâm Pháp · Lôi Đài · Sổ Án', badge: 'VÙNG 2 · CH.2–5', cta: 'Vào Vùng 2 (Tâm Pháp · Lôi Đài · Sổ Án)', action: 'enter:region2', regionId: 'region2', color: '#34d399', x: 778, y: 1594 },
-    { id: 'gate_r3', name: 'Kinh Thành Thăng Long · Vòng Quay · Áp Tiêu', badge: 'VÙNG 3 · CH.6–9', cta: 'Vào Vùng 3 (Chú Tễu Vòng Quay · Tiêu Sư Áp Tiêu)', action: 'enter:region3', regionId: 'region3', color: '#fbbf24', x: 454, y: 1190 },
-    { id: 'gate_r4', name: 'Sông Hồng & Đèo · Câu Cá · Mê Cung', badge: 'VÙNG 4 · CH.10–14', cta: 'Vào Vùng 4 (Lão Ngư Câu Cá · Mê Cung)', action: 'enter:region4', regionId: 'region4', color: '#38bdf8', x: 864, y: 1075 },
+    { id: 'gate_r2', name: 'Ngũ Đại Võ Viện · Tâm Pháp · Lôi Đài · Sổ Án', badge: 'VÙNG 2 · CH.2–4', cta: 'Vào Vùng 2 (Tâm Pháp · Lôi Đài · Sổ Án)', action: 'enter:region2', regionId: 'region2', color: '#34d399', x: 778, y: 1594 },
+    { id: 'gate_r3', name: 'Kinh Thành Thăng Long · Vòng Quay · Áp Tiêu', badge: 'VÙNG 3 · CH.5–10', cta: 'Vào Vùng 3 (Chú Tễu Vòng Quay · Tiêu Sư Áp Tiêu)', action: 'enter:region3', regionId: 'region3', color: '#fbbf24', x: 454, y: 1190 },
+    { id: 'gate_r4', name: 'Sông Hồng & Đèo · Câu Cá · Mê Cung', badge: 'VÙNG 4 · CH.11–14', cta: 'Vào Vùng 4 (Lão Ngư Câu Cá · Mê Cung)', action: 'enter:region4', regionId: 'region4', color: '#38bdf8', x: 864, y: 1075 },
     { id: 'gate_r5', name: 'Biên Ải Chi Lăng · Đài Boss Tuần', badge: 'VÙNG 5 · CH.15–19', cta: 'Vào Vùng 5 (Đài Boss Tuần)', action: 'enter:region5', regionId: 'region5', color: '#fb923c', x: 292, y: 710 },
     { id: 'gate_r6', name: 'Hẻm Núi Đỏ · Tháp Thí Luyện 100 Tầng', badge: 'VÙNG 6 · CH.20–22', cta: 'Vào Vùng 6 (Tháp Thí Luyện 100 Tầng)', action: 'enter:region6', regionId: 'region6', color: '#f87171', x: 734, y: 538 },
     { id: 'gate_r7', name: 'Đỉnh Tây Bắc · Ngũ Hành Các', badge: 'VÙNG 7 · CH.23–28', cta: 'Vào Vùng 7 (Ngũ Hành Các 5 Hệ)', action: 'enter:region7', regionId: 'region7', color: '#c084fc', x: 400, y: 250 },
@@ -173,7 +173,7 @@ export class OverworldEngine {
     this.portalTransition = { alpha: 0, hold: 0, label: '' };
     this._nearCampfire = null;
 
-    const MAP_VER = '2.63.0';
+    const MAP_VER = '2.64.0';
     this._mapUrls = {
       ch1: `./assets/images/maps/map_ch1.webp?v=${MAP_VER}`,
       filmset: `./assets/images/maps/map_ch1_filmset.webp?v=${MAP_VER}`,
@@ -335,6 +335,7 @@ export class OverworldEngine {
       facilityId: meta.facilityId || null,
       portalId: meta.portalId || null,
       ambientId: meta.ambientId || null,
+      treasureId: meta.treasureId || null,
     };
     this.player.clickRipple = { x: meta.rippleX ?? last.x, y: meta.rippleY ?? last.y, t: 0 };
   }
@@ -344,6 +345,7 @@ export class OverworldEngine {
     this.player.alpha = 1;
     this.player.knocked = false;
     this.player.alert = null;
+    this.activeEpisode = ep || null;
     const res = this.director.setupEpisode(ep, this.player, opts);
     if (res?.sceneChanged) this.portalCooldown = 1.1;
     if (!this.director.isCutsceneActive()) {
@@ -353,6 +355,9 @@ export class OverworldEngine {
         this.player.x = safe.x;
         this.player.y = safe.y;
       }
+    }
+    if (res?.sceneChanged || opts.reposition) {
+      this.resetFollowersNearPlayer();
     }
     this.syncAmbientNpcs(true);
     if (opts.snapCamera || res?.sceneChanged) {
@@ -463,12 +468,14 @@ export class OverworldEngine {
       const targetRegion = SUB_TO_PARENT[epSceneId] || epSceneId;
       const gate = (SCENE_FACILITIES.world || []).find((f) => f.regionId === targetRegion);
       if (gate) {
+        this._pendingObjectiveEp = ep;
         this.walkToFacility(gate);
         return;
       }
     }
 
     if (epSceneId && curSceneId && curSceneId !== epSceneId) {
+      this._pendingObjectiveEp = ep;
       // 1. Multi-hop BFS route across all connected local sub-maps & main regions
       const nextPortal = findNextPortalToward(curSceneId, epSceneId, (r) => this.isRegionUnlocked(r));
       if (nextPortal) {
@@ -483,6 +490,7 @@ export class OverworldEngine {
       }
     }
 
+    this._pendingObjectiveEp = null;
     const goal = this.director.getAutoWalkTarget(ep);
     if (!goal) return;
     if (goal.kind === 'npc') {
@@ -516,14 +524,17 @@ export class OverworldEngine {
     this.setWalkTarget(prop.x, prop.y, { propId: prop.id, rippleX: prop.x, rippleY: prop.y });
   }
 
-  setHeroSect(sect, ep = null, hasChosenSect = false, decisions = null) {
+  setHeroSect(sect, ep = null, hasChosenSect = false, decisions = null, maxChapter = null) {
     this.heroSect = sect || null;
     this.heroHasChosenSect = Boolean(hasChosenSect);
     this.heroDecisions = decisions || null;
+    if (Number.isFinite(Number(maxChapter)) && Number(maxChapter) > 0) {
+      this.heroMaxChapter = Math.max(1, Number(maxChapter));
+    }
     const targetEp = ep || this.activeEpisode;
     if (targetEp && this.player) {
       this.player.sprite = heroCostumeForChapter(
-        targetEp.chapter,
+        Math.max(Number(targetEp.chapter || 1), Number(this.heroMaxChapter || 1)),
         this.heroSect,
         targetEp.id,
         this.heroHasChosenSect,
@@ -646,9 +657,12 @@ export class OverworldEngine {
   setFollowers(list) {
     const prev = new Map(this.followers.map((f) => [f.id, f]));
     const items = (list || []).slice(0, 5);
+    const sc = this.getActiveScene();
+    const b = sc?.bounds || { minX: 0, maxX: 1920, minY: 0, maxY: 1344 };
     const next = items.map((item, idx) => {
       const old = prev.get(item.id);
-      const slot = old ? { x: old.x, y: old.y } : this._computeRestSlot(idx, items.length);
+      const oldInBounds = old && old.x >= b.minX && old.x <= b.maxX && old.y >= b.minY && old.y <= b.maxY && Math.hypot(old.x - this.player.x, old.y - this.player.y) < 340;
+      const slot = oldInBounds ? { x: old.x, y: old.y } : this._computeRestSlot(idx, items.length);
       return {
         id: item.id,
         name: item.name,
@@ -891,6 +905,7 @@ export class OverworldEngine {
       }
       return false;
     }
+    const pendingEp = this._pendingObjectiveEp || null;
     this.portalCooldown = 1.25;
     this.player.target = null;
     this.triggerInkTransition(portal.label || SCENES[portal.toScene]?.label || '');
@@ -898,6 +913,9 @@ export class OverworldEngine {
       this.cb.onPortalTransition(portal);
     } else {
       this.teleportToScene(portal.toScene, { spawnX: portal.spawnX, spawnY: portal.spawnY });
+    }
+    if (pendingEp && !this.director.isCutsceneActive()) {
+      this.walkToObjective(pendingEp);
     }
     return true;
   }
@@ -1256,12 +1274,25 @@ export class OverworldEngine {
   }
 
   bindInput() {
+    const clearInputs = () => {
+      this.keys.clear();
+      this._pointers.clear();
+      this._pinchDist = 0;
+      this.joy.active = false;
+      this.joy.id = null;
+      this.joy.moved = false;
+    };
+    window.addEventListener('blur', clearInputs);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) clearInputs();
+    });
     window.addEventListener('keydown', (e) => {
       if (this.paused || this.director.isCutsceneActive()) return;
       const k = e.key.toLowerCase();
       if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) {
         this.keys.add(k);
         this.player.target = null;
+        this._pendingObjectiveEp = null;
       }
     });
     window.addEventListener('keyup', (e) => this.keys.delete(e.key.toLowerCase()));
@@ -1273,9 +1304,15 @@ export class OverworldEngine {
       this.setZoomLevel(this.zoomLevel + delta);
     }, { passive: false });
 
+    const canvasXY = (e) => {
+      const rc = this.canvas?.getBoundingClientRect?.();
+      return rc ? { x: e.clientX - rc.left, y: e.clientY - rc.top } : { x: e.clientX, y: e.clientY };
+    };
+
     this.canvas.addEventListener('pointerdown', (e) => {
       if (this.paused || this.director.isCutsceneActive()) return;
-      this._pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      const pt = canvasXY(e);
+      this._pointers.set(e.pointerId, pt);
       this.canvas.setPointerCapture?.(e.pointerId);
       if (this._pointers.size === 2) {
         const pts = Array.from(this._pointers.values());
@@ -1289,16 +1326,17 @@ export class OverworldEngine {
         this.joy.active = true;
         this.joy.moved = false;
         this.joy.id = e.pointerId;
-        this.joy.startX = e.clientX;
-        this.joy.startY = e.clientY;
-        this.joy.curX = e.clientX;
-        this.joy.curY = e.clientY;
+        this.joy.startX = pt.x;
+        this.joy.startY = pt.y;
+        this.joy.curX = pt.x;
+        this.joy.curY = pt.y;
       }
     });
 
     this.canvas.addEventListener('pointermove', (e) => {
+      const pt = canvasXY(e);
       if (this._pointers.has(e.pointerId)) {
-        this._pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        this._pointers.set(e.pointerId, pt);
       }
       if (this._pointers.size === 2) {
         const pts = Array.from(this._pointers.values());
@@ -1311,11 +1349,12 @@ export class OverworldEngine {
         return;
       }
       if (!this.joy.active || e.pointerId !== this.joy.id) return;
-      this.joy.curX = e.clientX;
-      this.joy.curY = e.clientY;
+      this.joy.curX = pt.x;
+      this.joy.curY = pt.y;
       if (Math.hypot(this.joy.curX - this.joy.startX, this.joy.curY - this.joy.startY) > 14) {
         this.joy.moved = true;
         this.player.target = null;
+        this._pendingObjectiveEp = null;
       }
     });
 
@@ -1327,17 +1366,16 @@ export class OverworldEngine {
       this.joy.active = false;
       this.joy.id = null;
       if (!wasTap || this.paused || this.director.isCutsceneActive()) return;
+      const pt = canvasXY(e);
       const mm = this._miniMapRect;
-      if (mm && this.canvas?.getBoundingClientRect) {
-        const rc = this.canvas.getBoundingClientRect();
-        const sx = e.clientX - rc.left;
-        const sy = e.clientY - rc.top;
-        if (sx >= mm.x && sx <= mm.x + mm.w && sy >= mm.y && sy <= mm.y + mm.h) {
+      if (mm) {
+        if (pt.x >= mm.x && pt.x <= mm.x + mm.w && pt.y >= mm.y && pt.y <= mm.y + mm.h) {
           this.minimapCollapsed = !this.minimapCollapsed;
           return;
         }
       }
-      const w = this.screenToWorld(e.clientX, e.clientY);
+      this._pendingObjectiveEp = null;
+      const w = this.screenToWorld(pt.x, pt.y);
       const hitNpc = this.director.getInteractableActors().find((n) => Math.hypot(w.x - n.x, w.y - (n.y - 26)) < 58);
       if (hitNpc) { this.walkToNpc(hitNpc.id); return; }
       const hitProp = this.director.props.find((p) => Math.hypot(w.x - p.x, w.y - p.y) < 54);
@@ -1991,29 +2029,20 @@ export class OverworldEngine {
     }
 
     if (sc.fx === 'forge_embers') {
-      const pulse = 0.85 + Math.sin(now * 0.01) * 0.15;
-      ctx.save();
-      const g = ctx.createRadialGradient(440, 315, 10, 440, 315, 140 * pulse);
-      g.addColorStop(0, 'rgba(255, 150, 45, 0.42)');
-      g.addColorStop(0.55, 'rgba(235, 85, 25, 0.16)');
-      g.addColorStop(1, 'rgba(235, 85, 25, 0)');
-      ctx.fillStyle = g;
-      ctx.beginPath(); ctx.arc(440, 315, 140 * pulse, 0, Math.PI * 2); ctx.fill();
-      for (const s of this.sparks) {
-        ctx.fillStyle = `rgba(255, 185, 70, ${1 - s.life})`;
-        ctx.beginPath(); ctx.arc(435 + s.x * 2.2, 335 + s.y * 2.4, s.size, 0, Math.PI * 2); ctx.fill();
-      }
-      ctx.restore();
+      // Furnace fire & rising embers are canonically rendered by MapAtmosphere.js (avoid double-rendering)
       return;
     }
 
     if (sc.fx === 'bamboo_leaves') {
       ctx.save();
-      const wg = ctx.createRadialGradient(620, 255, 8, 620, 255, 95);
-      wg.addColorStop(0, 'rgba(210, 250, 255, 0.34)');
-      wg.addColorStop(1, 'rgba(180, 240, 255, 0)');
-      ctx.fillStyle = wg;
-      ctx.beginPath(); ctx.arc(620, 255, 95, 0, Math.PI * 2); ctx.fill();
+      // Waterfall shimmer only on region2 (where the waterfall sits at 620,255), not on cliff-wall submaps
+      if (sc.id === 'region2') {
+        const wg = ctx.createRadialGradient(620, 255, 8, 620, 255, 95);
+        wg.addColorStop(0, 'rgba(210, 250, 255, 0.34)');
+        wg.addColorStop(1, 'rgba(180, 240, 255, 0)');
+        ctx.fillStyle = wg;
+        ctx.beginPath(); ctx.arc(620, 255, 95, 0, Math.PI * 2); ctx.fill();
+      }
       for (const l of this.leaves) {
         const lx = l.nx * sc.worldW;
         const ly = l.ny * sc.worldH;
@@ -2031,6 +2060,8 @@ export class OverworldEngine {
     }
 
     if (sc.fx === 'lantern_petals') {
+      // Indoor submaps (region2_hall, region3_vault) must NEVER spawn outdoor blossoms or region3 outdoor lanterns
+      if (sc.id !== 'region3') return;
       ctx.save();
       const pulse = 0.8 + Math.sin(now * 0.005) * 0.2;
       for (const [gx, gy] of [[370, 445], [405, 815], [140, 965]]) {
@@ -2056,75 +2087,19 @@ export class OverworldEngine {
       return;
     }
 
-    if (sc.fx === 'river_mist') {
-      ctx.save();
-      for (let i = 0; i < 4; i++) {
-        const mx = ((now * 0.018 * (i % 2 === 0 ? 1 : -0.7) + i * 240) % (sc.worldW + 260)) - 130;
-        const my = 220 + i * 270;
-        const g = ctx.createRadialGradient(mx, my, 20, mx, my, 220);
-        g.addColorStop(0, 'rgba(186, 230, 253, 0.16)');
-        g.addColorStop(1, 'rgba(148, 197, 233, 0)');
-        ctx.fillStyle = g;
-        ctx.beginPath(); ctx.ellipse(mx, my, 240, 88, 0, 0, Math.PI * 2); ctx.fill();
-      }
-      ctx.restore();
-      return;
-    }
-
-    if (sc.fx === 'campfire_embers') {
-      const pulse = 0.84 + Math.sin(now * 0.011) * 0.16;
-      ctx.save();
-      for (const [fx, fy, rad] of [[118, 545, 118], [150, 920, 92], [610, 880, 92]]) {
-        const g = ctx.createRadialGradient(fx, fy, 8, fx, fy, rad * pulse);
-        g.addColorStop(0, 'rgba(255, 145, 38, 0.44)');
-        g.addColorStop(0.55, 'rgba(234, 88, 12, 0.16)');
-        g.addColorStop(1, 'rgba(234, 88, 12, 0)');
-        ctx.fillStyle = g;
-        ctx.beginPath(); ctx.arc(fx, fy, rad * pulse, 0, Math.PI * 2); ctx.fill();
-      }
-      for (const s of this.sparks) {
-        ctx.fillStyle = `rgba(255, 190, 80, ${(1 - s.life) * 0.92})`;
-        ctx.beginPath(); ctx.arc(118 + s.x * 1.8, 550 + s.y * 2.2, s.size, 0, Math.PI * 2); ctx.fill();
-        ctx.beginPath(); ctx.arc(610 + s.x * 1.6, 885 + s.y * 2.0, s.size * 0.9, 0, Math.PI * 2); ctx.fill();
-      }
-      ctx.restore();
+    if (sc.fx === 'river_mist' || sc.fx === 'campfire_embers' || sc.fx === 'world_clouds') {
+      // Mist, campfires, embers, and clouds are canonically placed per-scene in MapAtmosphere.js
       return;
     }
 
     if (sc.fx === 'blood_mist') {
+      // Mist bands are handled by MapAtmosphere.js; render only subtle drifting crimson embers
       ctx.save();
-      for (let i = 0; i < 5; i++) {
-        const mx = ((now * 0.022 * (i % 2 === 0 ? 1 : -0.8) + i * 190) % (sc.worldW + 240)) - 120;
-        const my = 240 + i * 235;
-        const g = ctx.createRadialGradient(mx, my, 18, mx, my, 230);
-        g.addColorStop(0, 'rgba(185, 28, 28, 0.22)');
-        g.addColorStop(0.6, 'rgba(127, 29, 29, 0.10)');
-        g.addColorStop(1, 'rgba(127, 29, 29, 0)');
-        ctx.fillStyle = g;
-        ctx.beginPath(); ctx.ellipse(mx, my, 250, 95, 0, 0, Math.PI * 2); ctx.fill();
-      }
       for (const l of this.leaves) {
         const lx = l.nx * sc.worldW;
         const ly = l.ny * sc.worldH;
-        ctx.fillStyle = l.isGlow ? 'rgba(248, 113, 113, 0.72)' : 'rgba(251, 146, 60, 0.55)';
-        ctx.beginPath(); ctx.arc(lx, ly, l.size * 0.48, 0, Math.PI * 2); ctx.fill();
-      }
-      ctx.restore();
-      return;
-    }
-
-    if (sc.fx === 'world_clouds') {
-      ctx.save();
-      for (let i = 0; i < 6; i++) {
-        const cx = ((now * (0.014 + i * 0.003) + i * 240) % (sc.worldW + 320)) - 160;
-        const cy = 220 + i * 285 + Math.sin(now * 0.0005 + i) * 24;
-        const g = ctx.createRadialGradient(cx, cy, 18, cx, cy, 155 + (i % 2) * 35);
-        g.addColorStop(0, 'rgba(255, 252, 244, 0.18)');
-        g.addColorStop(1, 'rgba(255, 252, 244, 0)');
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.ellipse(cx, cy, 175, 58, 0, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.fillStyle = l.isGlow ? 'rgba(248, 113, 113, 0.65)' : 'rgba(251, 146, 60, 0.48)';
+        ctx.beginPath(); ctx.arc(lx, ly, l.size * 0.46, 0, Math.PI * 2); ctx.fill();
       }
       ctx.restore();
       return;
@@ -2157,6 +2132,8 @@ export class OverworldEngine {
       return;
     }
 
+    // Ch.1 map-specific koi pond & ripples (skip on dynamic scenes; campfire is drawn by MapAtmosphere.js)
+    if (sc.id === 'dynamic') return;
     const cb = sc.camBounds;
     const inView = (x, y) => x >= cb.minX && x <= cb.maxX && y >= cb.minY && y <= cb.maxY;
 
@@ -2185,37 +2162,6 @@ export class OverworldEngine {
       ctx.beginPath();
       ctx.ellipse(ws.x, ws.y, ws.r * (0.45 + phase * 0.8), ws.r * 0.38 * (0.45 + phase * 0.8), 0, 0, Math.PI * 2);
       ctx.stroke();
-      ctx.restore();
-    }
-
-    if (inView(370, 534)) {
-      const fx = 370;
-      const fy = 534;
-      const pulse = 0.88 + Math.sin(now * 0.012) * 0.12;
-      const sway = Math.sin(now * 0.016) * 3.5;
-      ctx.save();
-      const glow = ctx.createRadialGradient(fx, fy - 4, 4, fx, fy - 4, 86 * pulse);
-      glow.addColorStop(0, 'rgba(255, 165, 50, 0.52)');
-      glow.addColorStop(0.5, 'rgba(240, 100, 30, 0.2)');
-      glow.addColorStop(1, 'rgba(240, 100, 30, 0)');
-      ctx.fillStyle = glow;
-      ctx.beginPath(); ctx.arc(fx, fy - 4, 86 * pulse, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#e8531e';
-      ctx.beginPath();
-      ctx.moveTo(fx - 13, fy + 2);
-      ctx.quadraticCurveTo(fx - 14, fy - 18, fx + sway, fy - 32 * pulse);
-      ctx.quadraticCurveTo(fx + 14, fy - 18, fx + 13, fy + 2);
-      ctx.closePath(); ctx.fill();
-      ctx.fillStyle = '#ffd15c';
-      ctx.beginPath();
-      ctx.moveTo(fx - 7, fy + 1);
-      ctx.quadraticCurveTo(fx - 7, fy - 12, fx + sway * 0.6, fy - 21 * pulse);
-      ctx.quadraticCurveTo(fx + 7, fy - 12, fx + 7, fy + 1);
-      ctx.closePath(); ctx.fill();
-      for (const s of this.sparks) {
-        ctx.fillStyle = `rgba(255, 200, 90, ${1 - s.life})`;
-        ctx.beginPath(); ctx.arc(fx + s.x, fy + s.y, s.size * (1 - s.life * 0.5), 0, Math.PI * 2); ctx.fill();
-      }
       ctx.restore();
     }
 
@@ -2451,8 +2397,12 @@ export class OverworldEngine {
           const activeLine = this.banter.active && this.banter.active.gap <= 0
             ? this.banter.active.lines[this.banter.active.lineIdx]
             : null;
+          const isSideOrFree = !ep || ep.isBounty || ep.isVillagerQuest || ep.isWeeklyBoss;
+          const costumeCh = isSideOrFree
+            ? Math.max(Number(ep?.chapter || 1), Number(this.heroMaxChapter || 1))
+            : (ep?.chapter || this.heroMaxChapter || 1);
           this.drawChibiActor(this.player.x, this.player.y, {
-            spriteKey: heroCostumeForChapter(ep?.chapter, this.heroSect, ep?.id, this.heroHasChosenSect, this.heroDecisions),
+            spriteKey: heroCostumeForChapter(costumeCh, this.heroSect, isSideOrFree ? null : ep?.id, this.heroHasChosenSect, this.heroDecisions),
             name: 'Trần Phong',
             facingX: this.player.facingX,
             walkPhase: this.player.walkPhase,

@@ -191,7 +191,14 @@ export class AIBehavior {
         );
         if (route?.length) {
           unit.state = 'MOVE';
-          this.moveCredit += dt * unit.stats.moveSpeed;
+          const moveSpeedMod = Math.max(
+            0.4,
+            1 +
+              (unit.statusEffects || [])
+                .filter((e) => e.remaining > 0 && (e.type === 'haste' || e.type === 'slow'))
+                .reduce((s, e) => s + (e.type === 'haste' ? (e.ratio ?? 0.2) : -(e.ratio ?? 0.2)), 0)
+          );
+          this.moveCredit += dt * unit.stats.moveSpeed * moveSpeedMod;
           if (this.moveCredit >= 1 - 1e-9) {
             this.moveCredit = Math.max(0, this.moveCredit - 1);
             combat.grid.move(unit, route[0]);

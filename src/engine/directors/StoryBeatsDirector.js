@@ -237,32 +237,33 @@ export function buildCuratedStoryBeat(ep, scenesMap, findClearSpot) {
     const scene = scenesMap.region3_vault || scenesMap.region3;
     const playerStart = findClearSpot(scene, 378, 960, 24);
     const bossPos = findClearSpot(scene, 378, 560, 24);
+    const rescueSpot = findClearSpot(scene, 378, 865, 24);
     return {
       sceneId: scene.id,
       lighting: 'dusk',
       trackerHint: 'BOSS: Bảo vệ nhân chứng giữa biển lửa Mật Các Kho Đông!',
       playerStart,
-      targetNpc: 'do_mau',
+      targetNpc: 'hac_anh',
       cast: [
         makeAlly('companion_08', 'Mai Tước', 'companion_08', findClearSpot(scene, 295, 910, 24), 1, 'Lửa bốc cao quá! Phải giữ nhân chứng sống để ra đối chất!'),
         makeAlly('captive_D05H17', 'Nhân Chứng Kho Đông', 'nguoi_phu', findClearSpot(scene, 465, 905, 24), -1, 'Đừng để chúng đốt sạch sổ sách!'),
-        makeFoe('do_mau', 'Đỗ Mậu (Phóng Hỏa)', 'do_mau', bossPos, -1, 'Thiêu sạch cả người lẫn chứng cứ đêm nay!', { scale: 1.12 }),
-        makeFoe('ho_ve_1', 'Tay Sai Phóng Hỏa', 'ho_ve', findClearSpot(scene, 275, 625, 24), 1, 'Châm lửa!'),
-        makeFoe('ho_ve_2', 'Tay Sai Phóng Hỏa', 'ho_ve', findClearSpot(scene, 480, 625, 24), -1, 'Không cho ai thoát!'),
+        makeFoe('hac_anh', 'Ám Sứ Hắc Ảnh Minh', 'hac_anh', bossPos, -1, 'Thiêu sạch cả người lẫn chứng cứ đêm nay!', { scale: 1.12 }),
+        makeFoe('ho_ve_1', 'Sát Thủ Hắc Ảnh', 'hac_anh', findClearSpot(scene, 275, 625, 24), 1, 'Châm lửa!'),
+        makeFoe('ho_ve_2', 'Sát Thủ Hắc Ảnh', 'hac_anh', findClearSpot(scene, 480, 625, 24), -1, 'Không cho ai thoát!'),
       ],
       props: [
         { id: 'fire_D05H17_a', name: 'Biển Lửa Kho Đông', x: 245, y: 530, target: false, propKind: 'fire', hint: ep.title },
         { id: 'fire_D05H17_b', name: 'Hồ Sơ Bốc Cháy', x: 510, y: 530, target: false, propKind: 'fire', hint: ep.title },
-        { id: 'cage_D05H17', name: 'Vòng Bảo Vệ Nhân Chứng', x: 378, y: 745, target: true, propKind: 'cage', hint: ep.title },
+        { id: 'cage_D05H17', name: 'Vòng Bảo Vệ Nhân Chứng', x: rescueSpot.x, y: rescueSpot.y, target: true, propKind: 'cage', hint: ep.title },
       ],
-      triggerZone: { x: 378, y: 745, r: 100, cutscene: 'assistant_rescue_breach', autoTargetNpc: 'do_mau' },
+      triggerZone: { x: rescueSpot.x, y: rescueSpot.y, r: 100, cutscene: 'assistant_rescue_breach', autoTargetNpc: 'hac_anh' },
       ambientTrigger: null,
       autoCutscene: null,
       epMeta: {
         id: ep.id, chapter: ep.chapter, episode: ep.episode, title: ep.title, kind: ep.kind, sceneId: scene.id,
-        primary: { id: 'do_mau', name: 'Đỗ Mậu (Phóng Hỏa)', sprite: 'do_mau', isEnemy: true },
-        mainPos: bossPos, playerStart, triggerPos: { x: 378, y: 745 },
-        rescueCaption: 'Khói lửa ngút trời trong Mật Các — Đỗ Mậu phóng hỏa hòng bịt miệng nhân chứng!',
+        primary: { id: 'hac_anh', name: 'Ám Sứ Hắc Ảnh Minh', sprite: 'hac_anh', isEnemy: true },
+        mainPos: bossPos, playerStart, triggerPos: rescueSpot,
+        rescueCaption: 'Khói lửa ngút trời trong Mật Các — sát thủ Hắc Ảnh Minh phóng hỏa hòng bịt miệng nhân chứng!',
       },
     };
   }
@@ -305,6 +306,7 @@ export function buildCuratedStoryBeat(ep, scenesMap, findClearSpot) {
     const scene = scenesMap.region6 || scenesMap.region6_command;
     const playerStart = findClearSpot(scene, 378, 940, 24);
     const bossPos = findClearSpot(scene, 378, 560, 24);
+    const duelSpot = findClearSpot(scene, 378, 690, 24);
     return {
       sceneId: scene.id,
       lighting: 'dusk',
@@ -317,15 +319,15 @@ export function buildCuratedStoryBeat(ep, scenesMap, findClearSpot) {
         makeAlly('companion_08', 'Mai Tước', 'companion_08', findClearSpot(scene, 510, 970, 24), -1, 'Bọn ta giữ vòng ngoài — không ai được xen vào trận đấu này!'),
       ],
       props: [
-        { id: 'duel_D22H16', name: 'Chiến Địa Quyết Đấu Chi Lăng', x: 378, y: 745, target: true, propKind: 'council', hint: ep.title },
+        { id: 'duel_D22H16', name: 'Chiến Địa Quyết Đấu Chi Lăng', x: duelSpot.x, y: duelSpot.y, target: true, propKind: 'council', hint: ep.title },
       ],
-      triggerZone: { x: 378, y: 745, r: 100, cutscene: 'assistant_martial_duel', autoTargetNpc: 'cao_le' },
+      triggerZone: { x: duelSpot.x, y: duelSpot.y, r: 100, cutscene: 'assistant_martial_duel', autoTargetNpc: 'cao_le' },
       ambientTrigger: null,
       autoCutscene: null,
       epMeta: {
         id: ep.id, chapter: ep.chapter, episode: ep.episode, title: ep.title, kind: ep.kind, sceneId: scene.id,
         primary: { id: 'cao_le', name: 'Chủ Tướng Cao Lệ', sprite: 'cao_le', isEnemy: true },
-        mainPos: bossPos, playerStart, triggerPos: { x: 378, y: 745 },
+        mainPos: bossPos, playerStart, triggerPos: duelSpot,
         duelCaption: 'Gió đỏ Hẻm Núi Đỏ cuộn xoáy — Trần Phong đối mặt trực diện Cao Lệ trong trận chiến sinh tử!',
       },
     };
@@ -336,27 +338,30 @@ export function buildCuratedStoryBeat(ep, scenesMap, findClearSpot) {
     const scene = scenesMap.region7_dawn || scenesMap.region7;
     const playerStart = findClearSpot(scene, 378, 960, 24);
     const centerPos = findClearSpot(scene, 378, 560, 24);
+    const dawnSpot = findClearSpot(scene, 378, 740, 24);
     return {
       sceneId: scene.id,
       lighting: 'day',
-      trackerHint: 'LUẬN VÕ GIAO HỮU: Lên Đài Bình Minh tỷ thí cùng Mai Tước & Lôi Nam!',
+      trackerHint: 'LUẬN VÕ GIAO HỮU: Lên Đài Bình Minh tỷ thí cùng Hùng Côn, Kim Cang & Bách Bộ!',
       playerStart,
-      targetNpc: 'companion_01',
+      targetNpc: 'companion_58',
       cast: [
-        makeFoe('companion_01', 'Lôi Nam (Giao Hữu)', 'companion_01', centerPos, -1, 'Hòa bình rồi — hôm nay ta phải thử sức với đại hiệp Trần Phong một trận ra trò!', { scale: 1.05 }),
-        makeFoe('companion_08', 'Mai Tước (Giao Hữu)', 'companion_08', findClearSpot(scene, 470, 610, 24), -1, 'Đừng nương tay đấy nhé!'),
-        makeAlly('kha_van', 'Kha Vân', 'kha_van', findClearSpot(scene, 275, 895, 24), 1, 'Cố lên, ta làm trọng tài trận này!'),
+        makeFoe('companion_58', 'Hùng Côn Đại Hiệp', 'companion_58', centerPos, -1, 'Hòa bình rồi — hôm nay ta phải thử sức với đội hình Trần Phong một trận ra trò!', { scale: 1.06 }),
+        makeFoe('companion_59', 'Kim Cang Thánh Mẫu', 'companion_59', findClearSpot(scene, 285, 610, 24), 1, 'Giữ vững đội hình đi nhé!'),
+        makeFoe('companion_10', 'Bách Bộ', 'companion_10', findClearSpot(scene, 470, 610, 24), -1, 'Đừng nương tay đấy!'),
+        makeAlly('companion_01', 'Lôi Nam', 'companion_01', findClearSpot(scene, 275, 910, 24), 1, 'Ta đứng cánh trái cùng cậu, Trần Phong!'),
+        makeAlly('companion_08', 'Mai Tước', 'companion_08', findClearSpot(scene, 480, 910, 24), -1, 'Để ta mở nhịp đánh giao hữu trận này!'),
       ],
       props: [
-        { id: 'dawn_D24H14', name: 'Đài Luận Võ Bình Minh', x: 378, y: 740, target: true, propKind: 'council', hint: ep.title },
+        { id: 'dawn_D24H14', name: 'Đài Luận Võ Bình Minh', x: dawnSpot.x, y: dawnSpot.y, target: true, propKind: 'council', hint: ep.title },
       ],
-      triggerZone: { x: 378, y: 740, r: 96, cutscene: 'assistant_martial_duel', autoTargetNpc: 'companion_01' },
+      triggerZone: { x: dawnSpot.x, y: dawnSpot.y, r: 96, cutscene: 'assistant_martial_duel', autoTargetNpc: 'companion_58' },
       ambientTrigger: null,
       autoCutscene: null,
       epMeta: {
         id: ep.id, chapter: ep.chapter, episode: ep.episode, title: ep.title, kind: ep.kind, sceneId: scene.id,
-        primary: { id: 'companion_01', name: 'Lôi Nam (Giao Hữu)', sprite: 'companion_01', isEnemy: true },
-        mainPos: centerPos, playerStart, triggerPos: { x: 378, y: 740 },
+        primary: { id: 'companion_58', name: 'Hùng Côn Đại Hiệp', sprite: 'companion_58', isEnemy: true },
+        mainPos: centerPos, playerStart, triggerPos: dawnSpot,
         duelCaption: 'Ánh bình minh rực rỡ trên Đỉnh Tây Bắc — các đồng đội cùng nhau luận võ giao hữu!',
       },
     };

@@ -19,6 +19,7 @@ import { STORY_ACTORS7 } from '../data/StoryActors7.js';
 import { NPCS_BY_ID, applyStoryIdentity } from '../data/NPCData.js';
 import { DAI_VIET_BY_ID } from '../data/DaiVietStoryData.js';
 import { HERO_MMA_UNTRAINED_SKILL } from '../data/HeroSkillsData.js';
+import { SKILLS_BY_ID } from '../data/SkillTreeData.js';
 import { companionStarMultiplier } from '../data/rpgSystems.js';
 import { applyAffinityMilestones } from '../data/AffinityMilestones.js';
 import { getKarmaTier, getKarmaStartEnergy } from '../data/KarmaTiersData.js';
@@ -255,7 +256,7 @@ function applySideActivityModifiers(homeUnits, enemyUnits, squadExtra) {
 
   for (const u of homeUnits) {
     if (!u?.stats) continue;
-    const isFront = (u.x ?? 0) >= 2;
+    const isFront = (u.gridPosition?.x ?? u.x ?? 0) >= 2;
     let hpMul = 1;
     let atkMul = 1;
     let defMul = 1;
@@ -265,6 +266,7 @@ function applySideActivityModifiers(homeUnits, enemyUnits, squadExtra) {
     let shieldPct = 0;
     let startEnergy = 0;
     let healMul = 1;
+    let energyGainMul = 1;
 
     if (fb) {
       if (fb.hp) hpMul += fb.hp;
@@ -276,7 +278,7 @@ function applySideActivityModifiers(homeUnits, enemyUnits, squadExtra) {
       if (fb.crit) critAdd += fb.crit;
       if (fb.dodge) dodgeAdd += fb.dodge;
       if (fb.shield) shieldPct += fb.shield;
-      if (fb.energy) u.stats.energyGain = Math.round((u.stats.energyGain || 15) * (1 + fb.energy));
+      if (fb.energy) energyGainMul *= (1 + fb.energy);
       if (fb.heal) healMul *= (1 + fb.heal);
     }
     if (mb) {
@@ -296,6 +298,14 @@ function applySideActivityModifiers(homeUnits, enemyUnits, squadExtra) {
       if (mod.shieldPct) shieldPct += mod.shieldPct;
       if (mod.startEnergy) startEnergy += mod.startEnergy;
       if (mod.healMultiplier && mod.healMultiplier > 0) healMul *= mod.healMultiplier;
+      if (mod.elemBonus && u.element && u.element === mod.elemBonus) {
+        if (mod.elemBonus === 'Kim') { atkMul += 0.15; critAdd += 0.15; }
+        else if (mod.elemBonus === 'Moc') { hpMul += 0.15; healMul *= 1.15; }
+        else if (mod.elemBonus === 'Thuy') { dodgeAdd += 0.15; spdMul *= 1.15; }
+        else if (mod.elemBonus === 'Hoa' && u.skills?.ultimate?.dmgMultiplier) {
+          u.skills.ultimate.dmgMultiplier = Number((u.skills.ultimate.dmgMultiplier * 1.18).toFixed(3));
+        } else if (mod.elemBonus === 'Tho') { defMul += 0.18; shieldPct += 0.12; }
+      }
     }
 
     if (hpMul !== 1) {
@@ -316,10 +326,14 @@ function applySideActivityModifiers(homeUnits, enemyUnits, squadExtra) {
     if (critAdd) u.stats.critRate = Math.min(0.85, (u.stats.critRate || 0.08) + critAdd);
     if (dodgeAdd) u.stats.dodgeRate = Math.min(0.65, (u.stats.dodgeRate || 0.05) + dodgeAdd);
     if (shieldPct > 0) {
-      u.shield = Math.round((u.shield || 0) + u.stats.maxHp * shieldPct);
+      // Unit.prototype.shield is getter-only (derived from statusEffects); queue for combat.statuses.apply() after start()
+      u._startShieldBonus = (u._startShieldBonus || 0) + Math.round(u.stats.maxHp * shieldPct);
     }
     if (startEnergy > 0) {
       u.stats.energy = Math.min(u.stats.maxEnergy || 100, (u.stats.energy || 0) + startEnergy);
+    }
+    if (energyGainMul !== 1) {
+      u.energyGainMultiplier = Number(((u.energyGainMultiplier || 1) * energyGainMul).toFixed(3));
     }
     if (healMul !== 1) {
       u.healMultiplier = (u.healMultiplier ?? 1) * healMul;
@@ -359,6 +373,7 @@ function buildAuthenticHero(level, sectId, epId, prog, appearanceCtx = null) {
     name: 'Trần Phong',
     team: 'home',
     level: Math.max(1, Math.floor(Number(level) || 1)),
+    signatureLevel: untrainedCh1 ? 0 : Math.max(0, Math.min(5, Math.floor(Number(prog?.signatureLevel || 0)))),
   });
   hero.name = 'Trần Phong';
   hero.canon = 'dai-viet';
@@ -384,6 +399,17 @@ function buildAuthenticHero(level, sectId, epId, prog, appearanceCtx = null) {
       ...HERO_MMA_UNTRAINED_SKILL,
       effects: HERO_MMA_UNTRAINED_SKILL.effects.map((e) => ({ ...e })),
     };
+  } else if (Array.isArray(prog?.allocatedSkills) && prog.allocatedSkills.length) {
+    // Apply learned Tier 4 Skill Tree Ultimate replacement!
+    for (const sid of prog.allocatedSkills) {
+      const node = SKILLS_BY_ID[sid];
+      if (node?.ultimate) {
+        hero.skills.ultimate = structuredClone(node.ultimate);
+      }
+    }
+  }
+  if (Array.isArray(prog?.activeEquipmentSets) && prog.activeEquipmentSets.length) {
+    hero.activeEquipmentSets = [...prog.activeEquipmentSets];
   }
 
   applyProgressionToHero(hero, prog);
@@ -416,10 +442,12 @@ function buildAuthenticKhaVan(level) {
 
 function buildAuthenticCompanion(member, level) {
   const compId = COMPANIONS_BY_ID[member.id] ? member.id : 'companion_01';
+  const sigLv = Math.max(0, Math.min(5, Math.floor(Number(member.signatureLevel || 0))));
   const unit = new Companion(compId, {
     id: member.id,
     team: 'home',
     level: Math.max(1, Math.floor(Number(level) || 1)),
+    signatureLevel: sigLv,
   });
   unit.canon = 'dai-viet';
   if (DAI_VIET_CAST_BY_ID[compId]?.name) unit.name = DAI_VIET_CAST_BY_ID[compId].name;
@@ -440,7 +468,8 @@ function buildAuthenticCompanion(member, level) {
       );
     }
   }
-  if (member.sigStats) {
+  // Only add legacy flat sigStats if signatureLevel was not already applied by Companion constructor
+  if (!unit.signatureWeapon && member.sigStats) {
     const st = member.sigStats;
     if (st.maxHp) { unit.stats.maxHp += Math.round(st.maxHp); unit.stats.hp = unit.stats.maxHp; }
     if (st.physicalAtk) unit.stats.physicalAtk += Math.round(st.physicalAtk);
@@ -448,7 +477,10 @@ function buildAuthenticCompanion(member, level) {
     if (st.physicalDef) unit.stats.physicalDef += Math.round(st.physicalDef);
     if (st.magicalDef) unit.stats.magicalDef += Math.round(st.magicalDef);
     if (st.critRate) unit.stats.critRate = Math.min(0.85, (unit.stats.critRate || 0) + Number(st.critRate));
+    if (st.critDmg) unit.stats.critDmg = Math.min(2.5, (unit.stats.critDmg || 1.5) + Number(st.critDmg));
     if (st.dodgeRate) unit.stats.dodgeRate = Math.min(0.65, (unit.stats.dodgeRate || 0) + Number(st.dodgeRate));
+    if (st.attackSpeed) unit.stats.attackSpeed = Number(((unit.stats.attackSpeed || 1) + Number(st.attackSpeed)).toFixed(3));
+    if (st.blockRate) unit.stats.blockRate = Math.min(0.6, (unit.stats.blockRate || 0) + Number(st.blockRate));
   }
   return unit;
 }
@@ -578,11 +610,11 @@ function buildAuthenticEnemy(e, index, chapter, epNum, isWeeklyBoss, isMazeBattl
             ? 0.96 + (chapter - 9) * 0.015
             : Math.min(1.12, 1.05 + (chapter - 15) * 0.006));
   const baseHpScale = unit.isBoss
-    ? (isWeeklyBoss ? 1.50 : (isCh1Duo ? (isBossPack ? 0.72 : 1.15) : (chapter <= 3 ? 1.16 : chapter <= 12 ? 1.24 : 1.30)))
-    : (isCh1Duo ? (isBossPack ? 0.45 : 0.62) : (chapter <= 3 ? 0.78 : 0.86));
+    ? (isWeeklyBoss ? 1.50 : (isCh1Duo ? (isBossPack ? 0.72 : 1.15) : (chapter <= 3 ? 1.24 : chapter <= 12 ? 1.28 : 1.32)))
+    : (isCh1Duo ? (isBossPack ? 0.45 : 0.62) : (chapter <= 3 ? 0.85 : 0.90));
   const baseAtkScale = unit.isBoss
-    ? (isWeeklyBoss ? 0.98 : (isCh1Duo ? (isBossPack ? 0.52 : 0.74) : (chapter <= 3 ? 0.80 : chapter <= 12 ? 0.86 : 0.92)))
-    : (isCh1Duo ? (isBossPack ? 0.42 : 0.56) : (chapter <= 3 ? 0.68 : 0.74));
+    ? (isWeeklyBoss ? 0.98 : (isCh1Duo ? (isBossPack ? 0.52 : 0.74) : (chapter <= 3 ? 0.88 : chapter <= 12 ? 0.90 : 0.94)))
+    : (isCh1Duo ? (isBossPack ? 0.42 : 0.56) : (chapter <= 3 ? 0.75 : 0.78));
   const mazeMul = isMazeBattle ? 1.05 : 1.0;
   const modeScale = explicitLv > 0 ? Math.max(0.95, Math.min(3.2, Number(pack?.enemyScale || 1))) : 1.0;
 
@@ -857,10 +889,13 @@ export class BattleEngine {
       : isBossFight
         ? 'chapterBoss'
         : 'main';
-    const enemyStatMultiplier = modeEnemyMultiplier(diffMode, chapter);
+    // Avoid triple-stacking modeEnemyMultiplier on Tower / ElemTower / Arena packs that already author explicit enemyLevel & enemyScale
+    const hasExplicitModeScale = Boolean(Number(pack?.enemyLevel || 0) > 0);
+    const enemyStatMultiplier = hasExplicitModeScale ? 1.0 : modeEnemyMultiplier(diffMode, chapter);
+    // BattleEngine owns manual Bond Gauge & Affinity-scaled casting; only pass explicit squadExtra.allowedBondComboIds if requested
     const allowedBondComboIds = Array.isArray(squadExtra?.allowedBondComboIds)
       ? squadExtra.allowedBondComboIds
-      : (this.activeBond ? [this.activeBond.id] : []);
+      : [];
 
     const combat = new CombatEngine({
       units,
@@ -925,6 +960,18 @@ export class BattleEngine {
     }
 
     combat.start();
+    // Apply queued pre-battle shields (Huyền Vũ Trận, Trà Sen Yên Tử, Escort, Arena) via StatusEngine
+    for (const u of homeUnits) {
+      if (u.alive && u._startShieldBonus > 0) {
+        combat.statuses.apply(u, {
+          type: 'shield',
+          amount: u._startShieldBonus,
+          duration: 18,
+          sourceId: u.id,
+        });
+        u._startShieldBonus = 0;
+      }
+    }
     if (karmaStartEn > 0) {
       const heroU = homeUnits.find((u) => u.id === 'hero' && u.alive);
       if (heroU?.stats) {
@@ -1126,7 +1173,7 @@ export class BattleEngine {
       if (castM && ev.type === 'ultimate') castM.ults += 1;
       if (ev.type === 'ultimate') this._addBondChargeForActor(ev.actorId ?? ev.unitId, 14, 'ultimate');
       const actor = this.combat?.units?.find((u) => u.id === (ev.actorId ?? ev.unitId));
-      const skillName = ev.skillName || ev.skill?.name || actor?.skills?.ultimate?.name || 'Tuyệt Kỹ';
+      const skillName = ev.name || ev.skillName || ev.skill?.name || actor?.skills?.ultimate?.name || 'Tuyệt Kỹ';
       if (actor) this._setLog(`${actor.name} tung [${skillName}]!`);
     } else if (ev.type === 'bond:combo') {
       const names = Array.isArray(ev.memberNames) && ev.memberNames.length
@@ -1150,7 +1197,10 @@ export class BattleEngine {
       const p = ev.phase || 2;
       this._setLog(p >= 3 ? 'Đợt 3/3 — BOSS TRÙM CUỐI XUẤT TRẬN!' : `Đợt ${p}/3 — Mini Boss ${p} cùng viện binh áp sát!`);
     } else if (ev.type === 'boss:tell') {
-      this._setLog(`[Cảnh báo Boss] ${ev.name || 'Trùm'} vận [${ev.skill || 'Tuyệt kỹ'}]! ${ev.counter || ''}`);
+      const bossUnit = this.combat?.units?.find((u) => u.id === ev.actorId);
+      const bossTitle = bossUnit?.name || 'Boss';
+      const tellSkill = ev.skill || ev.name || 'Tuyệt kỹ';
+      this._setLog(`[Cảnh báo Boss] ${bossTitle} vận [${tellSkill}]! ${ev.counter || ''}`.trim());
     } else if (ev.type === 'boss:phase') {
       const tag = ev.phase >= 2 ? 'Pha Cuồng Nộ 35% HP' : 'Chuyển Pha Boss';
       this._setLog(`[${tag}] ${ev.name || 'Boss'}: ${ev.dialogue || ev.skill || 'Nội lực bùng phát!'}`);
@@ -1314,9 +1364,9 @@ export class BattleEngine {
         coach.className = 'defeat-coach-bar';
         const actions = [
           ['bag', 'Lò Rèn & Cường Hóa'],
-          ['skills', 'Tâm Pháp & Tiềm Năng'],
+          ['hero', 'Tâm Pháp & Tiềm Năng'],
           ['camp', 'Lửa Trại & Trận Pháp'],
-          ['roster', 'Đội Hình & Đột Phá'],
+          ['party', 'Đội Hình & Đột Phá'],
         ];
         for (const [tabKey, label] of actions) {
           const btn = document.createElement('button');
@@ -1397,12 +1447,14 @@ export class BattleEngine {
 
   inspectUnit(unitId) {
     this._inspectedUnitId = unitId || null;
+    this._lastInspectHtml = '';
     if (this.renderer) this.renderer.inspectedUnitId = this._inspectedUnitId;
     this._renderInspectCard();
   }
 
   clearInspect() {
     this._inspectedUnitId = null;
+    this._lastInspectHtml = '';
     if (this.renderer) this.renderer.inspectedUnitId = null;
     if (this.ui?.inspectEl) this.ui.inspectEl.hidden = true;
   }
@@ -1410,6 +1462,15 @@ export class BattleEngine {
   _renderInspectCard() {
     const box = this.ui?.inspectEl;
     if (!box) return;
+    if (!box._inspectDelegatedBound) {
+      box._inspectDelegatedBound = true;
+      box.addEventListener('pointerdown', (e) => {
+        if (e.target?.closest?.('#btn-inspect-close')) {
+          e.stopPropagation();
+          this.clearInspect();
+        }
+      });
+    }
     if (!this._inspectedUnitId || !this.combat?.units) {
       box.hidden = true;
       return;
@@ -1455,8 +1516,9 @@ export class BattleEngine {
       .filter((s) => (s.remaining ?? 0) > 0)
       .slice(0, 5)
       .map((s) => `${STATUS_VN[s.type] || s.type} (${Math.ceil(s.remaining)}s)`);
-    const guide = u.isBoss && this._bossRuleId ? bossGuide(this._bossRuleId, 'dai-viet') : null;
-    box.innerHTML = `
+    const bossRuleKey = u.isBoss ? (bossGuide(u.characterId, 'dai-viet') ? u.characterId : this._bossRuleId) : null;
+    const guide = bossRuleKey ? bossGuide(bossRuleKey, 'dai-viet') : null;
+    const nextHtml = `
       <div class="inspect-head">
         <div>
           <strong>${u.name}</strong>
@@ -1472,9 +1534,11 @@ export class BattleEngine {
       <div class="inspect-fx">${activeFx.length ? `Hiệu ứng: ${activeFx.join(' · ')}` : 'Hiệu ứng: Chưa có buff/debuff đặc biệt'}</div>
       ${guide ? `<div class="inspect-boss-tip">Cơ chế Boss: ${guide.text}</div>` : ''}
     `;
+    if (this._lastInspectHtml !== nextHtml) {
+      box.innerHTML = nextHtml;
+      this._lastInspectHtml = nextHtml;
+    }
     box.hidden = false;
-    const closeBtn = box.querySelector('#btn-inspect-close');
-    if (closeBtn) closeBtn.addEventListener('click', () => this.clearInspect());
   }
 
   toggleSpeed() {
@@ -1523,8 +1587,13 @@ export class BattleEngine {
 
   _findBondPartners() {
     if (!this.activeBond || !this.combat?.units) return [];
-    const findU = (uid) =>
-      this.combat.units.find((u) => u.team === 'home' && (u.id === uid || u.templateId === uid));
+    const findU = (uid) => {
+      const exact = this.combat.units.find((u) => u.team === 'home' && u.id === uid);
+      if (exact) return exact;
+      if (uid === 'kha_van') return this.combat.units.find((u) => u.team === 'home' && (u.id === 'kv' || u.storyActorId === 'kha_van'));
+      // Exclude Kha Vân ('kv') from templateId fallback so companion_06 does not collide with Kha Vân
+      return this.combat.units.find((u) => u.team === 'home' && u.id !== 'kv' && u.templateId === uid);
+    };
     const ids = Array.isArray(this.activeBond.unitIds) && this.activeBond.unitIds.length >= 2
       ? this.activeBond.unitIds
       : [this.activeBond.unitIdA, this.activeBond.unitIdB, this.activeBond.unitIdC].filter(Boolean);
@@ -1565,8 +1634,15 @@ export class BattleEngine {
     if (partners.length < 2 || !partners.every((u) => u?.alive && !u.stunned && !u.silenced)) return false;
     const maxC = this.activeBond.maxCharge || 140;
     if (this.bondCharge < maxC) return false;
-    const [uA, uB, uC] = partners;
-    const ok = this.combat.executeCustomBondCombo(uA, uB, this.activeBond.combo, uC || null);
+    const comboDef = this.activeBond.combo;
+    // For magical-scaling team heal bond combos (e.g. Thanh Liên Cửu Chuyển), pick the highest-magicalAtk partner as actor
+    const isMagHeal = Array.isArray(comboDef?.effects) && comboDef.effects.some((e) => (e.type === 'heal' || e.type === 'regen') && e.scalingStat === 'magicalAtk');
+    let ordered = [...partners];
+    if (isMagHeal) {
+      ordered.sort((a, b) => (b.stats?.magicalAtk || 0) - (a.stats?.magicalAtk || 0));
+    }
+    const [uA, uB, uC] = ordered;
+    const ok = this.combat.executeCustomBondCombo(uA, uB, comboDef, uC || null);
     if (!ok) return false;
     this.bondCharge = 0;
     this.bondCooldown = 10.0;
@@ -1630,11 +1706,17 @@ export class BattleEngine {
         btnBond.disabled = !ready;
         btnBond.classList.toggle('ready', ready);
         btnBond.classList.toggle('ko', !allAlive);
-        if (this.ui.bondImgA) this.ui.bondImgA.src = this.activeBond.portraitA;
-        if (this.ui.bondImgB) this.ui.bondImgB.src = this.activeBond.portraitB;
+        if (this.ui.bondImgA && this.ui.bondImgA.getAttribute('src') !== this.activeBond.portraitA) {
+          this.ui.bondImgA.src = this.activeBond.portraitA;
+        }
+        if (this.ui.bondImgB && this.ui.bondImgB.getAttribute('src') !== this.activeBond.portraitB) {
+          this.ui.bondImgB.src = this.activeBond.portraitB;
+        }
         if (this.ui.bondImgC) {
           if (this.activeBond.portraitC) {
-            this.ui.bondImgC.src = this.activeBond.portraitC;
+            if (this.ui.bondImgC.getAttribute('src') !== this.activeBond.portraitC) {
+              this.ui.bondImgC.src = this.activeBond.portraitC;
+            }
             this.ui.bondImgC.hidden = false;
           } else {
             this.ui.bondImgC.hidden = true;

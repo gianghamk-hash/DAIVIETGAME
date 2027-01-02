@@ -20,7 +20,7 @@ export const ALL_CHIBI_KEYS = [
   'tran_phong_thieulam', 'tran_phong_vodang', 'tran_phong_caibang',
   'tran_phong_ngami', 'tran_phong_duongmon',
   'tran_phong_thietgiap', 'tran_phong_grief', 'tran_phong_peace',
-  'kha_van', 'quan_chu', 'be_na', 'huyen_co_tu', 'ha_lap',
+  'kha_van', 'quan_chu', 'be_na', 'huyen_co_tu', 'ha_lap', 'van_loi',
   'ho_ve', 'hac_anh', 'bau_rach', 'vu_binh', 'tho_bay',
   'dao_tinh', 'son_tac', 'ngu_vien', 'chu_teu', 'ba_tu',
   'son_quan', 'bach_son', 'lien_su', 'van_khach',
@@ -483,6 +483,30 @@ const REGION_DEFAULTS = {
     support: { id: 'kha_van', name: 'Kha Vân', sprite: 'kha_van', isEnemy: false },
     minion: { id: 'ngu_vien', name: 'Cao Thủ Giang Hồ', sprite: 'ngu_vien', isEnemy: true },
     propName: 'Đài Luận Võ Bình Minh',
+  },
+  region3_prison: {
+    story: { id: 'companion_08', name: 'Mai Tước', sprite: 'companion_08', isEnemy: false },
+    battle: { id: 'hac_anh', name: 'Cai Ngục Hắc Ảnh', sprite: 'hac_anh', isEnemy: true },
+    boss: { id: 'hac_anh', name: 'Ám Sứ Đại Lao', sprite: 'hac_anh', isEnemy: true },
+    support: { id: 'companion_01', name: 'Lôi Nam', sprite: 'companion_01', isEnemy: false },
+    minion: { id: 'hac_anh', name: 'Ngục Tốt Hắc Ảnh', sprite: 'hac_anh', isEnemy: true },
+    propName: 'Song Sắt Đại Lao Kinh Thành',
+  },
+  bamboo: {
+    story: { id: 'huyen_co_tu', name: 'Huyền Cơ Tử', sprite: 'huyen_co_tu', isEnemy: false },
+    battle: { id: 'hac_anh', name: 'Ám Thám Rừng Trúc', sprite: 'hac_anh', isEnemy: true },
+    boss: { id: 'hac_anh', name: 'Sát Thủ Hắc Ảnh', sprite: 'hac_anh', isEnemy: true },
+    support: { id: 'kha_van', name: 'Kha Vân', sprite: 'kha_van', isEnemy: false },
+    minion: { id: 'hac_anh', name: 'Ám Thám Hắc Ảnh', sprite: 'hac_anh', isEnemy: true },
+    propName: 'Lối Mòn Rừng Trúc',
+  },
+  east_pass: {
+    story: { id: 'kha_van', name: 'Kha Vân', sprite: 'kha_van', isEnemy: false },
+    battle: { id: 'van_loi', name: 'Hộ Vệ Đường Đèo', sprite: 'van_loi', isEnemy: true },
+    boss: { id: 'ha_lap', name: 'Hà Lập · Vạn Lợi', sprite: 'ha_lap', isEnemy: true },
+    support: { id: 'kha_van', name: 'Kha Vân', sprite: 'kha_van', isEnemy: false },
+    minion: { id: 'van_loi', name: 'Đao Thủ Vạn Lợi', sprite: 'van_loi', isEnemy: true },
+    propName: 'Cột Mốc Đường Núi Đông',
   },
 };
 
@@ -999,7 +1023,9 @@ export function resolveStoryOverworldFollowers(ep, save) {
   }
 
   // Also include story companion if they actively speak in this exact episode
-  const speakers = (ep?.dialogue || []).map((d) => String(d?.speaker || '').toLowerCase()).join(' ');
+  const speakers = (ep?.lines || ep?.dialogue || [])
+    .map((d) => String(Array.isArray(d) ? d[0] : (d?.speaker || '')).toLowerCase())
+    .join(' ');
   if (ch >= 3 && /thanh lan/.test(speakers)) add('companion_03');
   if (ch >= 4 && /mộc an/.test(speakers)) add('companion_23');
   if (ch >= 1 && epNum >= 3 && /kha vân/.test(speakers)) add('kha_van');

@@ -48,9 +48,9 @@ export const QIGONG = {
   }
 };
 export const LIMITS = {
-  dodge: 0.4,
-  crit: 0.6,
-  critDamage: 2.2,
+  dodge: 0.65,
+  crit: 0.85,
+  critDamage: 2.5,
   healingPerSecond: 0.08,
   healingPerBattle: 1.2
 };

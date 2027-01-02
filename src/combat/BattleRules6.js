@@ -149,6 +149,10 @@ export function bossSequence(
     storyActorId: u.storyActorId,
     factionId: u.factionId,
     faction: u.faction,
+    _factionTraitApplied: Boolean(u._factionTraitApplied),
+    _archetypeApplied: Boolean(u.archetypeId),
+    archetypeId: u.archetypeId || null,
+    combatRole: u.combatRole || null,
   }));
   // Named major bosses are authored at the tail of the encounter. Keep their real kit,
   // identity and BossDirector Phase 2 trigger for phase 3; earlier waves use guards.
@@ -200,7 +204,19 @@ export function bossSequence(
         ? pickEnemyArchetypeId({ chapter: chapter + phase, index: 1, drill: false, factionId: waveFac.id })
         : (waveFac.rosterPool ? waveFac.rosterPool[(phase + index) % waveFac.rosterPool.length] : TROOP_SKINS[(chapter + index) % TROOP_SKINS.length]);
       u.name = (training ? "Bạn tập" : "Hộ vệ") + " " + (index + 1);
+      // Guard against double-applying archetype & faction stat multipliers on already-decorated minion seeds
+      const preStats = u._archetypeApplied ? structuredClone(u.stats) : null;
       applyEnemyArchetype(u, archId, { keepName: archId.startsWith('troop_'), faction: waveFac });
+      if (preStats) {
+        u.stats.maxHp = preStats.maxHp;
+        u.stats.hp = preStats.maxHp;
+        u.stats.physicalAtk = preStats.physicalAtk;
+        u.stats.magicalAtk = preStats.magicalAtk;
+        u.stats.physicalDef = preStats.physicalDef;
+        u.stats.magicalDef = preStats.magicalDef;
+        u.stats.attackSpeed = preStats.attackSpeed;
+      }
+      u._archetypeApplied = true;
       if (archId.startsWith('troop_') && waveFac.troopNames?.[archId]) {
         u.name = training ? (chapter >= 24 ? `Bạn tập · ${waveFac.troopNames[archId]}` : waveFac.troopNames[archId]) : `Hộ vệ · ${waveFac.troopNames[archId]}`;
       }

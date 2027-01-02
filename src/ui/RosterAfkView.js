@@ -108,9 +108,10 @@ function buildShowcaseDescriptor(id, ctx) {
   const { save, companions, companionDisplayName, companionPortrait, heroPortraitUrl, getCompanionStars, getCompanionShards, companionStarMultiplier, starShardCost, starSilverCost, maxStars } = ctx;
 
   if (id === 'hero') {
-    const sectKey = save.sect || 'TuDo';
-    const heroFighterId = save.sect ? `hero_${save.sect}` : 'hero_traveler';
-    const sectSkills = HERO_SKILLS[save.sect] || null;
+    const chosenSect = save.skills?.hasChosenSect ? (save.skills?.sect || null) : null;
+    const sectKey = chosenSect || 'TuDo';
+    const heroFighterId = chosenSect ? `hero_${chosenSect}` : 'hero_traveler';
+    const sectSkills = chosenSect ? (HERO_SKILLS[chosenSect] || null) : null;
     const autoAtk = sectSkills?.autoAttack || {
       name: 'Quyền Cước Thực Chiến',
       type: 'physical',
@@ -120,7 +121,8 @@ function buildShowcaseDescriptor(id, ctx) {
       icon: 'assets/images/skills7/untrained_attack.webp',
     };
     const ult = sectSkills?.ultimate || HERO_MMA_SKILL;
-    const lvl = save.heroLevel || 1;
+    const lvl = Math.max(1, Number(save.level || save.heroLevel || 1));
+    const curCh = Math.max(1, Number(ctx.maxChapter || save.chapter || 1));
     const hp = 1350 + lvl * 95;
     const atk = 115 + lvl * 9;
     const def = 46 + lvl * 3;
@@ -134,7 +136,7 @@ function buildShowcaseDescriptor(id, ctx) {
       roleInfo: getRoleInfo('Bruiser'),
       tier: 5,
       rarity: getRarityMeta(5),
-      stars: Math.min(5, Math.max(1, Math.ceil((save.chapter || 1) / 5))),
+      stars: Math.min(5, Math.max(1, Math.ceil(curCh / 5))),
       shards: 0,
       needShards: 0,
       needSilver: 0,
@@ -158,7 +160,8 @@ function buildShowcaseDescriptor(id, ctx) {
   if (id === 'kha_van') {
     const kvAff = getPairAffinity(save, 'hero', 'kha_van');
     const kvTier = getAffinityTier(kvAff);
-    const lvl = save.heroLevel || 1;
+    const lvl = Math.max(1, Number(save.level || save.heroLevel || 1));
+    const curCh = Math.max(1, Number(ctx.maxChapter || save.chapter || 1));
     const hp = 1180 + lvl * 78;
     const atk = 104 + lvl * 7;
     const def = 40 + lvl * 3;
@@ -172,7 +175,7 @@ function buildShowcaseDescriptor(id, ctx) {
       roleInfo: getRoleInfo('Support'),
       tier: 4,
       rarity: getRarityMeta(4),
-      stars: Math.min(5, Math.max(2, Math.ceil((save.chapter || 1) / 5))),
+      stars: Math.min(5, Math.max(2, Math.ceil(curCh / 5))),
       shards: 0,
       needShards: 0,
       needSilver: 0,
@@ -546,11 +549,11 @@ export function renderAfkRosterTab(container, ctx) {
   for (const sid of squadIds) {
     const btn = document.createElement('button');
     btn.type = 'button';
-    if (!sid) {
+    const it = sid ? allItems.find((x) => x.id === sid) : null;
+    if (!it) {
       btn.className = 'afk-mini-slot empty';
       btn.textContent = '+';
     } else {
-      const it = allItems.find((x) => x.id === sid);
       btn.className = 'afk-mini-slot';
       btn.style.borderColor = it.rarity.color;
       btn.innerHTML = `

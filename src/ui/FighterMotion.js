@@ -6,7 +6,7 @@ function normalizeFrameCount(is12OrCount) {
 
 export function resolvePoseFrame(state, poseInfo, time, phase = 0, frameCount = 6, unit = null) {
   const frames = normalizeFrameCount(frameCount);
-  const stunned = Boolean(unit?.statusEffects?.some((e) => e.remaining > 0 && e.type === 'stun'));
+  const stunned = Boolean(unit?.statusEffects?.some((e) => e.remaining > 0 && (e.type === 'stun' || e.type === 'freeze')));
 
   if (frames === 24) {
     // 24-pose (6x4) layout:

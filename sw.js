@@ -1,7 +1,7 @@
-/* DAIVIETGAME v2.63.0 — Clean Full-Screen 2D Top-Down RPG Service Worker
+/* DAIVIETGAME v2.64.0 — Clean Full-Screen 2D Top-Down RPG Service Worker
  * Dual-cache: SHELL_CACHE (Network-First) + MEDIA_CACHE (Cache-First for WebP/SVG)
  */
-const SHELL_CACHE = 'daivietgame-rpg-shell-v2.63.0';
+const SHELL_CACHE = 'daivietgame-rpg-shell-v2.64.0';
 const MEDIA_CACHE = 'daivietgame-rpg-media-v10';
 const ACTIVE = new Set([SHELL_CACHE, MEDIA_CACHE]);
 
@@ -42,10 +42,13 @@ const CORE_SHELL = [
   './src/data/BattleStoryScripts.js',
   './src/data/BondCombosData.js',
   './src/data/BondsData.js',
+  './src/data/BuildGuides7.js',
   './src/data/CasebookData.js',
   './src/data/ChapterCutscenesData.js',
   './src/data/CharacterKits7.js',
   './src/data/CombatStory6.js',
+  './src/data/CompanionJourneyDesigns.js',
+  './src/data/CompanionMemories.js',
   './src/data/CompanionStoriesData.js',
   './src/data/CompanionsData.js',
   './src/data/DaiVietCast.js',
@@ -129,6 +132,7 @@ const CORE_SHELL = [
   './src/engine/directors/InvestigationDirector.js',
   './src/engine/directors/StoryBeatsDirector.js',
   './src/engine/directors/StorySquadDirector.js',
+  './src/engine/directors/StudioHierarchyDirector.js',
   './src/engine/directors/WarfrontCouncilDirector.js',
   './src/engine/directors/CompanionSoulDirector.js',
   './src/engine/MapAtmosphere.js',
@@ -153,7 +157,7 @@ const CORE_SHELL = [
 self.addEventListener('install', (e) => {
   e.waitUntil(
     caches.open(SHELL_CACHE)
-      .then((c) => c.addAll(CORE_SHELL).catch(() => {}))
+      .then((c) => Promise.allSettled(CORE_SHELL.map((u) => c.add(u))))
       .then(() => self.skipWaiting())
   );
 });
@@ -175,7 +179,7 @@ self.addEventListener('fetch', (e) => {
   if (/\.(webp|png|jpg|jpeg|svg|woff2)$/i.test(url.pathname)) {
     e.respondWith(
       caches.open(MEDIA_CACHE).then((cache) =>
-        cache.match(req).then((cached) => {
+        cache.match(req, { ignoreSearch: true }).then((cached) => {
           if (cached) return cached;
           return fetch(req).then((res) => {
             if (res && res.ok) cache.put(req, res.clone()).catch(() => {});
@@ -196,6 +200,6 @@ self.addEventListener('fetch', (e) => {
         }
         return res;
       })
-      .catch(() => caches.match(req))
+      .catch(() => caches.match(req, { ignoreSearch: true }))
   );
 });

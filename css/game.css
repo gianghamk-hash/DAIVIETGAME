@@ -70,6 +70,7 @@ html, body, #app {
   cursor: pointer;
   min-width: 0;
   max-width: calc(100% - 166px);
+  overflow: hidden;
 }
 
 .hero-avatar {
@@ -226,7 +227,7 @@ html, body, #app {
   max-width: 90vw;
   overflow: hidden;
   text-overflow: ellipsis;
-  z-index: 25;
+  z-index: 120;
 }
 .game-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
@@ -2361,7 +2362,7 @@ html, body, #app {
 .dlg-role {
   font-size: 11px;
   font-weight: 700;
-  color: #d8be88;
+  color: #7c4a12;
   letter-spacing: 0.01em;
   margin: 1px 0 4px;
   line-height: 1.25;
@@ -2372,14 +2373,6 @@ html, body, #app {
   align-items: center;
   gap: 6px;
 }
-.dlg-font-btn {
-  min-width: 38px;
-  padding-left: 8px;
-  padding-right: 8px;
-  font-weight: 800;
-}
-.dlg-text.font-md { font-size: 15.5px; line-height: 1.56; }
-.dlg-text.font-lg { font-size: 17.5px; line-height: 1.62; }
 
 /* Desktop wide-screen drawer layout */
 @media (min-width: 820px) {
@@ -2406,36 +2399,10 @@ html, body, #app {
   }
 }
 
-
-/* === DAIVIETGAME v2.40.0 — Visual Polish, Clean HUD, Rarity Glow & Companion Soul === */
-body.clean-hud-mode .hud-top,
-body.clean-hud-mode .quest-tracker,
-body.clean-hud-mode .hud-bottom,
-body.clean-hud-mode .submap-return-btn,
-body.clean-hud-mode .campfire-float-btn {
-  opacity: 0 !important;
-  pointer-events: none !important;
-  transform: translateY(-6px);
-  transition: opacity 0.25s ease, transform 0.25s ease;
-}
-.restore-hud-btn {
-  position: fixed;
-  top: max(12px, env(safe-area-inset-top));
-  right: 12px;
-  z-index: 65;
-  padding: 7px 14px;
-  border-radius: 999px;
-  border: 1px solid rgba(244, 206, 126, 0.72);
-  background: rgba(20, 15, 11, 0.72);
-  color: #f9e6ba;
-  font-size: 12px;
-  font-weight: 700;
-  backdrop-filter: blur(6px);
-  cursor: pointer;
-}
+/* === DAIVIETGAME v2.40.0 — Visual Polish, Rarity Glow & Companion Soul === */
 .submap-return-btn {
   position: fixed;
-  top: calc(max(12px, env(safe-area-inset-top)) + 64px);
+  top: calc(max(12px, env(safe-area-inset-top)) + 60px);
   right: 12px;
   z-index: 42;
   padding: 6px 12px;
@@ -2529,29 +2496,6 @@ body.clean-hud-mode .campfire-float-btn {
   background: rgba(19, 41, 34, 0.55);
 }
 
-.clean-hud-float-btn {
-  position: fixed;
-  top: calc(max(12px, env(safe-area-inset-top)) + 64px);
-  right: 12px;
-  z-index: 42;
-  padding: 6px 12px;
-  border-radius: 999px;
-  border: 1px solid rgba(235, 196, 118, 0.55);
-  background: rgba(24, 18, 13, 0.84);
-  color: #f5e6c8;
-  font-size: 11px;
-  font-weight: 700;
-  backdrop-filter: blur(5px);
-  cursor: pointer;
-}
-body.clean-hud-mode .clean-hud-float-btn {
-  opacity: 0 !important;
-  pointer-events: none !important;
-}
-.submap-return-btn {
-  top: calc(max(12px, env(safe-area-inset-top)) + 98px);
-}
-
 /* === v2.41.0 Mobile HUD No-Clip Fix === */
 .hero-lv {
   white-space: nowrap !important;
@@ -2587,6 +2531,9 @@ body.clean-hud-mode .clean-hud-float-btn {
 .prep-overlay {
   padding-bottom: calc(14px + var(--pwa-nav-bottom));
 }
+.battle-result {
+  padding-bottom: calc(14px + var(--pwa-nav-bottom));
+}
 .campfire-float-btn {
   bottom: calc(max(14px, var(--pwa-nav-bottom)) + 126px);
 }
@@ -2619,6 +2566,9 @@ body.clean-hud-mode .clean-hud-float-btn {
   .icon-btn {
     padding: 6px 8px;
     font-size: 11px;
+  }
+  .icon-btn.gear-btn {
+    padding: 0 !important;
   }
 }
 
@@ -2878,11 +2828,6 @@ body.clean-hud-mode .clean-hud-float-btn {
 .afk-act-btn.upgrade-ready { background: linear-gradient(180deg, #d89b32 0%, #9b6718 100%); border-color: #fde68a; color: #191108; }
 
 /* === v2.55.0 AFK ARENA BATTLE SCREEN OVERHAUL (78% FULL STAGE + SLEEK COMPACT HERO DOCK) === */
-#app:has(#battle-overlay:not([hidden])) #btn-clean-hud,
-#app:has(#prep-overlay:not([hidden])) #btn-clean-hud {
-  display: none !important;
-}
-
 .battle-stage {
   flex: 1 1 auto !important;
   min-height: 64dvh !important;
@@ -2953,7 +2898,7 @@ body.clean-hud-mode .clean-hud-float-btn {
 .battle-dock {
   flex: 0 0 auto !important;
   gap: 5px !important;
-  padding: 6px 8px calc(8px + env(safe-area-inset-bottom, 0px)) !important;
+  padding: 6px 8px calc(8px + var(--pwa-nav-bottom)) !important;
   background: linear-gradient(180deg, #1a120b 0%, #0d0906 100%) !important;
   border-top: 1.5px solid rgba(213, 162, 70, 0.78) !important;
 }
@@ -2967,6 +2912,7 @@ body.clean-hud-mode .clean-hud-float-btn {
 .battle-dock .bond-combo-btn {
   flex: 1 1 auto;
   min-width: 0;
+  margin-bottom: 0 !important;
   padding: 4px 8px !important;
   gap: 6px !important;
   border-radius: 10px !important;
@@ -2999,7 +2945,7 @@ body.clean-hud-mode .clean-hud-float-btn {
 
 .battle-dock .battle-skills {
   gap: 5px !important;
-  padding: 3px 0 0 !important;
+  padding: 8px 0 0 !important;
 }
 .battle-dock .afk-card {
   max-width: 78px;
@@ -3445,4 +3391,38 @@ body.clean-hud-mode .clean-hud-float-btn {
   border-color: rgba(148, 163, 184, 0.32);
   background: rgba(15, 23, 42, 0.55);
 }
+
+/* === v2.64.0: Mobile 360px Battle Dock & Dialogue Scroll Polish === */
+.dlg-box {
+  max-height: calc(100dvh - 84px);
+  overflow-y: auto;
+}
+@media (max-width: 400px) {
+  .dlg-header-row {
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+  .dlg-speaker-meta {
+    flex: 1 1 auto;
+    min-width: 110px;
+  }
+  .battle-dock .battle-controls-bar {
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .battle-dock .bond-combo-btn {
+    flex: 1 1 100%;
+  }
+  .battle-dock .battle-ctrl-btns {
+    flex: 1 1 100%;
+    justify-content: space-between;
+  }
+  .battle-dock .ctrl-btn {
+    flex: 1 1 0;
+    padding: 5px 6px !important;
+    font-size: 10.5px !important;
+    text-align: center;
+  }
+}
+
 

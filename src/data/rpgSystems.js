@@ -4,7 +4,7 @@
  * 2) 5-Sect Martial Skill Tree / Tâm Pháp (backed by HeroSkillsData.js)
  * 3) Karma & Branching Story Choices (50 canonical choices + Ch 23 D23H12 & D23H18)
  */
-import { EQUIPMENT } from './EquipmentData.js';
+import { EQUIPMENT, EQUIPMENT_SETS } from './EquipmentData.js';
 import { HERO_SKILLS, HERO_MMA_SKILL } from './HeroSkillsData.js';
 import { SECTS } from './SectsData.js';
 import { SKILL_TREES, SKILLS_BY_ID } from './SkillTreeData.js';
@@ -57,7 +57,13 @@ export const GEAR_BY_ID = Object.fromEntries(ALL_GEAR.map((g) => [g.id, g]));
 export function gearPrice(item) {
   if (!item) return 40;
   const r = String(item.rarity || 'common').toLowerCase();
-  const base = r === 'legendary' || r === 'mythic' ? 180 : r === 'epic' ? 110 : r === 'rare' ? 55 : 25;
+  const base =
+    r === 'legendary' || r === 'mythic' ? 180
+    : r === 'exceptional' ? 140
+    : r === 'epic' ? 110
+    : r === 'excellent' ? 90
+    : r === 'rare' ? 55
+    : 25;
   return base + ((item.tier || 1) - 1) * 25;
 }
 
@@ -291,11 +297,14 @@ export function computeHeroProgression(save) {
   let gearMagDef = 0;
   let gearCrit = 0;
   let gearDodge = 0;
+  let gearSpd = 0;
+  const equippedItems = [];
 
   for (const slot of EQUIP_SLOTS) {
     const itemId = equipped[slot.key];
     const item = GEAR_BY_ID[itemId];
     if (!item?.stats) continue;
+    equippedItems.push(item);
     const enhLv = getGearEnhanceLevel(save, itemId);
     const mult = 1 + enhLv * 0.14;
     const st = item.stats;
@@ -306,6 +315,26 @@ export function computeHeroProgression(save) {
     gearMagDef += Math.round(Number(st.magicalDef || 0) * mult);
     gearCrit += Number(st.critRate || 0);
     gearDodge += Number(st.dodge || st.dodgeRate || 0);
+    gearSpd += Number(st.attackSpeed || 0);
+  }
+
+  // Equipment Set 2/3/4-piece bonuses & 4pc combat passives
+  const activeEquipmentSets = [];
+  for (const setDef of EQUIPMENT_SETS || []) {
+    const setKey = setDef.setId ?? setDef.id;
+    const count = equippedItems.filter((it) => it.setId === setKey).length;
+    if (count >= (setDef.requiredPieces || 2)) {
+      activeEquipmentSets.push(setDef.id);
+      const ss = setDef.stats || {};
+      gearHp += Math.round(Number(ss.maxHp || 0));
+      gearPhysAtk += Math.round(Number(ss.physicalAtk || 0));
+      gearMagAtk += Math.round(Number(ss.magicalAtk || 0));
+      gearPhysDef += Math.round(Number(ss.physicalDef || 0));
+      gearMagDef += Math.round(Number(ss.magicalDef || 0));
+      gearCrit += Number(ss.critRate || 0);
+      gearDodge += Number(ss.dodgeRate || ss.dodge || 0);
+      gearSpd += Number(ss.attackSpeed || 0);
+    }
   }
 
   const skills = save.skills || { sect: 'CaiBang', atkLv: 0, hpLv: 0, critLv: 0, ultLv: 0 };
@@ -358,7 +387,9 @@ export function computeHeroProgression(save) {
   const sigPhysDef = sigStats?.physicalDef || 0;
   const sigMagDef = sigStats?.magicalDef || 0;
   const sigCrit = sigStats?.critRate || 0;
+  const sigCritDmg = sigStats?.critDmg || 0;
   const sigDodge = sigStats?.dodgeRate || sigStats?.dodge || 0;
+  const sigSpd = sigStats?.attackSpeed || 0;
 
   const arts = Array.isArray(save.supremeArts) ? save.supremeArts : [];
   const hasPhaQuan = arts.includes('pha_quan_ban_nhuoc');
@@ -398,15 +429,18 @@ export function computeHeroProgression(save) {
     physicalDef: Math.round(((bSt.physicalDef || 55) + (gSt.physicalDef || 6) * lvG + gearPhysDef + forgeBonusDef + sigPhysDef + attrPhysDef + treePhysDef) * defPct),
     magicalDef: Math.round(((bSt.magicalDef || 45) + (gSt.magicalDef || 5) * lvG + gearMagDef + sigMagDef + attrMagDef + treeMagDef) * defPct),
     critRate: Math.min(0.85, (bSt.critRate || 0.10) + bonusCrit),
-    critDmg: 1.5 + attrCritDmg,
+    critDmg: Math.min(2.5, 1.5 + attrCritDmg + sigCritDmg),
     dodgeRate: Math.min(0.65, (bSt.dodgeRate || 0.06) + bonusDodge),
-    attackSpeed: Number(((bSt.attackSpeed || 0.9) * (1 + attrSpd + treeSpd + passSpd)).toFixed(2)),
+    attackSpeed: Number(((bSt.attackSpeed || 0.9) * (1 + attrSpd + treeSpd + passSpd) + gearSpd + sigSpd).toFixed(2)),
   };
 
   return {
     school,
     sect: school.id,
     hasChosenSect: Boolean(skills.hasChosenSect),
+    signatureLevel: sigLv,
+    allocatedSkills: [...skillTree.learned],
+    activeEquipmentSets,
     availPoints,
     spentPoints: spent,
     freeAttrPoints: attrSummary.free,
@@ -605,7 +639,13 @@ export function getGearEnhanceLevel(save, itemId) {
 export function getGearEnhanceCost(item, curLv = 0) {
   if (!item) return 40;
   const r = String(item.rarity || 'common').toLowerCase();
-  const mul = (r === 'legendary' || r === 'mythic') ? 1.8 : r === 'epic' ? 1.45 : r === 'rare' ? 1.2 : 1.0;
+  const mul =
+    (r === 'legendary' || r === 'mythic') ? 1.8
+    : r === 'exceptional' ? 1.6
+    : r === 'epic' ? 1.45
+    : r === 'excellent' ? 1.35
+    : r === 'rare' ? 1.2
+    : 1.0;
   return Math.round((26 + curLv * 22) * mul);
 }
 
@@ -666,8 +706,12 @@ export function sellUnusedCommonGear(save) {
     const isEquipped = equippedSet.has(id);
     const isCommon = String(item?.rarity || 'common').toLowerCase() === 'common';
     if (item && (isDup || (isCommon && !isEquipped))) {
+      const enhLv = !isDup ? getGearEnhanceLevel(save, id) : 0;
       soldCount += 1;
-      totalSilver += getGearSellValue(item, 0);
+      totalSilver += getGearSellValue(item, enhLv);
+      if (!isDup && save.gearEnhance && id in save.gearEnhance) {
+        delete save.gearEnhance[id];
+      }
     } else {
       kept.push(id);
     }
@@ -686,8 +730,8 @@ export function scoreGearItemForHero(save, item) {
   const hp = Number(st.maxHp || st.hp || 0);
   const def = Number(st.physicalDef || st.def || 0) + Number(st.magicalDef || 0);
   const crit = Number(st.critRate || 0) * 800;
-  const dodge = Number(st.dodgeRate || 0) * 650;
-  const spd = Number(st.speed || 0) * 18;
+  const dodge = Number(st.dodgeRate || st.dodge || 0) * 650;
+  const spd = Number(st.speed || 0) * 18 + Number(st.attackSpeed || 0) * 260;
   const base = (atk * 4.6 + hp * 0.24 + def * 2.1 + crit + dodge + spd) * enhMul;
   const rarityTie = gearPrice(item) * 0.01;
   return Math.round((base + rarityTie) * 10) / 10;
@@ -816,7 +860,7 @@ export function resolveStoryEnding(save) {
   let key = 'retire';
   if (save?.decisions?.D23H18 === 'home') key = 'actor';
   else if ((save?.karma || 0) >= 12) key = 'justice';
-  else if ((save?.karma || 0) <= -4) key = 'wealth';
+  else if ((save?.karma || 0) <= 2) key = 'wealth';
   return getEndingByKey(key);
 }
 

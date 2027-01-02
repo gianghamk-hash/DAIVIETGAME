@@ -277,19 +277,19 @@ export function buildArenaBattlePack(points = 0, heroLevel = 1) {
     xp: 90 + tierIdx * 35,
     regionId: 'region2',
     battleModifiers: {
-      enemyScale: scale,
       hpBonus: rule.hpBonus || 0,
       atkBonus: rule.atkBonus || 0,
       spdBonus: rule.spdBonus || 0,
       critBonus: rule.critBonus || 0,
       shieldPct: rule.shieldPct || 0,
       startEnergy: rule.startEnergy || 0,
+      healMultiplier: rule.healMultiplier || 0,
       label: `Luật Lôi Đài: ${rule.name}`,
     },
     battlePack: {
       title: `Lôi Đài · ${ch.name} (Cấp ${enemyLevel})`,
       enemyLevel,
-      enemyScale: scale,
+      enemyScale: Number(Math.min(1.85, 1.0 + tierIdx * 0.10 + Math.min(0.35, points / 2200)).toFixed(3)),
       factionId: 'ngu_vien',
       enemies: [
         { name: ch.name, sprite: ch.sprite, level: enemyLevel + 1, hp: Math.round(baseHp * 1.28), atk: Math.round(baseAtk * 1.12), isBoss: tierIdx >= 3, x: 2, y: 1 },
@@ -325,7 +325,7 @@ export function buildTowerBattlePack(floor = 1, heroLevel = 1) {
   const isBossFloor = fl % 5 === 0;
   const boss = TOWER_BOSSES[Math.floor((fl - 1) / 5) % TOWER_BOSSES.length];
   const enemyLevel = Math.min(100, 3 + fl + (isBossFloor ? 2 : 0));
-  const scale = 0.96 + fl * 0.036 + (isBossFloor ? 0.20 : 0);
+  const scale = Number(Math.min(2.15, 0.96 + fl * 0.011 + (isBossFloor ? 0.12 : 0)).toFixed(3));
   const baseHp = Math.round((145 + enemyLevel * 28) * scale);
   const baseAtk = Math.round((21 + enemyLevel * 3.5) * scale);
   return {
@@ -339,7 +339,7 @@ export function buildTowerBattlePack(floor = 1, heroLevel = 1) {
     silver: 32 + fl * 9 + (isBossFloor ? 55 : 0),
     xp: 65 + fl * 18 + (isBossFloor ? 90 : 0),
     regionId: fl >= 50 ? 'region6' : fl >= 25 ? 'region4' : 'region2',
-    battleModifiers: { enemyScale: Math.min(3.5, scale), label: `Tháp Tầng ${fl} · Cấp ${enemyLevel}` },
+    battleModifiers: { label: `Tháp Tầng ${fl} · Cấp ${enemyLevel}` },
     battlePack: {
       title: isBossFloor ? `Boss Tầng ${fl} · ${boss.name} (Cấp ${enemyLevel})` : `Tháp Thí Luyện · Tầng ${fl} (Cấp ${enemyLevel})`,
       boss: isBossFloor,
@@ -438,7 +438,7 @@ export function buildElemTowerBattlePack(tower, floor = 1, heroLevel = 1) {
   const fl = Math.max(1, Math.min(50, Number(floor) || 1));
   const isBossFloor = fl % 5 === 0;
   const enemyLevel = Math.min(80, 4 + fl * 2 + (isBossFloor ? 2 : 0));
-  const scale = 1.0 + fl * 0.045 + (isBossFloor ? 0.18 : 0);
+  const scale = Number(Math.min(2.05, 0.98 + fl * 0.018 + (isBossFloor ? 0.12 : 0)).toFixed(3));
   const baseHp = Math.round((150 + enemyLevel * 28) * scale);
   const baseAtk = Math.round((22 + enemyLevel * 3.6) * scale);
   return {
@@ -454,7 +454,7 @@ export function buildElemTowerBattlePack(tower, floor = 1, heroLevel = 1) {
     xp: 75 + fl * 22,
     bonusHerb: 1 + Math.floor(fl / 5),
     regionId: 'region4',
-    battleModifiers: { enemyScale: Math.min(3.5, scale), label: `${tower.name} · Tầng ${fl} · Cấp ${enemyLevel}` },
+    battleModifiers: { elemBonus: tower.element, label: `${tower.name} · Tầng ${fl} · ${tower.bonusHint}` },
     battlePack: {
       title: `${tower.name} · Tầng ${fl} (Cấp ${enemyLevel})`,
       boss: isBossFloor,

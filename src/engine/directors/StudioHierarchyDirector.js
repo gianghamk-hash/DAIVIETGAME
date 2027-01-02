@@ -7,7 +7,7 @@
  *           with ACTIVE AUDIT & IMMEDIATE AUTO-CORRECTION authority
  *   Tier 4: QA_debug_assistant.mjs (Director-General Approval Gate — Suite 20)
  */
-import { isWalkablePoint } from '../MapNavigation.js';
+import { isWalkablePoint, MAP_NAV_DATA } from '../MapNavigation.js';
 
 // =========================================================================
 // TIER 2: 29 CHAPTER DIRECTORS (Ch.1–28 + Ch.21.5)
@@ -181,11 +181,47 @@ export function reviewAndCorrectByChiefDirector(stage, ep, scene, findClearSpot,
   const corrections = [];
   const ch = Number(ep.chapter) || 1;
 
-  // Rule 1: Walkability enforcement for playerStart, all cast actors, and all props
-  if (scene && stage.playerStart && !isValidWalkable(scene, stage.playerStart.x, stage.playerStart.y)) {
-    const fixed = findClearSpot(scene, stage.playerStart.x, stage.playerStart.y, 24);
-    corrections.push(`Relocated unwalkable playerStart (${stage.playerStart.x},${stage.playerStart.y}) -> (${fixed.x},${fixed.y})`);
-    stage.playerStart = fixed;
+  // Rule 1: Walkability & Portal-Clearance enforcement for playerStart, all cast actors, target props & triggerZone
+  const scenePortals = Array.isArray(MAP_NAV_DATA[scene?.id]?.portals) ? MAP_NAV_DATA[scene.id].portals : [];
+  const inAnyPortal = (x, y) => scenePortals.some((pt) => Math.hypot(x - pt.x, y - pt.y) <= (pt.r || 44) + 18);
+  const ensureSafeClearSpot = (x, y, pad = 24) => {
+    let sx = x;
+    let sy = y;
+    if (!isValidWalkable(scene, sx, sy)) {
+      const f = findClearSpot(scene, sx, sy, pad);
+      sx = f.x;
+      sy = f.y;
+    }
+    if (scenePortals.length && inAnyPortal(sx, sy)) {
+      // Search concentric rings for a walkable spot outside all portal radii
+      const b = scene.bounds || { minX: 40, maxX: 716, minY: 80, maxY: 1260 };
+      let best = null;
+      for (const rad of [72, 108, 148, 196, 250]) {
+        for (let k = 0; k < 16; k++) {
+          const ang = (k / 16) * Math.PI * 2;
+          const cx = Math.max(b.minX + pad, Math.min(b.maxX - pad, Math.round(sx + Math.cos(ang) * rad)));
+          const cy = Math.max(b.minY + pad, Math.min(b.maxY - pad, Math.round(sy + Math.sin(ang) * rad)));
+          if (isValidWalkable(scene, cx, cy) && !inAnyPortal(cx, cy)) {
+            best = { x: cx, y: cy };
+            break;
+          }
+        }
+        if (best) break;
+      }
+      if (best) {
+        sx = best.x;
+        sy = best.y;
+      }
+    }
+    return { x: sx, y: sy };
+  };
+
+  if (scene && stage.playerStart) {
+    const fixed = ensureSafeClearSpot(stage.playerStart.x, stage.playerStart.y, 24);
+    if (fixed.x !== stage.playerStart.x || fixed.y !== stage.playerStart.y) {
+      corrections.push(`Relocated playerStart (${stage.playerStart.x},${stage.playerStart.y}) -> (${fixed.x},${fixed.y})`);
+      stage.playerStart = fixed;
+    }
   }
 
   const cast = Array.isArray(stage.cast) ? stage.cast : [];
@@ -198,11 +234,34 @@ export function reviewAndCorrectByChiefDirector(stage, ep, scene, findClearSpot,
       actor.name = 'Ám Sứ Hắc Ảnh';
       actor.sprite = 'hac_anh';
     }
-    if (scene && !isValidWalkable(scene, actor.x, actor.y)) {
-      const fixed = findClearSpot(scene, actor.x, actor.y, 24);
-      corrections.push(`Relocated unwalkable actor '${actor.name}' (${actor.x},${actor.y}) -> (${fixed.x},${fixed.y})`);
-      actor.x = fixed.x;
-      actor.y = fixed.y;
+    if (scene) {
+      const fixed = ensureSafeClearSpot(actor.x, actor.y, 24);
+      if (fixed.x !== actor.x || fixed.y !== actor.y) {
+        corrections.push(`Relocated actor '${actor.name}' (${actor.x},${actor.y}) -> (${fixed.x},${fixed.y})`);
+        actor.x = fixed.x;
+        actor.y = fixed.y;
+      }
+    }
+  }
+
+  // Enforce walkability & portal clearance for target props and triggerZone
+  if (scene && Array.isArray(stage.props)) {
+    for (const pr of stage.props) {
+      if (!pr || !pr.target) continue;
+      const fixed = ensureSafeClearSpot(pr.x, pr.y, 24);
+      if (fixed.x !== pr.x || fixed.y !== pr.y) {
+        corrections.push(`Relocated prop '${pr.name}' (${pr.x},${pr.y}) -> (${fixed.x},${fixed.y})`);
+        pr.x = fixed.x;
+        pr.y = fixed.y;
+      }
+    }
+  }
+  if (scene && stage.triggerZone) {
+    const fixed = ensureSafeClearSpot(stage.triggerZone.x, stage.triggerZone.y, 24);
+    if (fixed.x !== stage.triggerZone.x || fixed.y !== stage.triggerZone.y) {
+      corrections.push(`Relocated triggerZone (${stage.triggerZone.x},${stage.triggerZone.y}) -> (${fixed.x},${fixed.y})`);
+      stage.triggerZone.x = fixed.x;
+      stage.triggerZone.y = fixed.y;
     }
   }
 

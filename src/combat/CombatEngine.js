@@ -314,8 +314,14 @@ export class CombatEngine {
     if(outcome?.winner==='enemy'||!home){this.finish(outcome?.winner==='enemy'?'enemy':enemy?'enemy':null,outcome?.reason??'elimination');return true;}
     if(!enemy&&this.nextBossWave&&this.bossPhase<3){
       this.bossPhase++;this.phaseStartedAt=this.elapsed;this.healTotals.clear();this.healWindows.clear();
+      this.focusId=null;
       for(const u of this.units.filter(u=>u.team==='home'&&u.alive&&this.startingCells.has(u.id)))this.grid.remove(u);
-      for(const u of this.units.filter(u=>u.team==='home'&&u.alive&&this.startingCells.has(u.id))){this.grid.place(u,this.startingCells.get(u.id),{formation:false});this.brains.get(u.id).action=null;}
+      for(const u of this.units.filter(u=>u.team==='home'&&u.alive&&this.startingCells.has(u.id))){
+        this.grid.place(u,this.startingCells.get(u.id),{formation:false});
+        u.state='IDLE';
+        const br=this.brains.get(u.id);
+        if(br){br.action=null;br.cooldown=0;br.moveCredit=0;}
+      }
       for(const [i,u]of this.nextBossWave(this.bossPhase).entries()){
         const cell=ENEMY_SPAWN_CELLS[i];
         if(!this.addUnit(u,cell))throw Error('Không thể mở phase boss.');
@@ -326,6 +332,9 @@ export class CombatEngine {
     if(!enemy){if(this.mission&&!outcome)return false;this.finish('home','elimination');return true;}
     return false;
   }
+  get finished() { return this.state === 'finished'; }
+  get winner() { return this.result?.winner ?? null; }
+  get resultReason() { return this.result?.reason ?? null; }
   finish(winner, reason) {
     if (this.state !== 'running') return;
     this.state = 'finished';
@@ -890,7 +899,7 @@ export class CombatEngine {
     }
     if (target.alive && target.id === 'hero' && target.team === 'home' && target.hpRatio < 0.35 && passive && !passive.zippoGritUsed) {
       passive.zippoGritUsed = true;
-      this.statuses.cleanse(target, ['stun', 'root', 'slow', 'bleed', 'silence']);
+      this.statuses.cleanse(target, ['stun', 'freeze', 'root', 'slow', 'bleed', 'silence']);
       target.gainEnergy(14);
       this.emit({
         type: 'zippo:grit',
@@ -923,6 +932,12 @@ export class CombatEngine {
       damageType: skill.type,
       crit: result.crit
     });
+    if (actor.alive && actor.passive?.id === 'ngami_passive' && skill === actor.skills?.autoAttack) {
+      const lowestAlly = [...this.allies(actor)].sort((a, b) => a.hpRatio - b.hpRatio)[0];
+      if (lowestAlly && lowestAlly.hpRatio < 1) {
+        this.heal(actor, lowestAlly, Math.max(10, (actor.stats.magicalAtk || actor.stats.physicalAtk) * 0.22));
+      }
+    }
     if (actor.alive && actor.signatureWeapon?.passive) {
       const sigP = actor.signatureWeapon.passive;
       const val = actor.signatureWeapon.passiveValue ?? sigP.baseValue;
@@ -1016,8 +1031,8 @@ export class CombatEngine {
         apply({
           type: 'burn',
           duration: effect.duration,
-          damagePerStack: actor.stats.magicalAtk * 0.12,
-          stacks: 1
+          damagePerStack: Math.max(actor.stats.physicalAtk || 0, actor.stats.magicalAtk || 0) * 0.12,
+          stacks: effect.stacks ?? 1
         });
         break;
       case 'internal_injury':
@@ -1064,8 +1079,8 @@ export class CombatEngine {
         apply({
           type: 'poison',
           duration: effect.duration,
-          damagePerStack: actor.stats.magicalAtk * 0.15,
-          stacks: effect.stacks
+          damagePerStack: Math.max(actor.stats.physicalAtk || 0, actor.stats.magicalAtk || 0) * 0.15,
+          stacks: effect.stacks ?? 1
         });
         break;
       case 'cleanse':
@@ -1332,7 +1347,7 @@ export class CombatEngine {
     }
     if (ultimate && actor.sect === 'NgaMi')
       for (const ally of this.allies(actor))
-        this.statuses.cleanse(ally, ['stun', 'charm', 'taunt']);
+        this.statuses.cleanse(ally, ['stun', 'freeze', 'silence', 'root', 'charm', 'taunt']);
     if (ultimate && actor.alive) this.tryBondCombo(actor);
   }
   tryBondCombo(actor) {

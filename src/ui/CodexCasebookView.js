@@ -11,13 +11,17 @@ export const NG_PLUS_MAX_CYCLE = 5;
 const ENDING_HINTS = Object.freeze({
   actor: 'Chọn lối trở về nhà ở ngã rẽ Trăng Máu (Hồi D23H18) và hoàn thành Chương 28.',
   justice: 'Ở lại Đại Việt và giữ Đạo Nghiệp Chính Nghĩa (≥ +12 Đạo) khi phá đảo Chương 28.',
-  wealth: 'Ở lại Đại Việt với Đạo Nghiệp Quyền Mưu (≤ −4 Đạo) khi phá đảo Chương 28.',
-  retire: 'Ở lại Đại Việt với Đạo Nghiệp Cân Bằng (−3 đến +11 Đạo) khi phá đảo Chương 28.',
+  wealth: 'Ở lại Đại Việt với Đạo Nghiệp Quyền Mưu (≤ +2 Đạo) khi phá đảo Chương 28.',
+  retire: 'Ở lại Đại Việt với Đạo Nghiệp Cân Bằng (+3 đến +11 Đạo) khi phá đảo Chương 28.',
 });
 
 export function canStartNewGamePlus(save, maxChapter = 1) {
   const cycle = Math.max(0, Number(save?.ngPlusCycle || 0));
   if (cycle >= NG_PLUS_MAX_CYCLE) return false;
+  if (cycle > 0) {
+    // Once inside an NG+ cycle, must clear up to Ch.28 in this cycle before launching NG+(cycle+1)
+    return maxChapter >= 28;
+  }
   return maxChapter >= 28 || (Array.isArray(save?.unlockedEndings) && save.unlockedEndings.length > 0);
 }
 
@@ -142,7 +146,7 @@ export function renderCodexAndCasebookDrawer({
           ? 'Bạn đã đạt đỉnh cao Vòng 5 Ác Mộng! Mọi trang bị và đồng hành đều đang ở trạng thái tối thượng.'
           : ngEligible
             ? `Bắt đầu Vòng ${nextCycle} từ Chương 1: giữ 100% Tướng, Trang bị, Cường hóa & Tâm Pháp; địch nâng lên Lv.26–30+ và thưởng cốt truyện tăng +${nextCycle * 35}% Bạc!`
-            : 'Hoàn thành Chương 28 (D28H08) để mở khóa chế độ Tái Xuất Giang Hồ (New Game+) và săn đủ 4 Kết Cục!'}</p>
+            : 'Hoàn thành Chương 28 (D28H10) để mở khóa chế độ Tái Xuất Giang Hồ (New Game+) và săn đủ 4 Kết Cục!'}</p>
       </div>
     </div>
   `;

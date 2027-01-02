@@ -10,7 +10,9 @@ import {
   sellGearItem,
   autoEquipBestGear,
   hasBetterGearInBag,
+  resolveStoryEnding,
 } from '../src/data/rpgSystems.js';
+import { STORY_ENDINGS } from '../src/data/StoryEndings.js';
 import { recommendBattleSquad, recommendFormationCells } from '../src/combat/TeamAdvisor.js';
 import { TargetSelector } from '../src/combat/TargetSelector.js';
 import { CombatEngine } from '../src/combat/CombatEngine.js';
@@ -2209,6 +2211,76 @@ const SUB_TO_PARENT = {
       stats.totalBattleEpisodesV263 = battleEpsV263.length;
       stats.bespokeAftermathCoveragePct = 100;
       stats.storyOverhaulV263Verified = true;
+
+      // v2.64.0 Full-System Audit Regression Gate:
+      // 1) Pre-battle shield buffs (Huyền Vũ Trận + Trà Sen) must start without getter-only TypeError
+      try {
+        const mockCanvas = { width: 756, height: 1344, getContext: mkCtx3, style: {}, getBoundingClientRect: () => ({ left: 0, top: 0, width: 756, height: 1344, right: 756, bottom: 1344 }) };
+        const mockAudio = { playSfx() {}, playHit() {}, playSkill() {}, playVictory() {}, playDefeat() {} };
+        const be = new BattleEngine(mockCanvas, null, mockAudio, {});
+        const testPack = ALL_EPISODES.find((e) => e.id === 'D01H05')?.battlePack;
+        be.start(testPack, 5, { hero: { x: 3, y: 1 }, kv: { x: 1, y: 2 } }, 'D01H05', () => {}, {
+          includeKv: true,
+          members: [],
+          formationBuff: { id: 'huyen_vu', name: 'Huyền Vũ Trận', level: 3, frontDef: 0.15, shield: 0.14 },
+          mealBuff: { id: 'tra_sen', name: 'Trà Sen', label: '+15% Khiên', shieldPct: 0.15 },
+        });
+        const heroU = be.combat?.units?.find((u) => u.id === 'hero');
+        if (!heroU || !(heroU.shield > 0)) {
+          fail('STUDIO_GOVERNANCE', 'v2.64.0 shield buff failed to apply via StatusEngine after combat.start()!');
+        }
+        be.stop();
+      } catch (err) {
+        fail('STUDIO_GOVERNANCE', `v2.64.0 pre-battle shield buff threw crash: ${err.message}`);
+      }
+
+      // 2) region5 navmesh connects north portal (422, 335) through fixed corridor to (565, 835) & ALL_CHIBI_KEYS includes van_loi
+      const r5Path = findPath('region5', 422, 335, 565, 835, { minX: 25, maxX: 1125, minY: 60, maxY: 1620 });
+      if (!Array.isArray(r5Path) || r5Path.length < 2) {
+        fail('STUDIO_GOVERNANCE', 'v2.64.0 region5 A* failed to reach (565, 835)!');
+      }
+      if (!ALL_CHIBI_KEYS.includes('van_loi')) {
+        fail('STUDIO_GOVERNANCE', 'v2.64.0 ALL_CHIBI_KEYS missing van_loi!');
+      }
+
+      // 3) Ending 3 (wealth) reachable & Ending 1 (actor) genuinely returns to modern film set
+      const wealthEnd = resolveStoryEnding({ karma: 1, decisions: { D23H18: 'accept_offer' } });
+      if (wealthEnd?.key !== 'wealth') {
+        fail('STUDIO_GOVERNANCE', `v2.64.0 Ending 3 (wealth) unreachable at karma=1 (got ${wealthEnd?.key})!`);
+      }
+      const actorBody = JSON.stringify(STORY_ENDINGS.actor || {});
+      if (!/phim trường|tin nhắn của mẹ/i.test(actorBody)) {
+        fail('STUDIO_GOVERNANCE', 'v2.64.0 Ending 1 (actor) does not depict modern film set / mother return!');
+      }
+
+      // 4) main.js defines openCompanionSoulDrawer, preserves supremeArts, resets maxEpIndex in NG+, and guards dlgSkip
+      const mainSrcV264 = fs.readFileSync(path.join(ROOT, 'src/main.js'), 'utf8');
+      for (const needle of ['function openCompanionSoulDrawer(', 'supremeArts:', 'save.maxEpIndex = 0;', 'resetTransientSessionState()', 'hadController']) {
+        if (!mainSrcV264.includes(needle)) {
+          fail('STUDIO_GOVERNANCE', `v2.64.0 main.js missing expected fix marker: ${needle}`);
+        }
+      }
+
+      // 5) sw.js covers all 4 previously missing boot modules & uses ignoreSearch: true
+      const swSrcV264 = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+      for (const swNeedle of [
+        './src/data/BuildGuides7.js',
+        './src/data/CompanionMemories.js',
+        './src/data/CompanionJourneyDesigns.js',
+        './src/engine/directors/StudioHierarchyDirector.js',
+        'ignoreSearch: true',
+      ]) {
+        if (!swSrcV264.includes(swNeedle)) {
+          fail('STUDIO_GOVERNANCE', `v2.64.0 sw.js missing required offline marker: ${swNeedle}`);
+        }
+      }
+
+      // 6) SkillEffects supports Supreme Art motifs & BattleRenderer clamps VFX progress
+      const sfxSrcV264 = fs.readFileSync(path.join(ROOT, 'src/ui/SkillEffects.js'), 'utf8');
+      if (!sfxSrcV264.includes("'banNhuocPhaQuan'") || !sfxSrcV264.includes("'kimCangBatHoai'")) {
+        fail('STUDIO_GOVERNANCE', 'v2.64.0 SkillEffects.js missing banNhuocPhaQuan / kimCangBatHoai motifs!');
+      }
+      stats.fullSystemAuditV264Verified = true;
     }
   }
 

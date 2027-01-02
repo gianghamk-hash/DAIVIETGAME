@@ -31,13 +31,12 @@ export const STORY_ENDINGS = {
     ['Người kể', 'Tin giang hồ vẫn tới theo chân khách. Có lúc bạn trở lại làm chứng, rồi lại về ngâm đậu từ sáng. Bạn chọn rời quyền lực, không bỏ những lời đã hứa.']
   ],
   actor: [
-    ['Người kể', 'Bạn nhận ấn và dùng năm trăm bạc để lập người trông kho, trả công lính và mở nơi nhận đơn. Người ta gọi bạn là người đứng đầu Hoa Lư; từ hôm nay mọi lệnh mới đều mang trách nhiệm của bạn.'],
-    ['Bạn', 'Bắt đầu bằng việc trả những gì đã lấy sai. Không ai phải thề theo ta mới được nhận lại ruộng của mình.'],
-    ['Lão Tam', 'Ta nhận việc kiểm đường. Nhưng nếu tên ta có trong một tờ tố cáo thì để người khác hỏi, đừng để ta tự xử chuyện mình.'],
-    ['Tiểu Muội', 'Ta lo chỗ chữa người. Thuốc chia theo người cần, không chia theo người được quan lớn thích.'],
-    ['Người kể', 'Đỗ Mậu không tự giữ chức chỉ vì đã giao ấn. Người từng bị bắt làm phu được trả phần công đúng; người dùng roi đánh họ vẫn phải giải thích. Những quyết định ấy khiến có người ủng hộ bạn, cũng có người bắt đầu chống.'],
-    ['Bạn', 'Ai ký lệnh, ai nhận tiền, hãy ghi ra. Chuyện ta đã làm đúng hôm qua không bảo đảm lệnh hôm nay cũng đúng.'],
-    ['Người kể', 'Ngay buổi đầu đã có người xin đặc quyền và muốn giấu một khoản chi. Bạn biết việc khó không kết thúc cùng trận đánh cuối.'],
-    ['Bé Na', 'Quán vẫn mở giờ cũ. Nếu bận quá, người nhớ gửi tin trước để bác khỏi chờ cơm nhé.']
+    ['Người kể', 'Cánh cổng ánh sáng khép lại sau lưng. Trần Phong bừng tỉnh giữa phim trường ồn ã, trong tay vẫn siết chặt chiếc bật lửa đồng đã móp một góc và vết sẹo mờ từ những trận quyết đấu trên đất Đại Việt.'],
+    ['Trần Phong', '(Bật nắp chiếc bật lửa quen thuộc, khẽ cười) Mọi chuyện không phải giấc mơ... vết móp đỡ đòn cho Bé Na vẫn còn nguyên đây.'],
+    ['Người kể', 'Điện thoại trong túi áo rung lên — tin nhắn cũ của mẹ hiện rõ trên màn hình: "Chủ nhật này xong cảnh quay nhớ về sớm ăn cơm nhé con." Thời gian ở thế giới hiện đại mới trôi qua chưa đầy một buổi chiều.'],
+    ['Trần Phong', '(Đóng nắp bật lửa, cất vào túi áo ngực) Cảm ơn mọi người — Kha Vân, Lôi Nam, Mai Tước, Huyền Cơ Tử tiền bối, cả quán Rồng Lửa. Tôi về nhà với mẹ đây.'],
+    ['Người kể', 'Đạo diễn gọi chuẩn bị quay lại cảnh mạo hiểm. Trần Phong bước lên bục gỗ, hít sâu một nhịp thở vững vàng như năm tháng luyện quyền ở Ngũ Đại Võ Viện rồi tung cú bật người dứt khoát khiến cả trường quay lặng đi rồi vỗ tay rào rào.'],
+    ['Trần Phong', 'Cảnh này quay một đúp là đủ rồi anh em. Tối nay tôi có hẹn ăn cơm nhà.'],
+    ['Người kể', 'Hoàng hôn đổ dài trên con phố quen. Trong ánh đèn trường quay rực sáng phía sau lưng, bước chân người cascadeur 26 tuổi đã trầm ổn khác hẳn — mang theo trọn vẹn nghĩa khí và lời hẹn bình an từ một Đại Việt không bao giờ phai.']
   ]
 };

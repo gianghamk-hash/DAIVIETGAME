@@ -226,7 +226,10 @@ function detectStoryAlliesFromEpisode(ep) {
 export function resolveStoryPartyForEpisode(ep, save, companionsCatalog = []) {
   const catalogIds = new Set(companionsCatalog.map((c) => c.id));
   const isSpecialMode = Boolean(ep?.isWeeklyBoss || ep?.isMazeBattle || ep?.isArena || ep?.isTower || ep?.isBounty || ep?.isVillagerQuest);
-  const ownedSet = new Set(Array.isArray(save?.ownedCompanions) ? save.ownedCompanions : []);
+  const ownedSet = new Set([
+    ...(Array.isArray(save?.recruited) ? save.recruited : []),
+    ...(Array.isArray(save?.ownedCompanions) ? save.ownedCompanions : []),
+  ]);
   const playerSquad = Array.isArray(save?.battleSquad) ? save.battleSquad : [];
 
   // 0) Strict story-locked squad battles (1v1, 2v1, fixed trio, etc.) — lock out all other recruited companions!

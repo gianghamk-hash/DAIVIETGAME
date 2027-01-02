@@ -204,7 +204,34 @@ export function drawSkillMotif(c, motif, x, y, radius, t, primary, secondary) {
       }
       arc(c, 0, .1, .95 + t * .12, Math.PI * .9, Math.PI * 2.1);
       break;
-    default: throw new Error(`Missing skill motif: ${motif}`);
+    case 'banNhuocPhaQuan':
+      // Golden palm shockwave shattering armor rings
+      c.lineWidth = .09;
+      polygon(c, 6, .75 + t * .2, t * 1.1);
+      c.strokeStyle = secondary;
+      for (let i = 0; i < 6; i++) {
+        const a = i * TAU / 6 + t * .6;
+        line(c, [[Math.cos(a) * .28, Math.sin(a) * .28], [Math.cos(a) * (1.05 + t * .15), Math.sin(a) * (1.05 + t * .15)]]);
+      }
+      arc(c, 0, 0, .42 + t * .32, 0, TAU);
+      break;
+    case 'kimCangBatHoai':
+      // Vajra golden bell shield + 8 lotus rays
+      c.lineWidth = .095;
+      arc(c, 0, 0, .86, 0, TAU);
+      polygon(c, 8, .64, -t * .8);
+      c.strokeStyle = secondary;
+      for (let i = 0; i < 8; i++) {
+        const a = i * TAU / 8;
+        line(c, [[Math.cos(a) * .64, Math.sin(a) * .64], [Math.cos(a) * .98, Math.sin(a) * .98]]);
+      }
+      break;
+    default:
+      c.lineWidth = .085;
+      arc(c, 0, 0, .72 + t * .15, 0, TAU);
+      c.strokeStyle = secondary;
+      polygon(c, 4, .55, t * 1.4);
+      break;
   }
   c.restore();
 }

@@ -121,6 +121,11 @@ export class BattleRenderer {
     this.skillEffects = [];
     this.bondCombos = [];
     this.bossPhaseFlashes = [];
+    this.bossTells.clear();
+    this.hitFlashes.clear();
+    this.supremeClashes = [];
+    this.shieldShatters = [];
+    this.inspectedUnitId = null;
     this.shake = 0;
     this.poses.clear();
     this.fallen = [];
@@ -361,13 +366,15 @@ export class BattleRenderer {
             });
           }
         }
+        const effDur = profile.duration * (bossTier >= 3 && profile.ultimate ? 1.22 : 1);
         this.skillEffects.push({
           ...event,
           bossTier,
           promotionScale: pScale,
           divine: actor?.tier === 6 || (bossTier >= 3 && profile.ultimate),
           profile,
-          life: profile.duration * (bossTier >= 3 && profile.ultimate ? 1.22 : 1)
+          duration: effDur,
+          life: effDur
         });
         if (this.skillEffects.length > 18)
           this.skillEffects.splice(
@@ -633,8 +640,17 @@ export class BattleRenderer {
       pose.life -= visualDt;
       if (pose.life <= 0) this.poses.delete(id);
     }
+    const shakeMag = motion && this.shake > 0.01 ? Math.min(14, this.shake * 14) : 0;
+    this.shake = Math.max(0, this.shake - dt * 2.8);
+    ctx.save();
+    if (shakeMag > 0.2) {
+      ctx.translate(Math.sin(this.visualTime * 65) * shakeMag, Math.cos(this.visualTime * 53) * shakeMag * 0.6);
+    }
     ctx.drawImage(this.drawBoard(), 0, 0);
-    if (!this.battle) return;
+    if (!this.battle) {
+      ctx.restore();
+      return;
+    }
     this.damageIndicators.clear();
     // Update footstep dust & dash afterimage trails
     for (const [id, rem] of this.knockbacks) {
@@ -954,7 +970,7 @@ export class BattleRenderer {
         const visualState = isMoving && loco.mode !== 'knockback' && !poseInfo ? 'MOVE' : unit.state;
         const pose = motion ? resolvePoseFrame(visualState, poseInfo, this.visualTime, phase, grid.frames, unit) : 0;
         const progress = poseInfo?.duration > 0 ? Math.min(1, Math.max(0, 1 - poseInfo.life / poseInfo.duration)) : null;
-        const isStunned = !poseInfo && Boolean(unit.statusEffects?.some((e) => e.remaining > 0 && e.type === 'stun'));
+        const isStunned = !poseInfo && Boolean(unit.statusEffects?.some((e) => e.remaining > 0 && (e.type === 'stun' || e.type === 'freeze')));
         const kindOverride = (poseInfo?.kind === 'dodge' || poseInfo?.kind === 'block' || poseInfo?.kind === 'stun')
           ? poseInfo.kind
           : (isStunned ? 'stun' : null);
@@ -1175,7 +1191,7 @@ export class BattleRenderer {
       paintSkillEffect(
         ctx,
         effect,
-        1 - effect.life / effect.profile.duration,
+        Math.max(0, Math.min(1, 1 - effect.life / (effect.duration || effect.profile.duration))),
         (position) => this.project(position),
         reduced
       );
@@ -1369,6 +1385,7 @@ export class BattleRenderer {
       ctx.fillText(text, p.x, textY);
       ctx.restore();
     }
+    ctx.restore();
   }
   fighterImage(unit) {
     const id = fighterKey(unit);
@@ -1518,17 +1535,18 @@ export class BattleRenderer {
     }
     // Stun: painted golden halo sprite (fallback to orbiting stars while loading)
     if (active.has('stun')) {
-      if (!drawVfxSprite('stun', p.x, top - 6 + Math.sin(t * 4) * 2, 54, 34, 0.95))
-      ctx.save();
-      ctx.fillStyle = '#ffe178';
-      ctx.shadowColor = '#ffcc44';
-      ctx.shadowBlur = 8;
-      for (let i = 0; i < 3; i++) {
-        const a = t * 4.2 + (i * Math.PI * 2) / 3;
-        const sx = p.x + Math.cos(a) * 20, sy = top - 8 + Math.sin(a) * 6;
-        ctx.beginPath(); ctx.arc(sx, sy, 3.2, 0, Math.PI * 2); ctx.fill();
+      if (!drawVfxSprite('stun', p.x, top - 6 + Math.sin(t * 4) * 2, 54, 34, 0.95)) {
+        ctx.save();
+        ctx.fillStyle = '#ffe178';
+        ctx.shadowColor = '#ffcc44';
+        ctx.shadowBlur = 8;
+        for (let i = 0; i < 3; i++) {
+          const a = t * 4.2 + (i * Math.PI * 2) / 3;
+          const sx = p.x + Math.cos(a) * 20, sy = top - 8 + Math.sin(a) * 6;
+          ctx.beginPath(); ctx.arc(sx, sy, 3.2, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
       }
-      ctx.restore();
     }
     // Root: jade binding rings around feet
     if (active.has('root')) {
@@ -1606,15 +1624,16 @@ export class BattleRenderer {
     }
     // Bleed: painted crimson slash sprite (fallback to droplets)
     if (active.has('bleed')) {
-      if (!drawVfxSprite('bleed', p.x, p.y - h * 0.25, w * 0.95, w * 0.95, 0.84))
-      ctx.save();
-      ctx.fillStyle = '#e63950';
-      for (let i = 0; i < 2; i++) {
-        const drop = ((t * 42 + i * 16) % 28);
-        ctx.globalAlpha = 1 - drop / 28;
-        ctx.beginPath(); ctx.arc(p.x + (i ? 14 : -14), top + 20 + drop, 2.5, 0, Math.PI * 2); ctx.fill();
+      if (!drawVfxSprite('bleed', p.x, p.y - h * 0.25, w * 0.95, w * 0.95, 0.84)) {
+        ctx.save();
+        ctx.fillStyle = '#e63950';
+        for (let i = 0; i < 2; i++) {
+          const drop = ((t * 42 + i * 16) % 28);
+          ctx.globalAlpha = 1 - drop / 28;
+          ctx.beginPath(); ctx.arc(p.x + (i ? 14 : -14), top + 20 + drop, 2.5, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
       }
-      ctx.restore();
     }
     // Defense / Attack Down subtle debuff ring
     if (active.has('attack_down') || active.has('magical_defense_down') || active.has('physical_defense_down')) {

@@ -550,12 +550,12 @@ const EPISODE_STAGES = {
   D01H03: {
     sceneId: 'inn',
     lighting: 'day',
-    playerStart: { x: 755, y: 558 },
+    playerStart: { x: 695, y: 540 },
     trackerHint: 'Bước vào sân Quán Rồng Lửa gặp Quán chủ và Bé Na',
     cast: [
       cloneActor(BASE_CAST.quan_chu, { x: 490, y: 428 }),
       cloneActor(BASE_CAST.be_na, { x: 432, y: 508 }),
-      cloneActor(BASE_CAST.kha_van, { x: 700, y: 558, facingX: -1, ambient: 'Sang quán Rồng Lửa giải quyết chuyện nồi canh trước đi.' }),
+      cloneActor(BASE_CAST.kha_van, { x: 645, y: 548, facingX: -1, ambient: 'Sang quán Rồng Lửa giải quyết chuyện nồi canh trước đi.' }),
       cloneActor(BASE_CAST.bau_rach, { x: 785, y: 635, facingX: -1 }),
     ],
     props: [],
@@ -647,12 +647,12 @@ const EPISODE_STAGES = {
     cast: [
       cloneActor(BASE_CAST.quan_chu, { x: 490, y: 428 }),
       cloneActor(BASE_CAST.be_na, { x: 445, y: 485 }),
-      cloneActor(BASE_CAST.kha_van, { x: 755, y: 555, facingX: -1 }),
+      cloneActor(BASE_CAST.kha_van, { x: 710, y: 545, facingX: -1 }),
     ],
     props: [
-      { id: 'bep_cui', name: 'Bếp Củi Ẩm', x: 358, y: 528, target: true, hint: 'Nhóm bếp bằng củi ẩm cho Quán Rồng Lửa' },
+      { id: 'bep_cui', name: 'Bếp Củi Ẩm', x: 432, y: 532, target: true, hint: 'Nhóm bếp bằng củi ẩm cho Quán Rồng Lửa' },
     ],
-    triggerZone: { x: 358, y: 538, r: 92, cutscene: 'd01h10_son_tac_raid' },
+    triggerZone: { x: 432, y: 538, r: 92, cutscene: 'd01h10_son_tac_raid' },
   },
   D01H11: {
     sceneId: 'arena',
@@ -762,9 +762,9 @@ const EPISODE_STAGES = {
       cloneActor(BASE_CAST.kha_van, { x: 1375, y: 585, facingX: 1, ambient: 'Đường núi phía Đông khá vắng, đi trước cẩn thận nhé.' }),
     ],
     props: [
-      { id: 'duong_nui', name: 'Lối Núi Phía Đông', x: 1655, y: 555, target: true, hint: 'Đường núi dẫn lên Ngũ Đại Võ Viện' },
+      { id: 'duong_nui', name: 'Lối Núi Phía Đông', x: 1555, y: 585, target: true, hint: 'Đường núi dẫn lên Ngũ Đại Võ Viện' },
     ],
-    triggerZone: { x: 1655, y: 555, r: 102, cutscene: 'd01h19_ha_lap_ambush' },
+    triggerZone: { x: 1555, y: 585, r: 102, cutscene: 'd01h19_ha_lap_ambush' },
   },
   D01H20: {
     sceneId: 'arena',
@@ -1163,7 +1163,7 @@ export class SceneDirector {
 
       at(0.12, () => {
         cs.caption = 'Vết nứt xanh tím xé toạc bầu trời Sân Hội Ngũ Đại Võ Viện!';
-        this.spawnLightning(1330, 562, '#9ce8ff', 280, 240);
+        this.spawnLightning(1330, 562, '#9ce8ff', 1310, 180);
         this.spawnSmoke(1330, 440, 12, 'cyan');
         this.triggerFlash('#d8f4ff', 0.85);
         player.alpha = 1;
